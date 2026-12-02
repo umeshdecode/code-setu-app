@@ -141,4 +141,102 @@
         <addForeignKeyConstraint baseTableName="truck_option_passing_tons" baseColumnNames="truck_option_id" constraintName="fk_truck_opt_ton" referencedTableName="truck_options" referencedColumnNames="id"/>
     </changeSet>
 
+    <changeSet id="ADD_STAFF_ID_TO_DRIVER_20261202_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not>
+                <columnExists tableName="driver" columnName="staff_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="driver">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_VEHICLES_20261202_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not>
+                <columnExists tableName="vehicles" columnName="staff_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="vehicles">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_TBL_TRIP_20261202_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not>
+                <columnExists tableName="tbl_trip" columnName="staff_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="tbl_trip">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_TRIP_DOCUMENT_20261202_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not>
+                <columnExists tableName="trip_document" columnName="staff_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="trip_document">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_TBL_TRIP_EXPENSE_20261202_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not>
+                <columnExists tableName="tbl_trip_expense" columnName="staff_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="tbl_trip_expense">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_TRIP_STATUS_HISTORY_20261202_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not>
+                <columnExists tableName="trip_status_history" columnName="staff_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="trip_status_history">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_BRANCH_20261202_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not>
+                <columnExists tableName="branch" columnName="staff_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="branch">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_CUSTOMER_INQUIRY_20261202_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not>
+                <columnExists tableName="customer_inquiry" columnName="staff_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="customer_inquiry">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_TBL_COMPANY_ASSETS_20261202_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not>
+                <columnExists tableName="tbl_company_assets" columnName="staff_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="tbl_company_assets">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
 </databaseChangeLog>
