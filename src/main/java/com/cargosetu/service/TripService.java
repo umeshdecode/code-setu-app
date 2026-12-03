@@ -27,6 +27,18 @@ import java.util.Optional;
 @Slf4j
 public class TripService {
 
+    /** Which status transitions push a lifecycle notification, and under which event type. */
+    private static final Map<TripStatus, NotificationEventType> STATUS_LIFECYCLE_EVENTS = Map.of(
+            TripStatus.STARTED, NotificationEventType.TRIP_START,
+            TripStatus.REACHED_PICKUP, NotificationEventType.TRIP_REACHED_PICKUP,
+            TripStatus.LOADING, NotificationEventType.TRIP_LOADING,
+            TripStatus.IN_TRANSIT, NotificationEventType.TRIP_IN_TRANSIT,
+            TripStatus.REACHED_DESTINATION, NotificationEventType.TRIP_REACHED_DESTINATION,
+            TripStatus.UNLOADING, NotificationEventType.TRIP_UNLOADING,
+            TripStatus.COMPLETED, NotificationEventType.TRIP_END,
+            TripStatus.CLOSED, NotificationEventType.TRIP_CLOSED
+    );
+
     private final TripRepository tripRepository;
     private final TripMapper tripMapper;
     private final ShiftingRepository shiftingRepository;
@@ -285,9 +297,9 @@ public class TripService {
 
             existingTrip.setUpdatedAt(LocalDateTime.now());
 
-            if(!Objects.equals(existingTrip.getStatus(),tripDTO.getStatus())) {
+            if (tripDTO.getStatus() != null && !Objects.equals(oldStatus, tripDTO.getStatus())) {
                 TripStatusHistory tripStatusHistory = new TripStatusHistory();
-                tripStatusHistory.setOldStatus(existingTrip.getStatus().toString());
+                tripStatusHistory.setOldStatus(oldStatus != null ? oldStatus.toString() : null);
                 tripStatusHistory.setNewStatus(tripDTO.getStatus().toString());
                 tripStatusHistory.setTrip(existingTrip);
                 tripStatusHistory.setChangedBy(user.getUsername());
@@ -304,11 +316,12 @@ public class TripService {
             if (becameAssigned) {
                 publishTripAssignedNotification(savedTrip);
             }
-            if (becameStarted) {
-                publishTripLifecycleNotification(savedTrip, NotificationEventType.TRIP_START);
-            }
-            if (becameCompleted) {
-                publishTripLifecycleNotification(savedTrip, NotificationEventType.TRIP_END);
+            boolean statusChanged = tripDTO.getStatus() != null && !Objects.equals(oldStatus, tripDTO.getStatus());
+            if (statusChanged) {
+                NotificationEventType lifecycleEvent = STATUS_LIFECYCLE_EVENTS.get(tripDTO.getStatus());
+                if (lifecycleEvent != null) {
+                    publishTripLifecycleNotification(savedTrip, lifecycleEvent);
+                }
             }
 
             response.setResponseCode(CommonStatusCode.SUCCESS);

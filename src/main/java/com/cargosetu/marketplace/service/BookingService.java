@@ -352,6 +352,12 @@ public class BookingService {
                 }
             }
 
+            if (booking.getDriverId() == null || booking.getVehicleId() == null) {
+                response.setResponseCode(CommonStatusCode.FAIL);
+                response.setResponseMessege("Cannot accept booking: a driver and vehicle must be assigned first");
+                return response;
+            }
+
             String prevStatus = currentStatus != null ? currentStatus.name() : null;
             booking.setStatus(com.cargosetu.marketplace.enums.BookingStatus.CONFIRMED);
             booking.setLastActionByCompanyId(user.getCompanyId());
