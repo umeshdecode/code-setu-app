@@ -1,9 +1,12 @@
 package com.cargosetu.service.impl;
 
 import com.cargosetu.dto.DriverDto;
+import com.cargosetu.handler.CustomValidationException;
 import com.cargosetu.model.Driver;
 import com.cargosetu.repo.DriverRepository;
+import com.cargosetu.repo.StaffRepository;
 import com.cargosetu.service.DriverService;
+import com.cargosetu.utils.CommonStatusCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,15 +20,30 @@ public class DriverServiceImpl implements DriverService {
     @Autowired
     private DriverRepository driverRepository;
 
+    @Autowired
+    private StaffRepository staffRepository;
+
+    private void validateStaffId(Long staffId) {
+        if (staffId == null) {
+            throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "Staff ID is mandatory");
+        }
+        staffRepository.findByStaffIdAndIsDeleted(staffId, false)
+                .orElseThrow(() -> new CustomValidationException(CommonStatusCode.NOT_FOUND,
+                        "No active staff found with staff ID: " + staffId));
+    }
+
     @Override
     public Driver createDriver(DriverDto driverdto) {
         try {
             log.info("Creating driver with license: {}", driverdto.getLicenseNumber());
+            validateStaffId(driverdto.getStaffId());
             Driver driver = new Driver(driverdto);
             driver.setCreatedAt(LocalDateTime.now());
             driver.setUpdatedAt(LocalDateTime.now());
             return driverRepository.save(driver);
 
+        } catch (CustomValidationException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error creating driver: {}", e.getMessage(), e);
             throw new RuntimeException("Driver creation failed");

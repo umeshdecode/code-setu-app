@@ -21,12 +21,37 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import com.cargosetu.marketplace.enums.MarketplaceTripStatus;
 
 @Service
 @Slf4j
 @RequiredArgsConstructor
 public class MarketplaceTripService {
+
+    private static final Map<String, MarketplaceTripStatus> EVENT_TYPE_TO_STATUS = Map.ofEntries(
+            Map.entry("TRIP_CREATED", MarketplaceTripStatus.BOOKED),
+            Map.entry("DRIVER_ASSIGNED", MarketplaceTripStatus.DRIVER_ASSIGNED),
+            Map.entry("VEHICLE_ASSIGNED", MarketplaceTripStatus.VEHICLE_ASSIGNED),
+            Map.entry("DRIVER_ACCEPTED", MarketplaceTripStatus.DRIVER_ACCEPTED),
+            Map.entry("REACHED_LOADING", MarketplaceTripStatus.REACHED_LOADING),
+            Map.entry("LOADING_STARTED", MarketplaceTripStatus.LOADING_STARTED),
+            Map.entry("LOADING_COMPLETED", MarketplaceTripStatus.LOADING_COMPLETED),
+            Map.entry("IN_TRANSIT_CHECKPOINT", MarketplaceTripStatus.IN_TRANSIT),
+            Map.entry("IN_TRANSIT", MarketplaceTripStatus.IN_TRANSIT),
+            Map.entry("REACHED_DESTINATION", MarketplaceTripStatus.REACHED_DESTINATION),
+            Map.entry("UNLOADING_STARTED", MarketplaceTripStatus.UNLOADING_STARTED),
+            Map.entry("REACHED_UNLOADING", MarketplaceTripStatus.UNLOADING_STARTED),
+            Map.entry("DELIVERED", MarketplaceTripStatus.DELIVERED),
+            Map.entry("POD_UPLOADED", MarketplaceTripStatus.POD_UPLOADED),
+            Map.entry("PAYMENT_COMPLETED", MarketplaceTripStatus.PAYMENT_COMPLETED),
+            Map.entry("COMPLETED", MarketplaceTripStatus.COMPLETED),
+            Map.entry("DELAYED", MarketplaceTripStatus.DELAYED),
+            Map.entry("BREAKDOWN", MarketplaceTripStatus.BREAKDOWN),
+            Map.entry("ACCIDENT", MarketplaceTripStatus.ACCIDENT),
+            Map.entry("CANCELLED", MarketplaceTripStatus.CANCELLED),
+            Map.entry("DISPUTED", MarketplaceTripStatus.DISPUTED)
+    );
 
     private static final List<MarketplaceTripStatus> ACTIVE_STATUSES = List.of(
             MarketplaceTripStatus.BOOKED,
@@ -99,8 +124,15 @@ public class MarketplaceTripService {
             MarketplaceTrip trip = tripRepository.findById(tripId).orElse(null);
             if (trip != null) {
                 MarketplaceTripStatus oldStatus = trip.getStatus();
-                if (request.getNewStatus() != null) {
-                    trip.setStatus(request.getNewStatus());
+                MarketplaceTripStatus resolvedStatus = request.getNewStatus();
+                if (resolvedStatus == null && request.getEventType() != null) {
+                    resolvedStatus = EVENT_TYPE_TO_STATUS.get(request.getEventType().trim().toUpperCase());
+                    if (resolvedStatus == null) {
+                        log.warn("No status mapping for eventType '{}' on trip {}, status unchanged", request.getEventType(), tripId);
+                    }
+                }
+                if (resolvedStatus != null) {
+                    trip.setStatus(resolvedStatus);
                 }
 
                 if (MarketplaceTripStatus.IN_TRANSIT == trip.getStatus() && trip.getActualStartTime() == null) {

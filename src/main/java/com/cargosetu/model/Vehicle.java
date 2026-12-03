@@ -22,6 +22,10 @@ public class Vehicle {
     @Column(name = "company_id")
     private Integer companyId;
 
+    @NotNull(message = "Staff ID is mandatory")
+    @Column(name = "staff_id")
+    private Long staffId;
+
     @NotBlank(message = "Chassis number is mandatory")
     @Column(unique = true, nullable = false)
     private String chassisNumber;
@@ -115,6 +119,7 @@ public class Vehicle {
         }
 
         this.id = dto.getId();
+        this.staffId = dto.getStaffId();
         this.chassisNumber = dto.getChassisNumber();
         this.engineNumber = dto.getEngineNumber();
         this.mileage = dto.getMileage();

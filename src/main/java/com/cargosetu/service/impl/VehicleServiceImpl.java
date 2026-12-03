@@ -2,10 +2,13 @@ package com.cargosetu.service.impl;
 
 import com.cargosetu.dto.TruckOptionsDto;
 import com.cargosetu.dto.VehicleDto;
+import com.cargosetu.handler.CustomValidationException;
 import com.cargosetu.model.Vehicle;
+import com.cargosetu.repo.StaffRepository;
 import com.cargosetu.repo.VehicleRepository;
 import com.cargosetu.service.TruckOptionService;
 import com.cargosetu.service.VehicleService;
+import com.cargosetu.utils.CommonStatusCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,10 +26,23 @@ public class VehicleServiceImpl implements VehicleService {
     @Autowired
     private TruckOptionService truckOptionService;
 
+    @Autowired
+    private StaffRepository staffRepository;
+
+    private void validateStaffId(Long staffId) {
+        if (staffId == null) {
+            throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "Staff ID is mandatory");
+        }
+        staffRepository.findByStaffIdAndIsDeleted(staffId, false)
+                .orElseThrow(() -> new CustomValidationException(CommonStatusCode.NOT_FOUND,
+                        "No active staff found with staff ID: " + staffId));
+    }
+
     @Override
     public Vehicle createVehicle(VehicleDto vehicleDto) {
         try {
             log.info("Creating vehicle with registration: {}", vehicleDto.getRegistrationNumber());
+            validateStaffId(vehicleDto.getStaffId());
             Vehicle vehicle = new Vehicle(vehicleDto);
             vehicle.setVehicleNo(vehicleDto.getRegistrationNumber());
             vehicle.setCreatedAt(LocalDateTime.now());
@@ -34,6 +50,8 @@ public class VehicleServiceImpl implements VehicleService {
 
             return vehicleRepository.save(vehicle);
 
+        } catch (CustomValidationException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error while creating vehicle: {}", e.getMessage(), e);
             throw new RuntimeException("Failed to create vehicle");
@@ -71,6 +89,11 @@ public class VehicleServiceImpl implements VehicleService {
             log.info("Updating vehicle id: {}", id);
 
             Vehicle vehicle = getVehicle(id);
+
+            if (updatedVehicle.getStaffId() != null) {
+                validateStaffId(updatedVehicle.getStaffId());
+                vehicle.setStaffId(updatedVehicle.getStaffId());
+            }
 
             vehicle.setVehicleType(updatedVehicle.getVehicleType());
             vehicle.setModel(updatedVehicle.getModel());
