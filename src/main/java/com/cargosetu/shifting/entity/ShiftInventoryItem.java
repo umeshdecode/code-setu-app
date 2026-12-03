@@ -16,6 +16,9 @@ public class ShiftInventoryItem {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "staff_id")
+    private Long staffId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "shift_id", nullable = false)
     private Shifting shifting;

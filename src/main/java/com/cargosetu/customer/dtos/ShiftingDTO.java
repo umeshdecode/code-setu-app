@@ -12,6 +12,8 @@ import java.time.LocalDate;
 public class ShiftingDTO {
     private Long shiftingId;
 
+    private Long staffId;
+
     @JsonProperty("isShiftCompleted")
     @JsonAlias({"shiftCompleted", "isShiftCompleted", "is_shift_completed"})
     private boolean isShiftCompleted;

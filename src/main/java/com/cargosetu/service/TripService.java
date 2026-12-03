@@ -3,6 +3,7 @@ package com.cargosetu.service;
 import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.customer.entity.Customer;
 import com.cargosetu.dto.TripDTO;
+import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.mapper.TripMapper;
 import com.cargosetu.model.*;
 import com.cargosetu.notification.event.GenericNotificationEvent;
@@ -11,6 +12,7 @@ import com.cargosetu.notification.model.NotificationEventType;
 import com.cargosetu.repo.*;
 import com.cargosetu.utils.CommonStatusCode;
 import com.cargosetu.utils.GenericDataDTO;
+import com.cargosetu.utils.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -66,6 +68,16 @@ public class TripService {
     }
 
     /**
+     * Trip.companyId is not reliably populated by the create/update flow;
+     * the Shifting a trip is linked to always carries the real company.
+     */
+    private Integer effectiveCompanyId(Trip trip) {
+        return trip.getCompanyId() != null
+                ? trip.getCompanyId()
+                : (trip.getShifting() != null ? trip.getShifting().getCompanyId() : null);
+    }
+
+    /**
      * Pushes a "trip assigned" notification to the trip's company staff.
      *
      * Drivers cannot be notified directly: Driver (model/Driver.java) is pure
@@ -74,11 +86,7 @@ public class TripService {
      * feature exists, this notifies the company's staff/dispatchers instead.
      */
     private void publishTripAssignedNotification(Trip trip) {
-        // Trip.companyId is not populated by this branch's create/update flow yet;
-        // the Shifting a trip is linked to always carries the real company.
-        Integer companyId = trip.getCompanyId() != null
-                ? trip.getCompanyId()
-                : (trip.getShifting() != null ? trip.getShifting().getCompanyId() : null);
+        Integer companyId = effectiveCompanyId(trip);
         if (companyId == null) {
             return;
         }
@@ -106,9 +114,7 @@ public class TripService {
      * and to the trip's customer (EMAIL), when their contact info is available.
      */
     private void publishTripLifecycleNotification(Trip trip, NotificationEventType eventType) {
-        Integer companyId = trip.getCompanyId() != null
-                ? trip.getCompanyId()
-                : (trip.getShifting() != null ? trip.getShifting().getCompanyId() : null);
+        Integer companyId = effectiveCompanyId(trip);
 
         Map<String, Object> variables = new HashMap<>();
         variables.put("tripNumber", trip.getTripNumber());
@@ -158,6 +164,12 @@ public class TripService {
                         .ifPresent(trip::setVehicle);
             }
 
+            if (trip.getCompanyId() == null) {
+                trip.setCompanyId(effectiveCompanyId(trip) != null ? effectiveCompanyId(trip) : user.getCompanyId());
+            } else {
+                SecurityUtils.verifyCompanyAccess(trip.getCompanyId());
+            }
+
             trip.setCreatedAt(LocalDateTime.now());
             trip.setUpdatedAt(LocalDateTime.now());
             if (trip.getActive() == null) {
@@ -181,6 +193,9 @@ public class TripService {
             response.setResponseMessege("Trip created successfully!");
             response.setData(tripMapper.toDto(savedTrip));
 
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error creating trip: {}", e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -190,11 +205,12 @@ public class TripService {
         return response;
     }
 
-    public GenericDataDTO getTrip(Long tripId) {
+    public GenericDataDTO getTrip(LoggedInUser user, Long tripId) {
         GenericDataDTO response = new GenericDataDTO();
         try {
             Optional<Trip> tripOptional = tripRepository.findById(tripId);
             if (tripOptional.isPresent()) {
+                SecurityUtils.verifyCompanyAccess(effectiveCompanyId(tripOptional.get()));
                 response.setResponseCode(CommonStatusCode.SUCCESS);
                 response.setResponseMessege("Trip found successfully!");
                 response.setData(tripMapper.toDto(tripOptional.get()));
@@ -202,6 +218,9 @@ public class TripService {
                 response.setResponseCode(CommonStatusCode.NOT_FOUND);
                 response.setResponseMessege("Trip not found with ID: " + tripId);
             }
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error getting trip with ID {}: {}", tripId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -210,10 +229,15 @@ public class TripService {
         return response;
     }
 
-    public GenericDataDTO getAllTrips() {
+    public GenericDataDTO getAllTrips(LoggedInUser user) {
         GenericDataDTO response = new GenericDataDTO();
         try {
-            List<Trip> trips = tripRepository.findAll();
+            boolean isSuperAdmin = Objects.equals(user.getStaffId(), 1L);
+            List<Trip> trips = isSuperAdmin
+                    ? tripRepository.findAll()
+                    : tripRepository.findAll().stream()
+                        .filter(t -> Objects.equals(effectiveCompanyId(t), user.getCompanyId()))
+                        .toList();
             List<TripDTO> tripDTOs = trips.stream()
                     .map(tripMapper::toDto)
                     .toList();
@@ -240,6 +264,7 @@ public class TripService {
             }
 
             Trip existingTrip = existingTripOptional.get();
+            SecurityUtils.verifyCompanyAccess(effectiveCompanyId(existingTrip));
             Long oldDriverId = existingTrip.getDriver() != null ? existingTrip.getDriver().getId() : null;
             Long oldVehicleId = existingTrip.getVehicle() != null ? existingTrip.getVehicle().getId() : null;
             TripStatus oldStatus = existingTrip.getStatus();
@@ -328,6 +353,9 @@ public class TripService {
             response.setResponseMessege("Trip updated successfully!");
             response.setData(tripMapper.toDto(savedTrip));
 
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error updating trip with ID {}: {}", tripId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -344,6 +372,7 @@ public class TripService {
             Optional<Trip> tripOptional = tripRepository.findById(tripId);
             if (tripOptional.isPresent()) {
                 Trip trip = tripOptional.get();
+                SecurityUtils.verifyCompanyAccess(effectiveCompanyId(trip));
                 trip.setActive(false);
                 trip.setUpdatedAt(LocalDateTime.now());
                 tripRepository.save(trip);
@@ -353,6 +382,9 @@ public class TripService {
                 response.setResponseCode(CommonStatusCode.NOT_FOUND);
                 response.setResponseMessege("Trip not found with ID: " + tripId);
             }
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error deleting trip with ID {}: {}", tripId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);

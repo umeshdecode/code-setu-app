@@ -1,12 +1,16 @@
 package com.cargosetu.service.impl;
 
+import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.dto.DriverDto;
 import com.cargosetu.handler.CustomValidationException;
+import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.model.Driver;
 import com.cargosetu.repo.DriverRepository;
 import com.cargosetu.repo.StaffRepository;
 import com.cargosetu.service.DriverService;
+import com.cargosetu.utils.CommonConstants;
 import com.cargosetu.utils.CommonStatusCode;
+import com.cargosetu.utils.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -32,17 +36,28 @@ public class DriverServiceImpl implements DriverService {
                         "No active staff found with staff ID: " + staffId));
     }
 
+    private boolean isCompanyAdmin(LoggedInUser user) {
+        return user.getRoles() != null && user.getRoles().contains(CommonConstants.RolesConstants.COMPANY_ADMIN);
+    }
+
     @Override
     public Driver createDriver(DriverDto driverdto) {
         try {
             log.info("Creating driver with license: {}", driverdto.getLicenseNumber());
-            validateStaffId(driverdto.getStaffId());
+
+            Long staffId = driverdto.getStaffId() != null
+                    ? driverdto.getStaffId()
+                    : SecurityUtils.getAuthenticatedUser().getStaffId();
+            SecurityUtils.verifyStaffAccess(staffId);
+            validateStaffId(staffId);
+            driverdto.setStaffId(staffId);
+
             Driver driver = new Driver(driverdto);
             driver.setCreatedAt(LocalDateTime.now());
             driver.setUpdatedAt(LocalDateTime.now());
             return driverRepository.save(driver);
 
-        } catch (CustomValidationException e) {
+        } catch (CustomValidationException | ForbiddenAccessException e) {
             throw e;
         } catch (Exception e) {
             log.error("Error creating driver: {}", e.getMessage(), e);
@@ -55,8 +70,10 @@ public class DriverServiceImpl implements DriverService {
         try {
             log.info("Fetching driver id: {}", id);
 
-            return driverRepository.findById(id)
+            Driver driver = driverRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Driver not found"));
+            SecurityUtils.verifyStaffAccess(driver.getStaffId());
+            return driver;
 
         } catch (Exception e) {
             log.error("Error fetching driver {}: {}", id, e.getMessage(), e);
@@ -68,7 +85,11 @@ public class DriverServiceImpl implements DriverService {
     public List<Driver> getAllDrivers() {
         try {
             log.info("Fetching all drivers");
-            return driverRepository.findAll();
+            LoggedInUser currentUser = SecurityUtils.getAuthenticatedUser();
+            if (isCompanyAdmin(currentUser)) {
+                return driverRepository.findAll();
+            }
+            return driverRepository.findAllByStaffId(currentUser.getStaffId());
         } catch (Exception e) {
             log.error("Error fetching drivers: {}", e.getMessage(), e);
             throw e;
@@ -81,6 +102,12 @@ public class DriverServiceImpl implements DriverService {
             log.info("Updating driver id: {}", id);
 
             Driver driver = getDriver(id);
+
+            if (updated.getStaffId() != null && !updated.getStaffId().equals(driver.getStaffId())) {
+                SecurityUtils.verifyStaffAccess(updated.getStaffId());
+                validateStaffId(updated.getStaffId());
+                driver.setStaffId(updated.getStaffId());
+            }
 
             driver.setName(updated.getName());
             driver.setPhoneNumber(updated.getPhoneNumber());

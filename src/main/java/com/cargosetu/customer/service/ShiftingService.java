@@ -5,10 +5,12 @@ import com.cargosetu.customer.dtos.ShiftingDTO;
 import com.cargosetu.customer.entity.Customer;
 import com.cargosetu.customer.entity.Shifting;
 import com.cargosetu.customer.repository.CustomerRepository;
+import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.mapper.ShiftingMapper;
 import com.cargosetu.repo.ShiftingRepository;
 import com.cargosetu.utils.CommonStatusCode;
 import com.cargosetu.utils.GenericDataDTO;
+import com.cargosetu.utils.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -52,7 +54,13 @@ public class ShiftingService {
                 return response;
             }
 
+            // staffId/companyId are audit fields here, not an access gate: any staff in the
+            // company can create/view/update a shifting (see getAllShiftings' company-wide list).
+            var currentUser = SecurityUtils.getAuthenticatedUser();
+
             Shifting shifting = shiftingMapper.toEntity(shiftingDTO);
+            shifting.setStaffId(currentUser.getStaffId());
+            shifting.setCompanyId(currentUser.getCompanyId());
             shifting.setCustomer(customerOptional.get()); // Link the shifting to the customer
 
             Shifting savedShifting = shiftingRepository.save(shifting);
@@ -60,6 +68,9 @@ public class ShiftingService {
             response.setResponseMessege("Shifting created successfully!");
             response.setData(shiftingMapper.toDto(savedShifting));
 
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error creating shifting: {}", e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -73,6 +84,7 @@ public class ShiftingService {
         try {
             Optional<Shifting> shiftingOptional = shiftingRepository.findById(shiftId);
             if (shiftingOptional.isPresent()) {
+                SecurityUtils.verifyCompanyAccess(shiftingOptional.get().getCompanyId());
                 response.setResponseCode(CommonStatusCode.SUCCESS);
                 response.setResponseMessege("Shifting found successfully!");
                 response.setData(shiftingMapper.toDto(shiftingOptional.get()));
@@ -80,6 +92,9 @@ public class ShiftingService {
                 response.setResponseCode(CommonStatusCode.NOT_FOUND);
                 response.setResponseMessege("Shifting not found with ID: " + shiftId);
             }
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error getting shifting with ID {}: {}", shiftId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -106,6 +121,7 @@ public class ShiftingService {
             }
 
             Shifting existingShifting = existingShiftingOptional.get();
+            SecurityUtils.verifyCompanyAccess(existingShifting.getCompanyId());
 
             // Update customer if changed
             if (shiftingDTO.getCustomerId() != null && !Objects.equals(existingShifting.getCustomer().getCustomerId(), shiftingDTO.getCustomerId())) {
@@ -146,6 +162,9 @@ public class ShiftingService {
             response.setResponseMessege("Shifting updated successfully!");
             response.setData(shiftingMapper.toDto(savedShifting));
 
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error updating shifting with ID {}: {}", shiftingDTO.getShiftingId(), e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);

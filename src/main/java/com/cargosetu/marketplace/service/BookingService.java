@@ -714,6 +714,11 @@ public class BookingService {
         try {
             MarketplaceBooking booking = bookingRepository.findById(bookingId).orElse(null);
             if (booking != null) {
+                if (user != null && user.getCompanyId() != null && !isParticipant(user.getCompanyId(), booking)) {
+                    response.setResponseCode(CommonStatusCode.FORBIDDEN);
+                    response.setResponseMessege("Not authorized to modify this booking");
+                    return response;
+                }
                 if (request.getVehicleId() != null) {
                     com.cargosetu.model.Vehicle vehicle = vehicleRepository.findById(request.getVehicleId()).orElse(null);
                     if (vehicle != null && vehicle.getCompanyId() != null && !vehicle.getCompanyId().equals(user.getCompanyId())) {

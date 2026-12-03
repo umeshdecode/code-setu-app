@@ -34,4 +34,34 @@ public final class SecurityUtils {
             throw new ForbiddenAccessException(CommonStatusCode.MSG_FORBIDDEN);
         }
     }
+
+    /**
+     * Ensures the currently authenticated user belongs to the given company.
+     * Use this for records shared/collaborated on by every staff member of a
+     * company (e.g. shiftings, documents), where staffId is an audit field
+     * rather than an access gate. Staff ID 1 is this codebase's existing
+     * superadmin convention (see ShiftingService) and bypasses the check.
+     */
+    public static void verifyCompanyAccess(Integer recordCompanyId) {
+        LoggedInUser currentUser = getAuthenticatedUser();
+
+        if (currentUser.getStaffId().equals(1L)) {
+            return;
+        }
+
+        boolean sameCompany = recordCompanyId != null
+                && recordCompanyId.equals(currentUser.getCompanyId());
+
+        if (!sameCompany) {
+            throw new ForbiddenAccessException(CommonStatusCode.MSG_FORBIDDEN);
+        }
+    }
+
+    /**
+     * Overload of {@link #verifyCompanyAccess(Integer)} for entities whose
+     * companyId column is typed as Long rather than Integer.
+     */
+    public static void verifyCompanyAccess(Long recordCompanyId) {
+        verifyCompanyAccess(recordCompanyId == null ? null : recordCompanyId.intValue());
+    }
 }

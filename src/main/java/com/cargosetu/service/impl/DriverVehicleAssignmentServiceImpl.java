@@ -8,6 +8,8 @@ import com.cargosetu.repo.DriverRepository;
 import com.cargosetu.repo.DriverVehicleAssignmentRepository;
 import com.cargosetu.repo.VehicleRepository;
 import com.cargosetu.service.DriverVehicleAssignmentService;
+import com.cargosetu.utils.CommonConstants;
+import com.cargosetu.utils.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -15,6 +17,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -42,6 +46,9 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
             Vehicle vehicle = vehicleRepository.findById(vehicleId)
                     .orElseThrow(() -> new RuntimeException("Vehicle not found"));
 
+            SecurityUtils.verifyStaffAccess(driver.getStaffId());
+            SecurityUtils.verifyStaffAccess(vehicle.getStaffId());
+
             // 🚨 critical logic: deactivate old assignments
             List<DriverVehicleAssignment> existing =
                     repository.findByDriverIdAndActiveTrue(driverId);
@@ -56,6 +63,7 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
             DriverVehicleAssignment assignment = new DriverVehicleAssignment();
             assignment.setDriver(driver);
             assignment.setVehicle(vehicle);
+            assignment.setStaffId(driver.getStaffId());
             assignment.setAssignedAt(LocalDateTime.now());
             assignment.setActive(true);
             driver.setStatus("Assigned");
@@ -73,7 +81,17 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
     public List<AssignedDriverToVehicleDto> getAllAssignments() {
         try {
             log.info("Fetching all assignments");
+            var currentUser = SecurityUtils.getAuthenticatedUser();
+            boolean isAdmin = currentUser.getRoles() != null
+                    && currentUser.getRoles().contains(CommonConstants.RolesConstants.COMPANY_ADMIN);
+
             List<DriverVehicleAssignment> assignmentList =  repository.findAllByOrderByIdDesc();
+            if (!isAdmin) {
+                assignmentList = assignmentList.stream()
+                        .filter(a -> Objects.equals(a.getDriver().getStaffId(), currentUser.getStaffId())
+                                || Objects.equals(a.getVehicle().getStaffId(), currentUser.getStaffId()))
+                        .collect(Collectors.toList());
+            }
             List<AssignedDriverToVehicleDto> driverToVehicleDtos = new ArrayList<>();
             for (DriverVehicleAssignment assignment : assignmentList){
                 AssignedDriverToVehicleDto assignedDriverToVehicleDto = new AssignedDriverToVehicleDto();
@@ -107,6 +125,10 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
 
                 Vehicle vehicle = vehicleRepository.findById(assignment.getVehicle().getId())
                         .orElseThrow(() -> new RuntimeException("Vehicle not found"));
+
+                SecurityUtils.verifyStaffAccess(driver.getStaffId());
+                SecurityUtils.verifyStaffAccess(vehicle.getStaffId());
+
                 assignment.setActive(false);
                 assignment.setUnassignedAt(LocalDateTime.now());
 

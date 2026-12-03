@@ -1,14 +1,18 @@
 package com.cargosetu.service.impl;
 
+import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.dto.TruckOptionsDto;
 import com.cargosetu.dto.VehicleDto;
 import com.cargosetu.handler.CustomValidationException;
+import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.model.Vehicle;
 import com.cargosetu.repo.StaffRepository;
 import com.cargosetu.repo.VehicleRepository;
 import com.cargosetu.service.TruckOptionService;
 import com.cargosetu.service.VehicleService;
+import com.cargosetu.utils.CommonConstants;
 import com.cargosetu.utils.CommonStatusCode;
+import com.cargosetu.utils.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -38,11 +42,22 @@ public class VehicleServiceImpl implements VehicleService {
                         "No active staff found with staff ID: " + staffId));
     }
 
+    private boolean isCompanyAdmin(LoggedInUser user) {
+        return user.getRoles() != null && user.getRoles().contains(CommonConstants.RolesConstants.COMPANY_ADMIN);
+    }
+
     @Override
     public Vehicle createVehicle(VehicleDto vehicleDto) {
         try {
             log.info("Creating vehicle with registration: {}", vehicleDto.getRegistrationNumber());
-            validateStaffId(vehicleDto.getStaffId());
+
+            Long staffId = vehicleDto.getStaffId() != null
+                    ? vehicleDto.getStaffId()
+                    : SecurityUtils.getAuthenticatedUser().getStaffId();
+            SecurityUtils.verifyStaffAccess(staffId);
+            validateStaffId(staffId);
+            vehicleDto.setStaffId(staffId);
+
             Vehicle vehicle = new Vehicle(vehicleDto);
             vehicle.setVehicleNo(vehicleDto.getRegistrationNumber());
             vehicle.setCreatedAt(LocalDateTime.now());
@@ -50,7 +65,7 @@ public class VehicleServiceImpl implements VehicleService {
 
             return vehicleRepository.save(vehicle);
 
-        } catch (CustomValidationException e) {
+        } catch (CustomValidationException | ForbiddenAccessException e) {
             throw e;
         } catch (Exception e) {
             log.error("Error while creating vehicle: {}", e.getMessage(), e);
@@ -63,8 +78,10 @@ public class VehicleServiceImpl implements VehicleService {
         try {
             log.info("Fetching vehicle with id: {}", id);
 
-            return vehicleRepository.findById(id)
+            Vehicle vehicle = vehicleRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Vehicle not found"));
+            SecurityUtils.verifyStaffAccess(vehicle.getStaffId());
+            return vehicle;
 
         } catch (Exception e) {
             log.error("Error fetching vehicle id {}: {}", id, e.getMessage(), e);
@@ -76,7 +93,11 @@ public class VehicleServiceImpl implements VehicleService {
     public List<Vehicle> getAllVehicles() {
         try {
             log.info("Fetching all vehicles");
-            return vehicleRepository.findAll();
+            LoggedInUser currentUser = SecurityUtils.getAuthenticatedUser();
+            if (isCompanyAdmin(currentUser)) {
+                return vehicleRepository.findAll();
+            }
+            return vehicleRepository.findAllByStaffId(currentUser.getStaffId());
         } catch (Exception e) {
             log.error("Error fetching vehicles: {}", e.getMessage(), e);
             throw e;
@@ -90,7 +111,8 @@ public class VehicleServiceImpl implements VehicleService {
 
             Vehicle vehicle = getVehicle(id);
 
-            if (updatedVehicle.getStaffId() != null) {
+            if (updatedVehicle.getStaffId() != null && !updatedVehicle.getStaffId().equals(vehicle.getStaffId())) {
+                SecurityUtils.verifyStaffAccess(updatedVehicle.getStaffId());
                 validateStaffId(updatedVehicle.getStaffId());
                 vehicle.setStaffId(updatedVehicle.getStaffId());
             }

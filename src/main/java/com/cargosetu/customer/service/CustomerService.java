@@ -9,12 +9,14 @@ import com.cargosetu.customer.entity.ExtraCharges;
 import com.cargosetu.customer.entity.Shifting;
 import com.cargosetu.customer.repository.CustomerRepository;
 import com.cargosetu.dto.ValidationResponse;
+import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.mapper.CustomerMapper;
 import com.cargosetu.mapper.ShiftingMapper;
 import com.cargosetu.repo.ShiftingRepository;
 import com.cargosetu.utils.ApplicationUtils;
 import com.cargosetu.utils.CommonStatusCode;
 import com.cargosetu.utils.GenericDataDTO;
+import com.cargosetu.utils.SecurityUtils;
 import com.cargosetu.utils.UUIDGenerator;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
@@ -178,6 +180,7 @@ public class CustomerService {
             Optional<Customer> dbCust = customerRepository.findByCustomerIdAndIsDelete(customerDTO.getCustomerId(),false);
             if(dbCust.isPresent()) {
                 Customer customer = dbCust.get();
+                SecurityUtils.verifyCompanyAccess(customer.getCompanyId());
                 log.debug("Found existing customer with customerId={}, uuid={}",
                         customer.getCustomerId(), customer.getUuid());
 
@@ -259,6 +262,9 @@ public class CustomerService {
                 updateResponse.setResponseCode(CommonStatusCode.NOT_FOUND);
                 updateResponse.setResponseMessege("Customer not found");
             }
+        } catch (ForbiddenAccessException e) {
+            updateResponse.setResponseCode(CommonStatusCode.FORBIDDEN);
+            updateResponse.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error while updating customer customerId={}: {}", customerDTO.getCustomerId(), e.getMessage(), e);
             updateResponse.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -276,17 +282,23 @@ public class CustomerService {
             return deleteResponse;
         }
         log.info("Deleting customer with uuid={}", deleteDto.getUuid());
-        Optional<Customer> customer = customerRepository.findByUuidAndIsDelete(deleteDto.getUuid(),false);
-        if(customer.isPresent()){
-            customer.get().setIsDelete(true);
-            customerRepository.save(customer.get());
-            log.info("Customer soft-deleted, uuid={}", deleteDto.getUuid());
-            deleteResponse.setResponseCode(CommonStatusCode.SUCCESS);
-            deleteResponse.setResponseMessege(CommonStatusCode.MSG_DELETED);
-        }else {
-            log.warn("Customer not found for delete, uuid={}", deleteDto.getUuid());
-            deleteResponse.setResponseCode(CommonStatusCode.FAIL);
-            deleteResponse.setResponseMessege(CommonStatusCode.MSG_INTERNAL_SERVER_ERROR);
+        try {
+            Optional<Customer> customer = customerRepository.findByUuidAndIsDelete(deleteDto.getUuid(),false);
+            if(customer.isPresent()){
+                SecurityUtils.verifyCompanyAccess(customer.get().getCompanyId());
+                customer.get().setIsDelete(true);
+                customerRepository.save(customer.get());
+                log.info("Customer soft-deleted, uuid={}", deleteDto.getUuid());
+                deleteResponse.setResponseCode(CommonStatusCode.SUCCESS);
+                deleteResponse.setResponseMessege(CommonStatusCode.MSG_DELETED);
+            }else {
+                log.warn("Customer not found for delete, uuid={}", deleteDto.getUuid());
+                deleteResponse.setResponseCode(CommonStatusCode.FAIL);
+                deleteResponse.setResponseMessege(CommonStatusCode.MSG_INTERNAL_SERVER_ERROR);
+            }
+        } catch (ForbiddenAccessException e) {
+            deleteResponse.setResponseCode(CommonStatusCode.FORBIDDEN);
+            deleteResponse.setResponseMessege(e.getMessage());
         }
         return deleteResponse;
     }
@@ -294,16 +306,22 @@ public class CustomerService {
     public GenericDataDTO getCustomer(String uuid) {
         GenericDataDTO customerResponse = new GenericDataDTO();
         log.info("Fetching customer by uuid={}", uuid);
-        Optional<Customer> customer = customerRepository.findByUuidAndIsDelete(uuid,false);
-        if(customer.isPresent()) {
-            CustomerDTO customerDTO = customerMapper.toDto(customer.get());
-            customerResponse.setData(customerDTO);
-            customerResponse.setResponseCode(CommonStatusCode.SUCCESS);
-            customerResponse.setResponseMessege("Customer found successfully!");
-        }else {
-            log.warn("Customer not found, uuid={}", uuid);
-            customerResponse.setResponseCode(CommonStatusCode.SUCCESS);
-            customerResponse.setResponseMessege("Customer not found!");
+        try {
+            Optional<Customer> customer = customerRepository.findByUuidAndIsDelete(uuid,false);
+            if(customer.isPresent()) {
+                SecurityUtils.verifyCompanyAccess(customer.get().getCompanyId());
+                CustomerDTO customerDTO = customerMapper.toDto(customer.get());
+                customerResponse.setData(customerDTO);
+                customerResponse.setResponseCode(CommonStatusCode.SUCCESS);
+                customerResponse.setResponseMessege("Customer found successfully!");
+            }else {
+                log.warn("Customer not found, uuid={}", uuid);
+                customerResponse.setResponseCode(CommonStatusCode.SUCCESS);
+                customerResponse.setResponseMessege("Customer not found!");
+            }
+        } catch (ForbiddenAccessException e) {
+            customerResponse.setResponseCode(CommonStatusCode.FORBIDDEN);
+            customerResponse.setResponseMessege(e.getMessage());
         }
         return customerResponse;
     }

@@ -12,6 +12,8 @@ public class VehicleLocation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private Long staffId;
+
     private Long vehicleId;
 
     private double latitude;

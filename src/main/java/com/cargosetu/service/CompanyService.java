@@ -11,13 +11,13 @@ import java.util.List;
 public interface CompanyService {
     GenericDataDTO createCompany(CompanyDTO company, Long staffId);
 
-    GenericDataDTO updateCompany(Integer id, CompanyDTO company);
+    GenericDataDTO updateCompany(LoggedInUser user, Integer id, CompanyDTO company);
 
-    GenericDataDTO getCompanyById(String uuid);
+    GenericDataDTO getCompanyById(LoggedInUser user, String uuid);
 
     GenericDataDTO getAllCompanies(LoggedInUser user);
 
-    GenericDataDTO deleteCompany(Integer id);
+    GenericDataDTO deleteCompany(LoggedInUser user, Integer id);
 
     void createCompanyAssets(List<CompanyAssetDTO> companyAssets,Integer companyId);
 

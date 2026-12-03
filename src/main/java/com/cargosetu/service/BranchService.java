@@ -1,10 +1,12 @@
 package com.cargosetu.service;
 
 import com.cargosetu.dto.ValidationResponse;
+import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.model.Branch;
 import com.cargosetu.repo.BranchRepository;
 import com.cargosetu.utils.CommonStatusCode;
 import com.cargosetu.utils.GenericDataDTO;
+import com.cargosetu.utils.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -70,6 +72,12 @@ public class BranchService {
     public GenericDataDTO createBranch(Branch branch) {
         GenericDataDTO response = new GenericDataDTO();
         try {
+            if (branch.getCompanyId() == null) {
+                branch.setCompanyId(SecurityUtils.getAuthenticatedUser().getCompanyId() != null
+                        ? SecurityUtils.getAuthenticatedUser().getCompanyId().longValue() : null);
+            } else {
+                SecurityUtils.verifyCompanyAccess(branch.getCompanyId());
+            }
             Branch saveBranch = branchRepository.save(branch);
             if(Objects.nonNull(saveBranch) && saveBranch.getBranchId() != null && saveBranch.getBranchId() > 0){
                 response.setResponseCode(CommonStatusCode.CREATED);
@@ -79,6 +87,9 @@ public class BranchService {
                 response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
                 response.setResponseMessege("Failed to create branch!");
             }
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error creating branch: {}", e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -93,6 +104,7 @@ public class BranchService {
             Optional<Branch> existingBranchOptional = branchRepository.findById(branch.getBranchId());
             if (existingBranchOptional.isPresent()) {
                 Branch existingBranch = existingBranchOptional.get();
+                SecurityUtils.verifyCompanyAccess(existingBranch.getCompanyId());
                 existingBranch.setBranchName(branch.getBranchName());
                 existingBranch.setBranchCode(branch.getBranchCode());
                 existingBranch.setContactPerson(branch.getContactPerson());
@@ -117,6 +129,9 @@ public class BranchService {
                 response.setResponseCode(CommonStatusCode.NOT_FOUND);
                 response.setResponseMessege("Branch not found with ID: " + branch.getBranchId());
             }
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error updating branch with ID {}: {}", branch.getBranchId(), e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -130,6 +145,7 @@ public class BranchService {
         try {
             Optional<Branch> branchOptional = branchRepository.findById(branchId);
             if (branchOptional.isPresent()) {
+                SecurityUtils.verifyCompanyAccess(branchOptional.get().getCompanyId());
                 response.setResponseCode(CommonStatusCode.SUCCESS);
                 response.setResponseMessege("Branch found successfully!");
                 response.setData(branchOptional.get());
@@ -137,6 +153,9 @@ public class BranchService {
                 response.setResponseCode(CommonStatusCode.NOT_FOUND);
                 response.setResponseMessege("Branch not found with ID: " + branchId);
             }
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error getting branch with ID {}: {}", branchId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -151,6 +170,7 @@ public class BranchService {
             Optional<Branch> branchOptional = branchRepository.findById(branchId);
             if (branchOptional.isPresent()) {
                 Branch branchToDelete = branchOptional.get();
+                SecurityUtils.verifyCompanyAccess(branchToDelete.getCompanyId());
                 branchToDelete.setActive(false);
                 branchRepository.save(branchToDelete);
                 response.setResponseCode(CommonStatusCode.SUCCESS);
@@ -159,6 +179,9 @@ public class BranchService {
                 response.setResponseCode(CommonStatusCode.NOT_FOUND);
                 response.setResponseMessege("Branch not found with ID: " + branchId);
             }
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error deleting branch with ID {}: {}", branchId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);

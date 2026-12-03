@@ -1,5 +1,6 @@
 package com.cargosetu.controller;
 
+import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.config.utils.UrlConstants;
 import com.cargosetu.dto.TripStatusHistoryDTO;
 import com.cargosetu.service.TripStatusHistoryService;
@@ -10,6 +11,7 @@ import com.cargosetu.utils.PermissionConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -57,11 +59,11 @@ public class TripStatusHistoryController {
 
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).TRIP_STATUS_HISTORY_READ)")
     @GetMapping
-    public ResponseEntity<?> getAll() {
+    public ResponseEntity<?> getAll(@AuthenticationPrincipal LoggedInUser user) {
         log.info("API: Get All Trip Status Histories");
         GenericDataDTO response = new GenericDataDTO();
         try {
-            response = service.getAll();
+            response = service.getAll(user);
         } catch (Exception e) {
             log.error("Error fetching all trip status histories: {}", e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);

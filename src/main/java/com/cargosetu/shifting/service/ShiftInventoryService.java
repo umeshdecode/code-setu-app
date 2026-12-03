@@ -1,6 +1,7 @@
 package com.cargosetu.shifting.service;
 
 import com.cargosetu.customer.entity.Shifting;
+import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.repo.ShiftingRepository;
 import com.cargosetu.shifting.dtos.ShiftInventoryItemDTO;
 import com.cargosetu.shifting.entity.ShiftInventoryItem;
@@ -8,6 +9,7 @@ import com.cargosetu.shifting.mapper.ShiftInventoryItemMapper;
 import com.cargosetu.shifting.repository.ShiftInventoryItemRepository;
 import com.cargosetu.utils.CommonStatusCode;
 import com.cargosetu.utils.GenericDataDTO;
+import com.cargosetu.utils.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,8 +50,12 @@ public class ShiftInventoryService {
                 return response;
             }
 
+            Shifting shifting = shiftingOptional.get();
+            SecurityUtils.verifyCompanyAccess(shifting.getCompanyId());
+
             ShiftInventoryItem item = shiftInventoryItemMapper.toEntity(itemDTO);
-            item.setShifting(shiftingOptional.get()); // Link the item to the shifting
+            item.setShifting(shifting); // Link the item to the shifting
+            item.setStaffId(SecurityUtils.getAuthenticatedUser().getStaffId());
 
             if (item.getRoomName() == null || item.getRoomName().trim().isEmpty()) {
                 item.setRoomName("General");
@@ -79,6 +85,9 @@ public class ShiftInventoryService {
             response.setResponseMessege("Shift inventory item created successfully!");
             response.setData(shiftInventoryItemMapper.toDto(savedItem));
 
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error creating shift inventory item: {}", e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -90,6 +99,14 @@ public class ShiftInventoryService {
     public GenericDataDTO getShiftInventoryByShiftId(Long shiftId) {
         GenericDataDTO response = new GenericDataDTO();
         try {
+            Optional<Shifting> shiftingOptional = shiftingRepository.findById(shiftId);
+            if (shiftingOptional.isEmpty()) {
+                response.setResponseCode(CommonStatusCode.NOT_FOUND);
+                response.setResponseMessege("Shifting not found with ID: " + shiftId);
+                return response;
+            }
+            SecurityUtils.verifyCompanyAccess(shiftingOptional.get().getCompanyId());
+
             java.util.List<ShiftInventoryItem> items = shiftInventoryItemRepository.findByShifting_ShiftingIdOrderByIdAsc(shiftId);
             java.util.List<ShiftInventoryItemDTO> dtos = items.stream()
                     .map(shiftInventoryItemMapper::toDto)
@@ -98,6 +115,9 @@ public class ShiftInventoryService {
             response.setResponseCode(CommonStatusCode.SUCCESS);
             response.setResponseMessege("Shift inventory items retrieved successfully!");
             response.setData(dtos);
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error retrieving inventory items for shift ID {}: {}", shiftId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -110,14 +130,20 @@ public class ShiftInventoryService {
     public GenericDataDTO deleteShiftInventoryItem(Long itemId) {
         GenericDataDTO response = new GenericDataDTO();
         try {
-            if (!shiftInventoryItemRepository.existsById(itemId)) {
+            Optional<ShiftInventoryItem> itemOptional = shiftInventoryItemRepository.findById(itemId);
+            if (itemOptional.isEmpty()) {
                 response.setResponseCode(CommonStatusCode.NOT_FOUND);
                 response.setResponseMessege("Shift inventory item not found with ID: " + itemId);
                 return response;
             }
+            SecurityUtils.verifyCompanyAccess(itemOptional.get().getShifting().getCompanyId());
+
             shiftInventoryItemRepository.deleteById(itemId);
             response.setResponseCode(CommonStatusCode.SUCCESS);
             response.setResponseMessege("Shift inventory item deleted successfully!");
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error deleting shift inventory item with ID {}: {}", itemId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -137,12 +163,15 @@ public class ShiftInventoryService {
                 return response;
             }
             Shifting shifting = shiftingOptional.get();
+            SecurityUtils.verifyCompanyAccess(shifting.getCompanyId());
+            Long currentStaffId = SecurityUtils.getAuthenticatedUser().getStaffId();
 
             java.util.List<ShiftInventoryItem> itemsToSave = new java.util.ArrayList<>();
             for (ShiftInventoryItemDTO dto : itemDTOs) {
                 dto.setShiftId(shiftId);
                 ShiftInventoryItem item = shiftInventoryItemMapper.toEntity(dto);
                 item.setShifting(shifting);
+                item.setStaffId(currentStaffId);
                 if (item.getRoomName() == null || item.getRoomName().trim().isEmpty()) {
                     item.setRoomName("General");
                 }
@@ -164,6 +193,9 @@ public class ShiftInventoryService {
             response.setResponseCode(CommonStatusCode.CREATED);
             response.setResponseMessege("Bulk shift inventory items created successfully!");
             response.setData(savedDtos);
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error creating bulk shift inventory items for shift ID {}: {}", shiftId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -177,6 +209,7 @@ public class ShiftInventoryService {
         try {
             Optional<ShiftInventoryItem> itemOptional = shiftInventoryItemRepository.findById(itemId);
             if (itemOptional.isPresent()) {
+                SecurityUtils.verifyCompanyAccess(itemOptional.get().getShifting().getCompanyId());
                 response.setResponseCode(CommonStatusCode.SUCCESS);
                 response.setResponseMessege("Shift inventory item found successfully!");
                 response.setData(shiftInventoryItemMapper.toDto(itemOptional.get()));
@@ -184,6 +217,9 @@ public class ShiftInventoryService {
                 response.setResponseCode(CommonStatusCode.NOT_FOUND);
                 response.setResponseMessege("Shift inventory item not found with ID: " + itemId);
             }
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error getting shift inventory item with ID {}: {}", itemId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -204,6 +240,7 @@ public class ShiftInventoryService {
             }
 
             ShiftInventoryItem existingItem = existingItemOptional.get();
+            SecurityUtils.verifyCompanyAccess(existingItem.getShifting().getCompanyId());
             // Update fields from DTO to existing entity
             // MapStruct's updateFromDto method (if implemented in BaseUpdateMapper) would be ideal here
             // For now, manual update or rely on toEntity and then copy properties
@@ -256,6 +293,9 @@ public class ShiftInventoryService {
             response.setResponseMessege("Shift inventory item updated successfully!");
             response.setData(shiftInventoryItemMapper.toDto(savedItem));
 
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error updating shift inventory item with ID {}: {}", itemId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -275,6 +315,7 @@ public class ShiftInventoryService {
                 return response;
             }
             ShiftInventoryItem item = itemOptional.get();
+            SecurityUtils.verifyCompanyAccess(item.getShifting().getCompanyId());
             if (packed != null) item.setPacked(packed);
             if (loaded != null) item.setLoaded(loaded);
             if (unloaded != null) item.setUnloaded(unloaded);
@@ -284,6 +325,9 @@ public class ShiftInventoryService {
             response.setResponseMessege("Shift inventory item status updated successfully!");
             response.setData(shiftInventoryItemMapper.toDto(updatedItem));
 
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error updating status for shift inventory item with ID {}: {}", itemId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);

@@ -20,6 +20,9 @@ public class DriverVehicleAssignment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "staff_id")
+    private Long staffId;
+
     @NotNull(message = "Driver is mandatory")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "driver_id", nullable = false)
