@@ -7,7 +7,15 @@ import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.model.Clientservice;
 import com.cargosetu.model.Company;
 import com.cargosetu.model.CompanyAsset;
+import com.cargosetu.model.CompanyBankDetails;
 import com.cargosetu.model.Staff;
+import com.cargosetu.model.enums.BusinessType;
+import com.cargosetu.model.enums.CompanyModule;
+import com.cargosetu.model.enums.GstRegistrationType;
+import com.cargosetu.model.enums.GtaTaxMode;
+import com.cargosetu.repo.CompanyBankDetailsRepository;
+import com.cargosetu.service.DocumentNumberService;
+import com.cargosetu.utils.GstStateCodes;
 import com.cargosetu.notification.event.GenericNotificationEvent;
 import com.cargosetu.notification.model.NotificationChannel;
 import com.cargosetu.notification.model.NotificationEventType;
@@ -54,6 +62,15 @@ public class CompanyServImpl implements CompanyService {
     private S3StorageService s3StorageService;
     @Autowired
     private ApplicationEventPublisher eventPublisher;
+    @Autowired
+    private CompanyBankDetailsRepository bankDetailsRepository;
+    @Autowired
+    private DocumentNumberService documentNumberService;
+
+    private static final java.util.regex.Pattern GSTIN =
+            java.util.regex.Pattern.compile("^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$");
+    private static final java.util.regex.Pattern PAN = java.util.regex.Pattern.compile("^[A-Z]{5}[0-9]{4}[A-Z]$");
+    private static final java.util.regex.Pattern IFSC = java.util.regex.Pattern.compile("^[A-Z]{4}0[A-Z0-9]{6}$");
 
     @Override
     public GenericDataDTO createCompany(CompanyDTO companyDto, Long staffId) {
@@ -77,7 +94,19 @@ public class CompanyServImpl implements CompanyService {
             }
             Company company = new Company(companyDto);
             company.setCompanyUUID(UUIDGenerator.generate(prefix,suffix));
+            company.setCreatedById(staffId);
+            String profileError = normalizeBusinessProfile(company);
+            if (profileError == null) {
+                profileError = validateBank(companyDto);
+            }
+            if (profileError != null) {
+                response.setResponseMessege(profileError);
+                response.setResponseCode(400);
+                return response;
+            }
             Company saved = companyRepository.save(company);
+            saveBankDetails(saved.getCompanyId(), companyDto);
+            documentNumberService.ensureSeries(saved.getCompanyId(), saved.getBusinessType());
             Optional<Staff> staff = staffRepository.findById(staffId);
             if(staff.isPresent()){
                 staff.get().setCompanyId(saved.getCompanyId());
@@ -151,9 +180,22 @@ public class CompanyServImpl implements CompanyService {
                 existing.setWebsite(company.getWebsite());
             }
 
+            applyProfileUpdates(existing, company);
+            String profileError = normalizeBusinessProfile(existing);
+            if (profileError == null) {
+                profileError = validateBank(company);
+            }
+            if (profileError != null) {
+                response.setResponseMessege(profileError);
+                response.setResponseCode(400);
+                return response;
+            }
+
             existing.setUpdatedAt(LocalDateTime.now());
 
             Company updated = companyRepository.save(existing);
+            saveBankDetails(id, company);
+            documentNumberService.ensureSeries(id, updated.getBusinessType());
 
             // Handle updating of company assets (logos, seals, stamps)
             if (company.getAssets() != null && !company.getAssets().isEmpty()) {
@@ -533,9 +575,34 @@ public class CompanyServImpl implements CompanyService {
                 .companyUUID(company.getCompanyUUID())
                 .website(company.getWebsite())
                 .isActive(company.getIsActive())
+                .businessType(company.getBusinessType())
+                .legalName(company.getLegalName())
+                .tradeName(company.getTradeName())
+                .gstRegType(company.getGstRegType())
+                .stateCode(company.getStateCode())
+                .pincode(company.getPincode())
+                .gtaTaxMode(company.getGtaTaxMode())
+                .udyamNo(company.getUdyamNo())
+                .upiId(company.getUpiId())
+                .brandColor(company.getBrandColor())
+                .defaultTerms(company.getDefaultTerms())
+                .signatoryName(company.getSignatoryName())
+                .signatoryDesignation(company.getSignatoryDesignation())
+                .enabledModules(CompanyModule.forBusinessType(company.getBusinessType()))
                 .build();
                 dto.setActive(company.getIsActive());
+        CompanyBankDetails bank = bankDetailsRepository.findByCompanyId(company.getCompanyId()).orElse(null);
+        if (bank != null) {
+            dto.setBankName(nz(bank.getBankName()));
+            dto.setAccountHolder(nz(bank.getAccountHolder()));
+            dto.setAccountNo(nz(bank.getAccountNo()));
+            dto.setIfscCode(nz(bank.getIfscCode()));
+            dto.setBankBranch(nz(bank.getBranchName()));
+        }
         List<CompanyAsset> assets = companyAssetRepository.findByCompanyId(company.getCompanyId());
+        List<String> missing = missingProfileItems(company, bank, assets);
+        dto.setMissingProfileItems(missing);
+        dto.setProfileComplete(missing.isEmpty());
         if (assets != null && !assets.isEmpty()) {
             List<CompanyAssetDTO> assetDTOs = new ArrayList<>();
             for (CompanyAsset asset : assets) {
@@ -562,6 +629,163 @@ public class CompanyServImpl implements CompanyService {
             dto.setAssets(assetDTOs);
         }
         return dto;
+    }
+
+    // ── Business profile helpers ─────────────────────────────────────
+
+    /**
+     * Fills defaults and checks the GST/business fields. Returns an error message for
+     * the user, or null when the profile is valid.
+     */
+    String normalizeBusinessProfile(Company c) {
+        if (c.getBusinessType() == null) {
+            c.setBusinessType(BusinessType.PACKERS_MOVERS);
+        }
+        c.setGstNumber(upperOrNull(c.getGstNumber()));
+        c.setPanNumber(upperOrNull(c.getPanNumber()));
+        c.setPincode(blankToNull(c.getPincode()));
+        c.setLegalName(blankToNull(c.getLegalName()));
+        c.setTradeName(blankToNull(c.getTradeName()));
+
+        if (c.getGstNumber() != null && !GSTIN.matcher(c.getGstNumber()).matches()) {
+            return "GSTIN format is invalid (example: 24ABCDE1234F1Z5).";
+        }
+        if (c.getPanNumber() != null && !PAN.matcher(c.getPanNumber()).matches()) {
+            return "PAN format is invalid (example: ABCDE1234F).";
+        }
+        if (c.getPincode() != null && !c.getPincode().matches("[1-9][0-9]{5}")) {
+            return "Pincode must be 6 digits.";
+        }
+        if (c.getGstRegType() == null) {
+            c.setGstRegType(c.getGstNumber() != null ? GstRegistrationType.REGULAR : GstRegistrationType.UNREGISTERED);
+        }
+        if (c.getGstRegType().requiresGstin()) {
+            if (c.getGstNumber() == null) {
+                return "GSTIN is required for a GST-registered company. Choose 'Unregistered' if you don't have one.";
+            }
+            String panInGstin = c.getGstNumber().substring(2, 12);
+            if (c.getPanNumber() == null) {
+                c.setPanNumber(panInGstin);
+            } else if (!c.getPanNumber().equals(panInGstin)) {
+                return "PAN doesn't match the PAN inside the GSTIN (" + panInGstin + ").";
+            }
+            String gstState = GstStateCodes.fromGstin(c.getGstNumber());
+            if (gstState == null) {
+                return "GSTIN starts with an unknown state code.";
+            }
+            String addressState = GstStateCodes.fromStateName(c.getState());
+            if (addressState != null && !addressState.equals(gstState)) {
+                return "GSTIN is registered in " + GstStateCodes.stateName(gstState)
+                        + " but the address state is " + c.getState() + ".";
+            }
+            c.setStateCode(gstState);
+        } else {
+            c.setGstNumber(null);
+            c.setStateCode(GstStateCodes.fromStateName(c.getState()));
+        }
+
+        if (c.getBusinessType().hasTransport()) {
+            if (c.getGtaTaxMode() == null) {
+                c.setGtaTaxMode(GtaTaxMode.RCM);
+            }
+        } else {
+            c.setGtaTaxMode(null);
+        }
+        if (c.getLegalName() == null) {
+            c.setLegalName(c.getCompanyName());
+        }
+        if (c.getBrandColor() != null) {
+            c.setBrandColor(blankToNull(c.getBrandColor().toUpperCase()));
+        }
+        return null;
+    }
+
+    /** Copies the new profile fields from an update request. null = unchanged, "" = clear. */
+    private void applyProfileUpdates(Company existing, CompanyDTO dto) {
+        if (dto.getBusinessType() != null) existing.setBusinessType(dto.getBusinessType());
+        if (dto.getGstRegType() != null) existing.setGstRegType(dto.getGstRegType());
+        if (dto.getGtaTaxMode() != null) existing.setGtaTaxMode(dto.getGtaTaxMode());
+        if (dto.getGstNumber() != null) existing.setGstNumber(dto.getGstNumber());
+        if (dto.getPanNumber() != null) existing.setPanNumber(dto.getPanNumber());
+        if (dto.getLandlineNo() != null) existing.setLandlineNo(blankToNull(dto.getLandlineNo()));
+        if (dto.getTollFreeNumber() != null) existing.setTollFreeNumber(blankToNull(dto.getTollFreeNumber()));
+        if (dto.getBranch() != null) existing.setBranch(blankToNull(dto.getBranch()));
+        if (dto.getMainBranch() != null) existing.setMainBranch(blankToNull(dto.getMainBranch()));
+        if (dto.getLegalName() != null) existing.setLegalName(blankToNull(dto.getLegalName()));
+        if (dto.getTradeName() != null) existing.setTradeName(blankToNull(dto.getTradeName()));
+        if (dto.getPincode() != null) existing.setPincode(blankToNull(dto.getPincode()));
+        if (dto.getUdyamNo() != null) existing.setUdyamNo(blankToNull(dto.getUdyamNo()));
+        if (dto.getUpiId() != null) existing.setUpiId(blankToNull(dto.getUpiId()));
+        if (dto.getBrandColor() != null) existing.setBrandColor(blankToNull(dto.getBrandColor()));
+        if (dto.getDefaultTerms() != null) existing.setDefaultTerms(blankToNull(dto.getDefaultTerms()));
+        if (dto.getSignatoryName() != null) existing.setSignatoryName(blankToNull(dto.getSignatoryName()));
+        if (dto.getSignatoryDesignation() != null) {
+            existing.setSignatoryDesignation(blankToNull(dto.getSignatoryDesignation()));
+        }
+    }
+
+    private String validateBank(CompanyDTO dto) {
+        String ifsc = upperOrNull(dto.getIfscCode());
+        if (ifsc != null && !IFSC.matcher(ifsc).matches()) {
+            return "IFSC code should look like SBIN0001234.";
+        }
+        String acc = blankToNull(dto.getAccountNo());
+        if (acc != null && !acc.matches("[0-9A-Za-z]{6,34}")) {
+            return "Bank account number should be 6 to 34 letters or digits.";
+        }
+        return null;
+    }
+
+    /** Saves bank details when the request carries any bank field. */
+    private void saveBankDetails(Integer companyId, CompanyDTO dto) {
+        boolean hasAny = blankToNull(dto.getBankName()) != null || blankToNull(dto.getAccountNo()) != null
+                || blankToNull(dto.getIfscCode()) != null || blankToNull(dto.getAccountHolder()) != null
+                || blankToNull(dto.getBankBranch()) != null;
+        if (!hasAny) {
+            return;
+        }
+        CompanyBankDetails bank = bankDetailsRepository.findByCompanyId(companyId).orElseGet(() -> {
+            CompanyBankDetails b = new CompanyBankDetails();
+            b.setCompanyId(companyId);
+            return b;
+        });
+        bank.setBankName(blankToNull(dto.getBankName()));
+        bank.setAccountHolder(blankToNull(dto.getAccountHolder()));
+        bank.setAccountNo(blankToNull(dto.getAccountNo()));
+        bank.setIfscCode(upperOrNull(dto.getIfscCode()));
+        bank.setBranchName(blankToNull(dto.getBankBranch()));
+        bankDetailsRepository.save(bank);
+    }
+
+    /** What still needs filling in before documents look complete. Shown as a banner in the app. */
+    private List<String> missingProfileItems(Company c, CompanyBankDetails bank, List<CompanyAsset> assets) {
+        List<String> missing = new ArrayList<>();
+        Set<String> assetTypes = new HashSet<>();
+        if (assets != null) {
+            for (CompanyAsset a : assets) {
+                if (a.getAssetType() != null) assetTypes.add(a.getAssetType().toUpperCase());
+            }
+        }
+        if (c.getPincode() == null) missing.add("PINCODE");
+        if (bank == null || bank.getAccountNo() == null || bank.getIfscCode() == null) missing.add("BANK_DETAILS");
+        if (!assetTypes.contains("LOGO")) missing.add("LOGO");
+        if (!assetTypes.contains("SEAL") && !assetTypes.contains("STAMP")) missing.add("SEAL");
+        if (!assetTypes.contains("SIGNATURE")) missing.add("SIGNATURE");
+        if (c.getSignatoryName() == null) missing.add("SIGNATORY_NAME");
+        return missing;
+    }
+
+    private static String blankToNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
+    }
+
+    private static String upperOrNull(String v) {
+        String t = blankToNull(v);
+        return t == null ? null : t.toUpperCase();
+    }
+
+    private static String nz(String v) {
+        return v == null ? "" : v;
     }
 
     /** Infer MIME type from file extension. */

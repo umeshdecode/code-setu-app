@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Phase A: company type + business profile. -->
+
+    <changeSet id="COMPANY_PROFILE_2026_001" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+            <not><columnExists tableName="tblmcompany" columnName="business_type"/></not>
+        </preConditions>
+        <addColumn tableName="tblmcompany">
+            <column name="business_type" type="VARCHAR(30)" defaultValue="PACKERS_MOVERS"/>
+            <column name="legal_name" type="VARCHAR(200)"/>
+            <column name="trade_name" type="VARCHAR(200)"/>
+            <column name="gst_reg_type" type="VARCHAR(20)"/>
+            <column name="state_code" type="VARCHAR(2)"/>
+            <column name="pincode" type="VARCHAR(10)"/>
+            <column name="gta_tax_mode" type="VARCHAR(20)"/>
+            <column name="udyam_no" type="VARCHAR(30)"/>
+            <column name="upi_id" type="VARCHAR(100)"/>
+            <column name="brand_color" type="VARCHAR(9)"/>
+            <column name="default_terms" type="VARCHAR(2000)"/>
+            <column name="signatory_name" type="VARCHAR(150)"/>
+            <column name="signatory_designation" type="VARCHAR(100)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- GSTIN and PAN become optional so unregistered movers/transporters can sign up. -->
+    <changeSet id="COMPANY_PROFILE_2026_002" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+        </preConditions>
+        <dropNotNullConstraint tableName="tblmcompany" columnName="gst_number" columnDataType="VARCHAR(15)"/>
+        <dropNotNullConstraint tableName="tblmcompany" columnName="pan_number" columnDataType="VARCHAR(10)"/>
+    </changeSet>
+
+    <!-- Existing companies were all created for household shifting. -->
+    <changeSet id="COMPANY_PROFILE_2026_003" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="tblmcompany" columnName="business_type"/>
+        </preConditions>
+        <sql>
+            UPDATE tblmcompany SET business_type = 'PACKERS_MOVERS' WHERE business_type IS NULL;
+            UPDATE tblmcompany SET legal_name = company_name WHERE legal_name IS NULL;
+            UPDATE tblmcompany SET gst_reg_type = 'REGULAR', state_code = LEFT(gst_number, 2)
+                WHERE gst_reg_type IS NULL AND gst_number IS NOT NULL AND gst_number &lt;&gt; '';
+            UPDATE tblmcompany SET gst_reg_type = 'UNREGISTERED'
+                WHERE gst_reg_type IS NULL;
+        </sql>
+    </changeSet>
+
+    <changeSet id="COMPANY_PROFILE_2026_004" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tblm_company_bank"/></not>
+        </preConditions>
+        <createTable tableName="tblm_company_bank">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="company_id" type="INT">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uk_company_bank_company"/>
+            </column>
+            <column name="bank_name" type="VARCHAR(150)"/>
+            <column name="account_holder" type="VARCHAR(150)"/>
+            <column name="account_no" type="VARCHAR(34)"/>
+            <column name="ifsc_code" type="VARCHAR(11)"/>
+            <column name="branch_name" type="VARCHAR(150)"/>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="updated_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="COMPANY_PROFILE_2026_005" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tblm_doc_series"/></not>
+        </preConditions>
+        <createTable tableName="tblm_doc_series">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="company_id" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="doc_type" type="VARCHAR(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="prefix" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="financial_year" type="VARCHAR(5)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="next_no" type="BIGINT" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="pad_length" type="INT" defaultValueNumeric="4">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="tblm_doc_series"
+                             columnNames="company_id, doc_type, financial_year"
+                             constraintName="uk_doc_series_company_type_fy"/>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,5 +1,9 @@
 package com.cargosetu.model;
 
+import com.cargosetu.model.enums.BusinessType;
+import com.cargosetu.model.enums.GstRegistrationType;
+import com.cargosetu.model.enums.GtaTaxMode;
+
 import com.cargosetu.abstracts.AbstractModel;
 import com.cargosetu.dto.CompanyDTO;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -42,14 +46,13 @@ public class Company extends AbstractModel {
     @Column(name = "toll_free_number")
     private String tollFreeNumber;
 
-    @NotBlank
-    @Size(min = 10, max = 10)
-    @Column(name = "pan_number", nullable = false, length = 10)
+    @Size(max = 10)
+    @Column(name = "pan_number", length = 10)
     private String panNumber;
 
-    @NotBlank
-    @Size(min = 15, max = 15)
-    @Column(name = "gst_number", nullable = false, length = 15)
+    /** Optional: unregistered movers and transporters have no GSTIN. */
+    @Size(max = 15)
+    @Column(name = "gst_number", length = 15)
     private String gstNumber;
 
     @NotBlank
@@ -82,6 +85,50 @@ public class Company extends AbstractModel {
 
     private String website;
 
+    // ── Business profile (Phase A onboarding) ────────────────────────────
+    @Enumerated(EnumType.STRING)
+    @Column(name = "business_type", length = 30)
+    private BusinessType businessType = BusinessType.PACKERS_MOVERS;
+
+    @Column(name = "legal_name", length = 200)
+    private String legalName;
+
+    @Column(name = "trade_name", length = 200)
+    private String tradeName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "gst_reg_type", length = 20)
+    private GstRegistrationType gstRegType;
+
+    /** Two-digit GST state code, derived from GSTIN or state name. */
+    @Column(name = "state_code", length = 2)
+    private String stateCode;
+
+    @Column(name = "pincode", length = 10)
+    private String pincode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "gta_tax_mode", length = 20)
+    private GtaTaxMode gtaTaxMode;
+
+    @Column(name = "udyam_no", length = 30)
+    private String udyamNo;
+
+    @Column(name = "upi_id", length = 100)
+    private String upiId;
+
+    @Column(name = "brand_color", length = 9)
+    private String brandColor;
+
+    @Column(name = "default_terms", length = 2000)
+    private String defaultTerms;
+
+    @Column(name = "signatory_name", length = 150)
+    private String signatoryName;
+
+    @Column(name = "signatory_designation", length = 100)
+    private String signatoryDesignation;
+
     public Company() {
     }
     public Company(CompanyDTO companyDto) {
@@ -103,6 +150,19 @@ public class Company extends AbstractModel {
         this.city = companyDto.getCity();
         this.branch = companyDto.getBranch();
         this.mainBranch = companyDto.getMainBranch();
+        this.website = companyDto.getWebsite();
+        this.businessType = companyDto.getBusinessType();
+        this.legalName = companyDto.getLegalName();
+        this.tradeName = companyDto.getTradeName();
+        this.gstRegType = companyDto.getGstRegType();
+        this.pincode = companyDto.getPincode();
+        this.gtaTaxMode = companyDto.getGtaTaxMode();
+        this.udyamNo = companyDto.getUdyamNo();
+        this.upiId = companyDto.getUpiId();
+        this.brandColor = companyDto.getBrandColor();
+        this.defaultTerms = companyDto.getDefaultTerms();
+        this.signatoryName = companyDto.getSignatoryName();
+        this.signatoryDesignation = companyDto.getSignatoryDesignation();
     }
 
 }
