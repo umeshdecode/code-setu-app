@@ -1,5 +1,6 @@
 package com.cargosetu.controller;
 
+import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.config.utils.UrlConstants;
 import com.cargosetu.service.TripDocumentService;
 import com.cargosetu.utils.BaseURL;
@@ -10,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -61,11 +63,11 @@ public class TripDocumentController {
 
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).TRIP_DOCUMENT_READ)")
     @GetMapping
-    public ResponseEntity<?> getAll() {
+    public ResponseEntity<?> getAll(@AuthenticationPrincipal LoggedInUser user) {
         log.info("API: Get All Trip Documents");
         GenericDataDTO response = new GenericDataDTO();
         try {
-            response = service.getAll();
+            response = service.getAll(user);
         } catch (Exception e) {
             log.error("Error fetching all trip documents: {}", e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);

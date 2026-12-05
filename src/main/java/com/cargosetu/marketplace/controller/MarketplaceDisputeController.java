@@ -53,10 +53,10 @@ public class MarketplaceDisputeController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('" + PermissionConstants.MARKETPLACE_DISPUTE_READ + "')")
-    public ResponseEntity<?> getDispute(@PathVariable Long id) {
+    public ResponseEntity<?> getDispute(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id) {
         log.info("API entry for getDispute id: {}", id);
         try {
-            GenericDataDTO response = disputeService.getDispute(id);
+            GenericDataDTO response = disputeService.getDispute(user, id);
             return MarketplaceResponses.of(response);
         } catch (Exception e) {
             log.error("Exception in getDispute", e);

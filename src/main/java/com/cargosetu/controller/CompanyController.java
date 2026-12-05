@@ -44,17 +44,18 @@ public class CompanyController {
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).COMPANY_UPDATE_DELETE)")
     @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public GenericDataDTO updateCompany(
+            @AuthenticationPrincipal LoggedInUser user,
             @Valid @ModelAttribute CompanyDTO company) {
 
         log.info("API: Update Company {}", company.getCompanyId());
-        return companyService.updateCompany(company.getCompanyId(), company);
+        return companyService.updateCompany(user, company.getCompanyId(), company);
     }
 
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).COMPANY_READ)")
     @GetMapping("/{uuid}")
-    public GenericDataDTO getCompany(@PathVariable String uuid) {
+    public GenericDataDTO getCompany(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid) {
         log.info("API: Get Company {}", uuid);
-        return companyService.getCompanyById(uuid);
+        return companyService.getCompanyById(user, uuid);
     }
 
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).COMPANY_READ)")
@@ -66,9 +67,9 @@ public class CompanyController {
 
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).COMPANY_UPDATE_DELETE)")
     @DeleteMapping("/{id}")
-    public GenericDataDTO deleteCompany(@PathVariable Integer id) {
+    public GenericDataDTO deleteCompany(@AuthenticationPrincipal LoggedInUser user, @PathVariable Integer id) {
         log.info("API: Delete Company {}", id);
-        return companyService.deleteCompany(id);
+        return companyService.deleteCompany(user, id);
 
     }
 

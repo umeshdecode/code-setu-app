@@ -30,7 +30,7 @@ public class MarketplaceTripController {
     public ResponseEntity<?> getTrip(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id) {
         log.info("API entry for getTrip id: {}", id);
         try {
-            GenericDataDTO response = marketplaceTripService.getTrip(id);
+            GenericDataDTO response = marketplaceTripService.getTrip(user, id);
             return MarketplaceResponses.of(response);
         } catch (Exception e) {
             log.error("Exception in getTrip", e);
@@ -40,10 +40,10 @@ public class MarketplaceTripController {
 
     @GetMapping("/{id}/timeline")
     @PreAuthorize("hasAuthority('" + PermissionConstants.MARKETPLACE_TRIP_READ + "')")
-    public ResponseEntity<?> getTripTimeline(@PathVariable Long id) {
+    public ResponseEntity<?> getTripTimeline(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id) {
         log.info("API entry for getTripTimeline id: {}", id);
         try {
-            GenericDataDTO response = marketplaceTripService.getTripTimeline(id);
+            GenericDataDTO response = marketplaceTripService.getTripTimeline(user, id);
             return MarketplaceResponses.of(response);
         } catch (Exception e) {
             log.error("Exception in getTripTimeline", e);

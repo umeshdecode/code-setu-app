@@ -20,6 +20,10 @@ public class Driver {
     @Column(name = "company_id")
     private Integer companyId;
 
+    @NotNull(message = "Staff ID is mandatory")
+    @Column(name = "staff_id")
+    private Long staffId;
+
     @NotBlank(message = "Name is mandatory")
     @Size(min = 2, max = 100, message = "Name must be between 2 and 100 characters")
     private String name;
@@ -66,6 +70,7 @@ public class Driver {
             return;
         }
         this.id = dto.getId();
+        this.staffId = dto.getStaffId();
         this.name = dto.getName();
         this.phoneNumber = dto.getPhoneNumber();
         this.email = dto.getEmail();

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -13,6 +14,8 @@ public interface CompanyRepository extends JpaRepository<Company,Integer> {
     boolean existsByCompanyEmail(String companyEmail);
 
     Optional<Company> findByCompanyUUIDAndIsDeleted(String companyUUID, Boolean isDeleted);
+
+    List<Company> findAllByCityIgnoreCaseAndCompanyIdNotAndIsDeletedFalse(String city, Integer excludedCompanyId);
     @Query(
             value = "SELECT * FROM cargosetuapp.tblmcompany WHERE created_by = :staffId",
             nativeQuery = true

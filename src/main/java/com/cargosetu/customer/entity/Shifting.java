@@ -20,6 +20,9 @@ public class Shifting {
     @Column(name = "shifting_id")
     private Long shiftingId;
 
+    @Column(name = "staff_id")
+    private Long staffId;
+
     @Column(name = "shift_completed")
     private boolean isShiftCompleted = false;
 

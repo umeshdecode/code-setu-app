@@ -3,6 +3,7 @@ package com.cargosetu.service.impl;
 import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.dto.CompanyAssetDTO;
 import com.cargosetu.dto.CompanyDTO;
+import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.model.Clientservice;
 import com.cargosetu.model.Company;
 import com.cargosetu.model.CompanyAsset;
@@ -16,6 +17,7 @@ import com.cargosetu.repo.CompanyRepository;
 import com.cargosetu.repo.StaffRepository;
 import com.cargosetu.service.CompanyService;
 import com.cargosetu.utils.GenericDataDTO;
+import com.cargosetu.utils.SecurityUtils;
 import com.cargosetu.utils.UUIDGenerator;
 import com.cargosetu.utils.utillity.FileUtility;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -97,7 +99,7 @@ public class CompanyServImpl implements CompanyService {
     }
 
     @Override
-    public GenericDataDTO updateCompany(Integer id, CompanyDTO company) {
+    public GenericDataDTO updateCompany(LoggedInUser user, Integer id, CompanyDTO company) {
         GenericDataDTO response = new GenericDataDTO();
         try {
             log.info("Updating company ID {}", id);
@@ -108,6 +110,7 @@ public class CompanyServImpl implements CompanyService {
                 response.setResponseCode(404);
                 return response;
             }
+            SecurityUtils.verifyCompanyAccess(existing.getCompanyId());
 
             if (company.getCompanyName() != null) {
                 existing.setCompanyName(company.getCompanyName());
@@ -161,6 +164,9 @@ public class CompanyServImpl implements CompanyService {
             response.setResponseCode(200);
             response.setData(updated);
 
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(403);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error updating company {}", id, e);
             response.setResponseMessege("Failed to update company");
@@ -170,7 +176,7 @@ public class CompanyServImpl implements CompanyService {
     }
 
     @Override
-    public GenericDataDTO getCompanyById(String id) {
+    public GenericDataDTO getCompanyById(LoggedInUser user, String id) {
         GenericDataDTO response = new GenericDataDTO();
         try {
             log.info("Fetching company {}", id);
@@ -181,11 +187,15 @@ public class CompanyServImpl implements CompanyService {
                 response.setResponseCode(404);
                 return response;
             }
+            SecurityUtils.verifyCompanyAccess(company.getCompanyId());
 
             response.setResponseMessege("Company fetched successfully");
             response.setResponseCode(200);
             response.setData(mapToCompanyDTOWithAssets(company));
 
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(403);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error fetching company {}", id, e);
             response.setResponseMessege("Failed to fetch company");
@@ -235,26 +245,28 @@ public class CompanyServImpl implements CompanyService {
     }
 
     @Override
-    public GenericDataDTO deleteCompany(Integer id) {
+    public GenericDataDTO deleteCompany(LoggedInUser user, Integer id) {
         GenericDataDTO response = new GenericDataDTO();
         try {
             log.info("Deleting company {}", id);
 
-            if (!companyRepository.existsById(id)) {
+            Optional<Company> company = companyRepository.findById(id);
+            if (company.isEmpty()) {
                 response.setResponseMessege("Company not found");
                 response.setResponseCode(404);
                 return response;
             }
+            SecurityUtils.verifyCompanyAccess(company.get().getCompanyId());
 
-            Optional<Company> company = companyRepository.findById(id);
-            if(company.isPresent()){
-                company.get().setIsActive(false);
-                company.get().setIsDeleted(true);
-                companyRepository.save(company.get());
-            }
+            company.get().setIsActive(false);
+            company.get().setIsDeleted(true);
+            companyRepository.save(company.get());
             response.setResponseMessege("Company deleted successfully");
             response.setResponseCode(200);
 
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(403);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error deleting company {}", id, e);
             response.setResponseMessege("Failed to delete company");

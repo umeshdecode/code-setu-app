@@ -8,6 +8,7 @@ import com.cargosetu.mapper.DocumentUploadMapper;
 import com.cargosetu.service.S3StorageService;
 import com.cargosetu.utils.CommonStatusCode;
 import com.cargosetu.utils.GenericDataDTO;
+import com.cargosetu.utils.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -101,6 +102,7 @@ public class DocumentUploadService {
     public String getPresignedUrl(Long docUploadId) {
         DocumentUpload doc = documentUploadRepository.findById(docUploadId)
                 .orElseThrow(() -> new RuntimeException("Document not found: " + docUploadId));
+        SecurityUtils.verifyCompanyAccess(doc.getStaff().getCompanyId());
         if (doc.getS3Key() == null || doc.getS3Key().isBlank()) {
             // Legacy local-path file — return stored path as-is
             return doc.getFilePath();
@@ -117,6 +119,7 @@ public class DocumentUploadService {
     public void deleteDocument(Long docUploadId) {
         DocumentUpload doc = documentUploadRepository.findById(docUploadId)
                 .orElseThrow(() -> new RuntimeException("Document not found: " + docUploadId));
+        SecurityUtils.verifyCompanyAccess(doc.getStaff().getCompanyId());
         if (doc.getS3Key() != null && !doc.getS3Key().isBlank()) {
             String configKey = doc.getS3ConfigKey() != null ? doc.getS3ConfigKey() : S3_CONFIG_KEY;
             s3StorageService.deleteFile(doc.getS3Key(), configKey);

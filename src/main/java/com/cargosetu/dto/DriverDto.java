@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 public class DriverDto {
     private Long id;
 
+    private Long staffId;
 
     private String name;
 

@@ -18,6 +18,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        registry.addEndpoint("/ws").setAllowedOriginPatterns("http://localhost:4200").withSockJS();
+        // Keep in sync with SecurityConfig.corsConfigurationSource()'s allowed origins.
+        registry.addEndpoint("/ws").setAllowedOriginPatterns(
+                "http://127.0.0.1:31201",
+                "http://localhost:4200",
+                "https://code-setu-app.onrender.com",
+                "https://code-setu-app-ui.umeshsharma-code.workers.dev",
+                "https://code-setu-app-ui.onrender.com"
+        ).withSockJS();
     }
 }

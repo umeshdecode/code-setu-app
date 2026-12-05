@@ -1,6 +1,8 @@
 package com.cargosetu.service.impl;
 
+import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.dto.DepartmentDTO;
+import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.mapper.DepartmentMapper;
 import com.cargosetu.model.Department;
 import com.cargosetu.model.Permission;
@@ -8,6 +10,7 @@ import com.cargosetu.repo.DepartmentRepo;
 import com.cargosetu.service.DepartmentService;
 import com.cargosetu.utils.ApplicationUtils;
 import com.cargosetu.utils.GenericDataDTO;
+import com.cargosetu.utils.SecurityUtils;
 import com.cargosetu.utils.UUIDGenerator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -36,7 +39,11 @@ public class DepartmentImpl implements DepartmentService {
     public GenericDataDTO getDepartmentsList() {
         GenericDataDTO responseDTO = new GenericDataDTO();
         try {
-            List<Department> departments = departmentRepo.findAll();
+            LoggedInUser user = SecurityUtils.getAuthenticatedUser();
+            boolean isSuperAdmin = Objects.equals(user.getStaffId(), 1L);
+            List<Department> departments = isSuperAdmin
+                    ? departmentRepo.findAll()
+                    : departmentRepo.findAllByCompanyId(user.getCompanyId());
             responseDTO.setResponseMessege("Success");
             responseDTO.setResponseCode(HttpStatus.OK.value());
             responseDTO.setDataList(departments);
@@ -55,6 +62,7 @@ public class DepartmentImpl implements DepartmentService {
             Optional<Department> department = departmentRepo.findById(id);
 
             if (department.isPresent() && !department.get().getIsDeleted()) {
+                SecurityUtils.verifyCompanyAccess(department.get().getCompanyId());
                 response.setResponseMessege("department found");
                 response.setResponseCode(200);
                 response.setData(department.get());
@@ -63,6 +71,9 @@ public class DepartmentImpl implements DepartmentService {
                 response.setResponseCode(404);
                 log.info("department not found for ID: {}", id);
             }
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(403);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error while fetching department with ID: {} ",id, e);
             response.setResponseMessege("Failed to fetch department");
@@ -87,6 +98,7 @@ public class DepartmentImpl implements DepartmentService {
 
             if (optionalDepartment.isPresent()) {
                 Department department = optionalDepartment.get();
+                SecurityUtils.verifyCompanyAccess(department.getCompanyId());
 
                 if(!department.getCode().equals(pojo.getCode())) {
                     Optional<Department> departmentOptional = departmentRepo.findByCodeAndIsDeletedIsFalse(pojo.getCode());
@@ -114,6 +126,9 @@ public class DepartmentImpl implements DepartmentService {
                 response.setResponseCode(404);
                 log.info("Update failed. department not found for ID: {}", id);
             }
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(403);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error while updating department with ID: {}", id, e);
             response.setResponseMessege("Failed to update department");
@@ -133,6 +148,7 @@ public class DepartmentImpl implements DepartmentService {
 
             if (optionalDepartment.isPresent()) {
                 Department department = optionalDepartment.get();
+                SecurityUtils.verifyCompanyAccess(department.getCompanyId());
                 department.setIsDeleted(true);
                 department.setIsActive(false);
                 department.setUpdatedAt(LocalDateTime.now());
@@ -148,6 +164,9 @@ public class DepartmentImpl implements DepartmentService {
                 response.setResponseCode(404);
                 log.info("Delete failed. department not found for ID: {}", id);
             }
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(403);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.info("Error while deleting department with ID: {}", id, e);
             response.setResponseMessege("Failed to delete department");
@@ -180,6 +199,7 @@ public class DepartmentImpl implements DepartmentService {
             department.setDescription(pojo.getDescription());
             department.setDepartmentUuid(pojo.getName()+generatedUUID);
             department.setCompanyUuid(pojo.getName()+generatedUUID);
+            department.setCompanyId(SecurityUtils.getAuthenticatedUser().getCompanyId());
             department.setIsActive(true);
             department.setCreatedBy(Long.parseLong(Objects.requireNonNull(ApplicationUtils.getCurrentUser()).getStaffId().toString()));
             department = departmentRepo.save(department);

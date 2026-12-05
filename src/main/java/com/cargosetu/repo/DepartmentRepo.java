@@ -8,4 +8,5 @@ import java.util.Optional;
 public interface DepartmentRepo extends JpaRepository<Department,Integer> {
     boolean existsByCode(String code);
     Optional<Department> findByCodeAndIsDeletedIsFalse(String departmentCode);
+    java.util.List<Department> findAllByCompanyId(Integer companyId);
 }

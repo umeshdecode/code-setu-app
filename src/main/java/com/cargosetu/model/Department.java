@@ -24,6 +24,9 @@ public class Department extends AbstractModel {
     @Column(name = "company_uuid", nullable = false)
     private String companyUuid;
 
+    @Column(name = "company_id")
+    private Integer companyId;
+
     @Column(name = "dept_code", nullable = false, length = 50)
     private String code;  // ex: MARKETING_EXECUTIVE,PACKAGING,ONSITE
 

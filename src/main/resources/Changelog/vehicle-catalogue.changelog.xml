@@ -427,4 +427,82 @@
             <column name="last_synced_at" valueComputed="NOW()"/>
         </insert>
     </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_TBLM_SHIFTING_20261203_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_shifting"/>
+            <not><columnExists tableName="tblm_shifting" columnName="staff_id"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_shifting">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_SHIFT_INVENTORY_ITEM_20261203_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="shift_inventory_item"/>
+            <not><columnExists tableName="shift_inventory_item" columnName="staff_id"/></not>
+        </preConditions>
+        <addColumn tableName="shift_inventory_item">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_TEMPLATE_20261203_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="template"/>
+            <not><columnExists tableName="template" columnName="staff_id"/></not>
+        </preConditions>
+        <addColumn tableName="template">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_TBLMVAHICLETRACK_20261203_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblmvahicletrack"/>
+            <not><columnExists tableName="tblmvahicletrack" columnName="staff_id"/></not>
+        </preConditions>
+        <addColumn tableName="tblmvahicletrack">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_DRIVER_VEHICLE_ASSIGNMENTS_20261203_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="driver_vehicle_assignments"/>
+            <not><columnExists tableName="driver_vehicle_assignments" columnName="staff_id"/></not>
+        </preConditions>
+        <addColumn tableName="driver_vehicle_assignments">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ADD_STAFF_ID_TO_MARKETPLACE_TRIP_20261203_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="marketplace_trip"/>
+            <not><columnExists tableName="marketplace_trip" columnName="staff_id"/></not>
+        </preConditions>
+        <addColumn tableName="marketplace_trip">
+            <column name="staff_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- ===================================================== -->
+    <!-- Department's existing company_uuid column is not a   -->
+    <!-- reliable link to the owning company (populated from   -->
+    <!-- the department name, not the real company UUID), so   -->
+    <!-- add a real company_id column for access scoping,      -->
+    <!-- matching the pattern already used on Role.            -->
+    <!-- ===================================================== -->
+
+    <changeSet id="ADD_COMPANY_ID_TO_TBLM_DEPARTMENT_20261203_01" author="Subham Patel">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_department"/>
+            <not><columnExists tableName="tblm_department" columnName="company_id"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_department">
+            <column name="company_id" type="INT"/>
+        </addColumn>
+    </changeSet>
 </databaseChangeLog>

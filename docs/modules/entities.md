@@ -207,6 +207,7 @@
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | `id` | Long | PK, Auto-increment | Primary key |
+| `staffId` | Long | NOT NULL, must reference an active `tblm_staff` row | Staff member this driver record belongs to |
 | `name` | String | NOT NULL, 2–100 chars | Driver full name |
 | `phoneNumber` | String | NOT NULL, 10–15 digits | Mobile number |
 | `email` | String | NOT NULL, valid email | Email address |
@@ -229,6 +230,7 @@
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
 | `id` | Long | PK, Auto-increment | Primary key |
+| `staffId` | Long | NOT NULL, must reference an active `tblm_staff` row | Staff member this vehicle record belongs to |
 | `chassisNumber` | String | NOT NULL, UNIQUE | Chassis number |
 | `engineNumber` | String | NOT NULL, UNIQUE | Engine number |
 | `mileage` | Double | >= 0 | Mileage reading |

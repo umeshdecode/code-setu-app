@@ -7,6 +7,7 @@ import java.util.List;
 @Data
 public class ShiftInventoryItemDTO {
     private Long id;
+    private Long staffId;
     private Long shiftId; // Link to the main Shifting record
     private String roomName;
     private String itemName;

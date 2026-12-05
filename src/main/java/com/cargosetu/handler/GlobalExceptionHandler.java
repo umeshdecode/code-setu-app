@@ -6,6 +6,7 @@ import com.cargosetu.utils.GenericDataDTO;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -47,6 +48,20 @@ public class GlobalExceptionHandler {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(responseDto);
     }
+    @ExceptionHandler(ForbiddenAccessException.class)
+    public ResponseEntity<ApiResponseDto> handleForbiddenAccess(
+            ForbiddenAccessException ex) {
+
+        log.warn("Access denied: {}", ex.getMessage());
+
+        ApiResponseDto responseDto = new ApiResponseDto(CommonStatusCode.FORBIDDEN, ex.getMessage(), null);
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(responseDto);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponseDto> handleExceptionValidation(
             Exception ex) {

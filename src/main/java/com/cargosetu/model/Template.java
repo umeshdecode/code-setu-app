@@ -13,6 +13,8 @@ public class Template {
     @GeneratedValue
     private Long id;
 
+    private Long staffId;
+
     private String name;
 
     private String type; // QUOTATION ,INVOICE etc

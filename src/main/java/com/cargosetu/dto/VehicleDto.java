@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 @Data
 public class VehicleDto {
     Long id;
+    private Long staffId;
     private String chassisNumber;
     private String engineNumber;
     Double mileage;

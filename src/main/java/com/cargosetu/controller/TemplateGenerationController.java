@@ -1,5 +1,6 @@
 package com.cargosetu.controller;
 
+import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.model.Template;
 import com.cargosetu.service.TemplateService;
 import com.cargosetu.utils.BaseURL;
@@ -120,6 +121,11 @@ public class TemplateGenerationController {
                             "inline; filename=\"quotation-" + shiftingId + ".pdf\"")
                     .contentType(MediaType.APPLICATION_PDF)
                     .body(pdf);
+        } catch (ForbiddenAccessException e) {
+            GenericDataDTO errorResponse = new GenericDataDTO();
+            errorResponse.setResponseCode(CommonStatusCode.FORBIDDEN);
+            errorResponse.setResponseMessege(e.getMessage());
+            return ResponseEntity.status(403).contentType(MediaType.APPLICATION_JSON).body(errorResponse);
         } catch (Exception e) {
             log.error("Error generating quotation PDF: {}", e.getMessage(), e);
             GenericDataDTO errorResponse = new GenericDataDTO();
@@ -142,6 +148,10 @@ public class TemplateGenerationController {
             response.setResponseCode(CommonStatusCode.SUCCESS);
             response.setResponseMessege("Quotation generated and sent to customer successfully.");
             return ResponseEntity.ok(response);
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
+            return ResponseEntity.status(403).body(response);
         } catch (Exception e) {
             log.error("Error generating or sending quotation: ", e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -165,6 +175,11 @@ public class TemplateGenerationController {
                             "inline; filename=\"packing-list-" + shiftingId + ".pdf\"")
                     .contentType(MediaType.APPLICATION_PDF)
                     .body(pdf);
+        } catch (ForbiddenAccessException e) {
+            GenericDataDTO errorResponse = new GenericDataDTO();
+            errorResponse.setResponseCode(CommonStatusCode.FORBIDDEN);
+            errorResponse.setResponseMessege(e.getMessage());
+            return ResponseEntity.status(403).contentType(MediaType.APPLICATION_JSON).body(errorResponse);
         } catch (Exception e) {
             log.error("Error generating packing list PDF: {}", e.getMessage(), e);
             GenericDataDTO errorResponse = new GenericDataDTO();
@@ -187,6 +202,10 @@ public class TemplateGenerationController {
             response.setResponseCode(CommonStatusCode.SUCCESS);
             response.setResponseMessege("Packaging inventory list generated and sent to customer successfully.");
             return ResponseEntity.ok(response);
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
+            return ResponseEntity.status(403).body(response);
         } catch (Exception e) {
             log.error("Error generating or sending packing list: ", e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
@@ -204,6 +223,11 @@ public class TemplateGenerationController {
                             "inline; filename=\"quotation-" + shiftingId + ".pdf\"")
                     .contentType(MediaType.APPLICATION_PDF)
                     .body(pdf);
+        } catch (ForbiddenAccessException e) {
+            GenericDataDTO errorResponse = new GenericDataDTO();
+            errorResponse.setResponseCode(CommonStatusCode.FORBIDDEN);
+            errorResponse.setResponseMessege(e.getMessage());
+            return ResponseEntity.status(403).contentType(MediaType.APPLICATION_JSON).body(errorResponse);
         } catch (Exception e) {
             log.error("Error generating invoice PDF: {}", e.getMessage(), e);
             GenericDataDTO errorResponse = new GenericDataDTO();

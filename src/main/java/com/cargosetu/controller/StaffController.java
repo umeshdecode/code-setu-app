@@ -8,6 +8,7 @@ import com.cargosetu.utils.BaseURL;
 import com.cargosetu.utils.CommonConstants;
 import com.cargosetu.utils.CommonStatusCode;
 import com.cargosetu.utils.GenericDataDTO;
+import com.cargosetu.utils.SecurityUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -36,6 +37,7 @@ public class StaffController {
     )
     @GetMapping("/{id}")
     public GenericDataDTO getStaff(@PathVariable("id") Long staffId){
+        SecurityUtils.verifyStaffAccess(staffId);
         GenericDataDTO dto = new GenericDataDTO();
         StaffDTO staffById = staffService.getStaffById(staffId);
         if (Objects.nonNull(staffById)) {
@@ -94,6 +96,9 @@ public class StaffController {
         return dto;
     }
 
+    @PreAuthorize(
+            "hasAuthority(T(com.cargosetu.utils.PermissionConstants).STAFF_UPDATE_DELETE)"
+    )
     @DeleteMapping("/{staffId}")
     public GenericDataDTO deleteStaff(@PathVariable("staffId") Long staffId){
         GenericDataDTO dto = new GenericDataDTO();

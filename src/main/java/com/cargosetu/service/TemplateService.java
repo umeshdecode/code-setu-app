@@ -7,12 +7,14 @@ import com.cargosetu.customer.entity.Shifting;
 import com.cargosetu.dto.CompanyDTO;
 import com.cargosetu.dto.QuotationDTO;
 import com.cargosetu.dto.S3UploadResult;
+import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.model.Company;
 import com.cargosetu.model.CompanyAsset;
 import com.cargosetu.model.CompanyFavouriteTemplate;
 import com.cargosetu.model.Template;
 import com.cargosetu.repo.*;
 import com.cargosetu.utils.ApplicationUtils;
+import com.cargosetu.utils.SecurityUtils;
 import com.cargosetu.utils.utillity.FileUtility;
 import com.cargosetu.utils.utillity.PdfGenerator;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
@@ -153,6 +155,8 @@ public class TemplateService {
 
         Customer customer = shifting.getCustomer();
         Charges charges = shifting.getCharge();
+
+        SecurityUtils.verifyCompanyAccess(customer.getCompanyId());
 
         Company company = companyRepository.findById(customer.getCompanyId())
                 .orElseThrow(() -> new RuntimeException("Company not found for customer"));
@@ -388,6 +392,8 @@ public class TemplateService {
             Customer customer = shifting.getCustomer();
             Charges charges = shifting.getCharge();
 
+            SecurityUtils.verifyCompanyAccess(customer.getCompanyId());
+
             Company company = companyRepository.findById(customer.getCompanyId())
                     .orElseThrow(() -> new RuntimeException("Company not found for customer"));
 
@@ -431,6 +437,8 @@ public class TemplateService {
 
             byte[] bytes = pdfGenerator.generatePdf(filledHtml);
             return bytes;
+        } catch (ForbiddenAccessException e) {
+            throw e;
         } catch (RuntimeException e) {
             e.printStackTrace();
         }
@@ -442,7 +450,9 @@ public class TemplateService {
                 .orElseThrow(() -> new RuntimeException("Shifting not found"));
 
         Customer customer = shifting.getCustomer();
-        Company company = companyRepository.findById(shifting.getCompanyId() != null ? shifting.getCompanyId() : customer.getCompanyId())
+        Integer effectiveCompanyId = shifting.getCompanyId() != null ? shifting.getCompanyId() : customer.getCompanyId();
+        SecurityUtils.verifyCompanyAccess(effectiveCompanyId);
+        Company company = companyRepository.findById(effectiveCompanyId)
                 .orElseThrow(() -> new RuntimeException("Company not found for customer"));
 
         String logoB64 = companyService.getAssetAsBase64(company.getCompanyId(), "LOGO");

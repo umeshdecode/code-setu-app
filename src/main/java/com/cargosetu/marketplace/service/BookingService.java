@@ -410,6 +410,7 @@ public class BookingService {
                 if (assignment.getDriverId() != null) booking.setDriverId(assignment.getDriverId());
             }
 
+
             String prevStatus = currentStatus != null ? currentStatus.name() : null;
             booking.setStatus(com.cargosetu.marketplace.enums.BookingStatus.CONFIRMED);
             booking.setLastActionByCompanyId(user.getCompanyId());
