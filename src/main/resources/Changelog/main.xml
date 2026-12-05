@@ -23,5 +23,6 @@
     <include file="classpath:Changelog/option-lists.changelog.xml"/>
     <include file="classpath:Changelog/customer-party-profile.changelog.xml"/>
     <include file="classpath:Changelog/quotation.changelog.xml"/>
+    <include file="classpath:Changelog/default-role-permissions.changelog.xml"/>
 
 </databaseChangeLog>

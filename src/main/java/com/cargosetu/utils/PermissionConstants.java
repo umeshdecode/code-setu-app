@@ -128,4 +128,10 @@ public class PermissionConstants {
     public static final String MARKETPLACE_ADMIN_MODERATE = PERM_PREFIX + "MARKETPLACE_ADMIN_MODERATE";
     public static final String MARKETPLACE_ADMIN_SETTLE = PERM_PREFIX + "MARKETPLACE_ADMIN_SETTLE";
     public static final String MARKETPLACE_ADMIN_CONFIG = PERM_PREFIX + "MARKETPLACE_ADMIN_CONFIG";
+
+    // System configuration (super admin only: flagged superadmin_only in tblm_permissions)
+    public static final String SYSTEMCONFIG_READ = PERM_PREFIX + "SYSTEMCONFIG_READ";
+    public static final String SYSTEMCONFIG_CREATE = PERM_PREFIX + "SYSTEMCONFIG_CREATE";
+    public static final String SYSTEMCONFIG_UPDATE = PERM_PREFIX + "SYSTEMCONFIG_UPDATE";
+    public static final String SYSTEMCONFIG_DELETE = PERM_PREFIX + "SYSTEMCONFIG_DELETE";
 }

@@ -17,4 +17,6 @@ public interface PermissionRepo extends JpaRepository<Permission,Long> {
 
     List<Permission> findAllByCreatedByName(String systemDefault);
 
+    List<Permission> findAllByIsDeletedIsFalseAndIsActiveIsTrue();
+
 }
