@@ -249,10 +249,10 @@ completeness of what auth code calls.)
 
 ### JWT generation/validation/expiry — `JwtUtils` — `src/main/java/com/cargosetu/config/JwtUtils.java`
 
-- **Signing key is hardcoded in source**: `private final String secretKey =
-  "Sa419Xr9r2R9gZPWS1gJNPfzs16rQzqX7MGk4z7E5GY=";`, turned into an HMAC `Key` via
-  `Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8))`. Not read from configuration/
-  environment — this is the exact class/line the task asked to locate and cite.
+- **Signing key comes from configuration**: `app.jwt.secret`, set through the `JWT_SECRET` environment
+  variable (at least 32 characters; startup fails without it), turned into an HMAC `Key` via
+  `Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8))` in the `JwtUtils` constructor.
+  The key that used to be hardcoded here is in git history and must be treated as leaked.
 - **Algorithm**: whatever `Jwts.builder().signWith(key)` infers from the key (HMAC-SHA, via `jjwt`'s
   `io.jsonwebtoken.security.Keys`/`SignatureAlgorithm` — the specific HS256/384/512 variant is chosen
   automatically by `signWith(Key)` based on key length; not pinned explicitly in this code).

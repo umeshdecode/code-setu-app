@@ -109,4 +109,6 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // Spring context tests need a JWT key; this one is for tests only.
+    systemProperty 'app.jwt.secret', System.getenv('JWT_SECRET') ?: 'test-only-jwt-secret-not-for-real-use-0123456789'
 }
