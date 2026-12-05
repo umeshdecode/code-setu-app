@@ -97,13 +97,12 @@ public class StaffService {
         staff.setUserName(userNamePrefix + staff.getUuid().substring(4));
         // set user staff default role
         if(isAdmin){
-            Optional<Role> companyAdminDefaultRole = rolesRepo.findByCode(CommonConstants.RolesConstants.COMPANY_ADMIN);
-            if(companyAdminDefaultRole.isPresent()){
-                staff.setRoles(Set.of(companyAdminDefaultRole.get()));
-            }else{
-                Role role = rolesService.createCompanyAdminDefaultRole();
-                staff.setRoles(Set.of(role));
-            }
+            // company owner: every permission except super-admin-only ones (kept in sync)
+            Role role = rolesService.createCompanyAdminDefaultRole();
+            staff.setRoles(Set.of(role));
+            // StaffDTO defaults isActive to false; a self sign-up must be active, or the
+            // token refresh rejects the account and the app logs the owner out.
+            staff.setIsActive(true);
             if(staffDTO.getPassword() == null || staffDTO.getPassword().isBlank()){
                 throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR,"Password is required");
             }

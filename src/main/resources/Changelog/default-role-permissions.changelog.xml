@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!--
+      Company owners (COMPANY_ADMIN) get every permission except the ones flagged superadmin_only.
+      The flag lives in the table, so a permission can be moved in or out of superadmin-only
+      with an UPDATE and no code change. DefaultRolePermissionService syncs the roles at startup.
+    -->
+    <changeSet id="ROLE_PERMS_2026_001_SUPERADMIN_ONLY_COLUMN" author="cargosetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <not><columnExists tableName="tblm_permissions" columnName="superadmin_only"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_permissions">
+            <column name="superadmin_only" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <!-- Permission codes the API and the apps check that were never seeded (e.g. CUSTOMER_VIEW). -->
+    <changeSet id="ROLE_PERMS_2026_002_SEED_MISSING_CODES" author="cargosetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <columnExists tableName="tblm_permissions" columnName="superadmin_only"/>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'CUSTOMER_VIEW', 'Customer View', 'Permission: Customer View', 'Customer Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'CUSTOMER_VIEW');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'CUSTOMER_UPDATE', 'Customer Update', 'Permission: Customer Update', 'Customer Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'CUSTOMER_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'STAFF_UPDATE', 'Staff Update', 'Permission: Staff Update', 'Staff Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'STAFF_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'STAFF_UPDATE_DELETE', 'Staff Update Delete', 'Permission: Staff Update Delete', 'Staff Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'STAFF_UPDATE_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'ROLE_UPDATE', 'Role Update', 'Permission: Role Update', 'Role Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'ROLE_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'ROLE_UPDATE_DELETE', 'Role Update Delete', 'Permission: Role Update Delete', 'Role Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'ROLE_UPDATE_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'DEPARTMENT_UPDATE', 'Department Update', 'Permission: Department Update', 'Department Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'DEPARTMENT_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PERMISSION_READ', 'Permission Read', 'Permission: Permission Read', 'Permission Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PERMISSION_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PERMISSION_CREATE', 'Permission Create', 'Permission: Permission Create', 'Permission Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PERMISSION_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PERMISSION_UPDATE', 'Permission Update', 'Permission: Permission Update', 'Permission Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PERMISSION_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PERMISSION_DELETE', 'Permission Delete', 'Permission: Permission Delete', 'Permission Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PERMISSION_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PLAN_READ', 'Plan Read', 'Permission: Plan Read', 'Plan Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PLAN_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PLAN_CREATE', 'Plan Create', 'Permission: Plan Create', 'Plan Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PLAN_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PLAN_UPDATE', 'Plan Update', 'Permission: Plan Update', 'Plan Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PLAN_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PLAN_DELETE', 'Plan Delete', 'Permission: Plan Delete', 'Plan Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PLAN_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PLAN_UPDATE_DELETE', 'Plan Update Delete', 'Permission: Plan Update Delete', 'Plan Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PLAN_UPDATE_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFT_READ', 'Shift Read', 'Permission: Shift Read', 'Shifting Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFT_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFT_CREATE', 'Shift Create', 'Permission: Shift Create', 'Shifting Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFT_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFT_UPDATE', 'Shift Update', 'Permission: Shift Update', 'Shifting Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFT_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFT_DELETE', 'Shift Delete', 'Permission: Shift Delete', 'Shifting Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFT_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFTING_READ', 'Shifting Read', 'Permission: Shifting Read', 'Shifting Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFTING_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFTING_CREATE', 'Shifting Create', 'Permission: Shifting Create', 'Shifting Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFTING_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFTING_UPDATE', 'Shifting Update', 'Permission: Shifting Update', 'Shifting Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFTING_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFTING_DELETE', 'Shifting Delete', 'Permission: Shifting Delete', 'Shifting Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFTING_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFT_INVENTORY_READ', 'Shift Inventory Read', 'Permission: Shift Inventory Read', 'Shift Inventory Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFT_INVENTORY_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFT_INVENTORY_CREATE', 'Shift Inventory Create', 'Permission: Shift Inventory Create', 'Shift Inventory Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFT_INVENTORY_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFT_INVENTORY_UPDATE', 'Shift Inventory Update', 'Permission: Shift Inventory Update', 'Shift Inventory Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFT_INVENTORY_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFT_INVENTORY_STATUS_UPDATE', 'Shift Inventory Status Update', 'Permission: Shift Inventory Status Update', 'Shift Inventory Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFT_INVENTORY_STATUS_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIFT_INVENTORY_DELETE', 'Shift Inventory Delete', 'Permission: Shift Inventory Delete', 'Shift Inventory Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIFT_INVENTORY_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_READ', 'Trip Read', 'Permission: Trip Read', 'Trip Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_CREATE', 'Trip Create', 'Permission: Trip Create', 'Trip Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_UPDATE', 'Trip Update', 'Permission: Trip Update', 'Trip Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_DELETE', 'Trip Delete', 'Permission: Trip Delete', 'Trip Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_STATUS_HISTORY_READ', 'Trip Status History Read', 'Permission: Trip Status History Read', 'Trip Status Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_STATUS_HISTORY_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_STATUS_HISTORY_CREATE', 'Trip Status History Create', 'Permission: Trip Status History Create', 'Trip Status Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_STATUS_HISTORY_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_STATUS_HISTORY_UPDATE', 'Trip Status History Update', 'Permission: Trip Status History Update', 'Trip Status Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_STATUS_HISTORY_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_STATUS_HISTORY_DELETE', 'Trip Status History Delete', 'Permission: Trip Status History Delete', 'Trip Status Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_STATUS_HISTORY_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_EXPENSE_READ', 'Trip Expense Read', 'Permission: Trip Expense Read', 'Trip Expense Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_EXPENSE_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_EXPENSE_CREATE', 'Trip Expense Create', 'Permission: Trip Expense Create', 'Trip Expense Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_EXPENSE_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_EXPENSE_UPDATE', 'Trip Expense Update', 'Permission: Trip Expense Update', 'Trip Expense Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_EXPENSE_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_EXPENSE_DELETE', 'Trip Expense Delete', 'Permission: Trip Expense Delete', 'Trip Expense Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_EXPENSE_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_DOCUMENT_READ', 'Trip Document Read', 'Permission: Trip Document Read', 'Trip Document Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_DOCUMENT_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_DOCUMENT_CREATE', 'Trip Document Create', 'Permission: Trip Document Create', 'Trip Document Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_DOCUMENT_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_DOCUMENT_UPDATE', 'Trip Document Update', 'Permission: Trip Document Update', 'Trip Document Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_DOCUMENT_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'TRIP_DOCUMENT_DELETE', 'Trip Document Delete', 'Permission: Trip Document Delete', 'Trip Document Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'TRIP_DOCUMENT_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'QUOTATION_READ', 'Quotation Read', 'Permission: Quotation Read', 'Quotation Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'QUOTATION_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'QUOTATION_CREATE', 'Quotation Create', 'Permission: Quotation Create', 'Quotation Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'QUOTATION_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'QUOTATION_UPDATE', 'Quotation Update', 'Permission: Quotation Update', 'Quotation Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'QUOTATION_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'QUOTATION_DELETE', 'Quotation Delete', 'Permission: Quotation Delete', 'Quotation Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'QUOTATION_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'VEHICLE_READ', 'Vehicle Read', 'Permission: Vehicle Read', 'Vehicle Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'VEHICLE_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'VEHICLE_CREATE', 'Vehicle Create', 'Permission: Vehicle Create', 'Vehicle Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'VEHICLE_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'VEHICLE_UPDATE', 'Vehicle Update', 'Permission: Vehicle Update', 'Vehicle Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'VEHICLE_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'VEHICLE_DELETE', 'Vehicle Delete', 'Permission: Vehicle Delete', 'Vehicle Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'VEHICLE_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIPMENT_READ', 'Shipment Read', 'Permission: Shipment Read', 'Shipment Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIPMENT_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIPMENT_CREATE', 'Shipment Create', 'Permission: Shipment Create', 'Shipment Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIPMENT_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIPMENT_UPDATE', 'Shipment Update', 'Permission: Shipment Update', 'Shipment Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIPMENT_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SHIPMENT_DELETE', 'Shipment Delete', 'Permission: Shipment Delete', 'Shipment Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SHIPMENT_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'LOADMATCH_READ', 'Load Matching Read', 'Permission: Load Matching Read', 'Load Matching Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'LOADMATCH_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'LOADMATCH_CREATE', 'Load Matching Create', 'Permission: Load Matching Create', 'Load Matching Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'LOADMATCH_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'MANIFEST_READ', 'Manifest Read', 'Permission: Manifest Read', 'Manifest Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'MANIFEST_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'MANIFEST_CREATE', 'Manifest Create', 'Permission: Manifest Create', 'Manifest Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'MANIFEST_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'REPORT_READ', 'Report Read', 'Permission: Report Read', 'Report Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'REPORT_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'BILLING_READ', 'Billing Read', 'Permission: Billing Read', 'Billing Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'BILLING_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'BILLING_CREATE', 'Billing Create', 'Permission: Billing Create', 'Billing Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'BILLING_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'BILLING_UPDATE', 'Billing Update', 'Permission: Billing Update', 'Billing Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'BILLING_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'BILLING_DELETE', 'Billing Delete', 'Permission: Billing Delete', 'Billing Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'BILLING_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SYSTEMCONFIG_READ', 'System Configuration Read', 'Permission: System Configuration Read', 'System Configuration Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 1 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SYSTEMCONFIG_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SYSTEMCONFIG_CREATE', 'System Configuration Create', 'Permission: System Configuration Create', 'System Configuration Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 1 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SYSTEMCONFIG_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SYSTEMCONFIG_UPDATE', 'System Configuration Update', 'Permission: System Configuration Update', 'System Configuration Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 1 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SYSTEMCONFIG_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SYSTEMCONFIG_DELETE', 'System Configuration Delete', 'Permission: System Configuration Delete', 'System Configuration Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 1 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SYSTEMCONFIG_DELETE');
+        </sql>
+    </changeSet>
+
+    <!-- Configuration permissions stay with the platform super admin. -->
+    <changeSet id="ROLE_PERMS_2026_003_MARK_SUPERADMIN_ONLY" author="cargosetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <columnExists tableName="tblm_permissions" columnName="superadmin_only"/>
+        </preConditions>
+        <sql>
+            UPDATE tblm_permissions SET superadmin_only = 1
+            WHERE code IN ('SYSTEMCONFIG_READ', 'SYSTEMCONFIG_CREATE', 'SYSTEMCONFIG_UPDATE', 'SYSTEMCONFIG_DELETE', 'MARKETPLACE_ADMIN_CONFIG');
+        </sql>
+    </changeSet>
+
+    <!-- Sign-ups were saved inactive (StaffDTO default), so token refresh logged owners out. -->
+    <changeSet id="ROLE_PERMS_2026_004_ACTIVATE_COMPANY_OWNERS" author="cargosetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_user_roles"/>
+        </preConditions>
+        <sql>
+            UPDATE tblm_staff s
+            JOIN tblm_user_roles ur ON ur.staff_id = s.staff_id
+            JOIN tblm_roles r ON r.role_id = ur.role_id AND r.code = 'COMPANY_ADMIN'
+            SET s.is_active = 1
+            WHERE s.is_active = 0 AND (s.is_deleted = 0 OR s.is_deleted IS NULL);
+        </sql>
+    </changeSet>
+</databaseChangeLog>

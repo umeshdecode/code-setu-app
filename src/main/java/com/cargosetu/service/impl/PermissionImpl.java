@@ -7,6 +7,7 @@ import com.cargosetu.model.Permission;
 import com.cargosetu.model.Role;
 import com.cargosetu.repo.PermissionRepo;
 import com.cargosetu.repo.RolesRepo;
+import com.cargosetu.service.DefaultRolePermissionService;
 import com.cargosetu.service.PermissionService;
 import com.cargosetu.utils.ApplicationUtils;
 import com.cargosetu.utils.CommonConstants;
@@ -33,6 +34,9 @@ public class PermissionImpl implements PermissionService {
 
     @Autowired
     private PermissionMapper permissionMapper;
+
+    @Autowired
+    private DefaultRolePermissionService defaultRolePermissionService;
 
 
     @Override
@@ -189,6 +193,8 @@ public class PermissionImpl implements PermissionService {
                 rolesRepo.save(roleOptional.get());
                 log.debug("new permission bind with superadmin role successfully");
             }
+            // company owners get every new permission too (unless it is super-admin-only)
+            defaultRolePermissionService.syncDefaultRoles();
 
             response.setResponseMessege("Permission Created Successfully");
             response.setResponseCode(201);

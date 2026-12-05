@@ -25,4 +25,12 @@ public class Permission extends AbstractModel {
     @Column(nullable = false, length = 50)
     private String module;
 
+    /** Only the platform super admin may hold this permission (e.g. system configuration). */
+    @Column(name = "superadmin_only", nullable = false)
+    private Boolean superadminOnly = false;
+
+    public boolean isSuperadminOnlyPermission() {
+        return Boolean.TRUE.equals(superadminOnly);
+    }
+
 }
