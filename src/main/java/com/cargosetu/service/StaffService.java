@@ -97,13 +97,12 @@ public class StaffService {
         staff.setUserName(userNamePrefix + staff.getUuid().substring(4));
         // set user staff default role
         if(isAdmin){
-            Optional<Role> companyAdminDefaultRole = rolesRepo.findByCode(CommonConstants.RolesConstants.COMPANY_ADMIN);
-            if(companyAdminDefaultRole.isPresent()){
-                staff.setRoles(Set.of(companyAdminDefaultRole.get()));
-            }else{
-                Role role = rolesService.createCompanyAdminDefaultRole();
-                staff.setRoles(Set.of(role));
-            }
+            // company owner: every permission except super-admin-only ones (kept in sync)
+            Role role = rolesService.createCompanyAdminDefaultRole();
+            staff.setRoles(Set.of(role));
+            // StaffDTO defaults isActive to false; a self sign-up must be active, or the
+            // token refresh rejects the account and the app logs the owner out.
+            staff.setIsActive(true);
             if(staffDTO.getPassword() == null || staffDTO.getPassword().isBlank()){
                 throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR,"Password is required");
             }
@@ -280,6 +279,30 @@ public class StaffService {
         deleteFromS3Quietly(oldKey);
         log.info("Profile image removed for staffId={}", staffId);
         return withProfileImage(staffMapper.toDto(saved));
+    }
+
+    /**
+     * Photo bytes for a staff member, read through the same S3 client that uploads them.
+     * {@code viewerCompanyId} (null for the user themself) must match the staff's company.
+     */
+    public byte[] getProfileImageBytes(Long staffId, Integer viewerCompanyId, boolean self) {
+        Staff staff = staffRepository.findByStaffIdAndIsDeleted(staffId, false).orElse(null);
+        if (staff == null) {
+            return null;
+        }
+        if (!self && (viewerCompanyId == null || !viewerCompanyId.equals(staff.getCompanyId()))) {
+            return null;
+        }
+        String key = staff.getProfileImageUrl();
+        if (key == null || key.isBlank() || key.startsWith("http://") || key.startsWith("https://")) {
+            return null;
+        }
+        try {
+            return s3StorageService.downloadFile(key, PROFILE_IMAGE_CONFIG_KEY);
+        } catch (Exception e) {
+            log.error("Could not read profile image for staffId={} key={}", staffId, key, e);
+            return null;
+        }
     }
 
     private void validateProfileImage(MultipartFile file) {

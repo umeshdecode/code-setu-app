@@ -21,6 +21,12 @@ public class BranchController {
         this.branchService = branchService;
     }
 
+    @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).COMPANY_READ)")
+    @GetMapping
+    public ResponseEntity<?> listBranches() {
+        return ResponseEntity.ok(branchService.listBranches());
+    }
+
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).COMPANY_CREATE)")
     @PostMapping
     public ResponseEntity<?> createBranch(@RequestBody Branch branch) {

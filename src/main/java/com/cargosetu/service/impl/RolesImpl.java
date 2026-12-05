@@ -5,6 +5,7 @@ import com.cargosetu.model.Permission;
 import com.cargosetu.model.Role;
 import com.cargosetu.repo.PermissionRepo;
 import com.cargosetu.repo.RolesRepo;
+import com.cargosetu.service.DefaultRolePermissionService;
 import com.cargosetu.service.RolesService;
 import com.cargosetu.utils.ApplicationUtils;
 import com.cargosetu.utils.CommonConstants;
@@ -29,6 +30,8 @@ public class RolesImpl implements RolesService {
     private RolesRepo rolesRepo;
     @Autowired
     private PermissionRepo permissionRepo;
+    @Autowired
+    private DefaultRolePermissionService defaultRolePermissionService;
 
 //    private static final Logger logger = LoggerFactory.getLogger(RolesImpl.class);
 
@@ -93,6 +96,12 @@ public class RolesImpl implements RolesService {
             if (optionalRole.isPresent()) {
                 Role role = optionalRole.get();
                 
+                if (defaultRolePermissionService.isBuiltInRole(role) && !defaultRolePermissionService.currentUserIsSuperAdmin()) {
+                    response.setResponseMessege("System roles can only be changed by the super admin");
+                    response.setResponseCode(403);
+                    return response;
+                }
+
                 if (role.getCompanyId() != null && !role.getCompanyId().equals(companyId)) {
                     response.setResponseMessege("Cannot update a role belonging to another company");
                     response.setResponseCode(403);
@@ -116,7 +125,7 @@ public class RolesImpl implements RolesService {
 
                 if (pojo.getPermissionIds() != null) {
                     List<Permission> permissions = permissionRepo.findAllById(pojo.getPermissionIds());
-                    role.setPermissions(new HashSet<>(permissions));
+                    role.setPermissions(defaultRolePermissionService.allowedForCurrentUser(permissions));
                 }
 
                 rolesRepo.save(role);
@@ -151,6 +160,12 @@ public class RolesImpl implements RolesService {
             if (optionalRole.isPresent()) {
                 Role role = optionalRole.get();
                 
+                if (defaultRolePermissionService.isBuiltInRole(role) && !defaultRolePermissionService.currentUserIsSuperAdmin()) {
+                    response.setResponseMessege("System roles can only be deleted by the super admin");
+                    response.setResponseCode(403);
+                    return response;
+                }
+
                 if (role.getCompanyId() != null && !role.getCompanyId().equals(companyId)) {
                     response.setResponseMessege("Cannot delete a role belonging to another company");
                     response.setResponseCode(403);
@@ -207,7 +222,7 @@ public class RolesImpl implements RolesService {
 
             if(pojo.getPermissionIds() != null){
                 List<Permission> permissions = permissionRepo.findAllById(pojo.getPermissionIds());
-                role.setPermissions(new HashSet<>(permissions));
+                role.setPermissions(defaultRolePermissionService.allowedForCurrentUser(permissions));
             }
 
             role = rolesRepo.save(role);
@@ -224,25 +239,8 @@ public class RolesImpl implements RolesService {
         }
         return response;
     }
+    /** COMPANY_ADMIN role with every permission except super-admin-only ones (kept in sync). */
     public Role createCompanyAdminDefaultRole(){
-        Optional<Role> roleOptional = rolesRepo.findByCode(CommonConstants.RolesConstants.COMPANY_ADMIN);
-        if(roleOptional.isPresent()){
-            return roleOptional.get();
-        }else {
-            // for temporary purpose only
-            List<Permission> permissions = permissionRepo.findAllByCreatedByName(CommonConstants.SYSTEM_DEFAULT);
-            Role role = new Role();
-            role.setCode(CommonConstants.RolesConstants.COMPANY_ADMIN);
-            role.setRoleName("Company Admin");
-            role.setDiscription("Has full access to manage company operations");
-            role.setScope("COMPANY");
-            role.setCompanyId(null); // System default role
-            role.setIsActive(true);
-            role.setIsDeleted(false);
-            role.setCreatedAt(LocalDateTime.now());
-            role.setCreatedByName("SYSTEM");
-            role.setPermissions(new HashSet<>(permissions));
-            return rolesRepo.save(role);
-        }
+        return defaultRolePermissionService.getOrCreateCompanyAdminRole();
     }
 }

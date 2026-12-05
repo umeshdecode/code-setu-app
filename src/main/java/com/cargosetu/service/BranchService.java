@@ -78,7 +78,11 @@ public class BranchService {
             } else {
                 SecurityUtils.verifyCompanyAccess(branch.getCompanyId());
             }
+            if (branch.getActive() == null) {
+                branch.setActive(true);
+            }
             Branch saveBranch = branchRepository.save(branch);
+            keepSingleHeadOffice(saveBranch);
             if(Objects.nonNull(saveBranch) && saveBranch.getBranchId() != null && saveBranch.getBranchId() > 0){
                 response.setResponseCode(CommonStatusCode.CREATED);
                 response.setResponseMessege("Branch created successfully!");
@@ -117,11 +121,14 @@ public class BranchService {
                 existingBranch.setState(branch.getState());
                 existingBranch.setCountry(branch.getCountry());
                 existingBranch.setPincode(branch.getPincode());
-                existingBranch.setHeadOffice(branch.getHeadOffice());
-                existingBranch.setActive(branch.getActive());
-                existingBranch.setCompanyId(branch.getCompanyId());
+                existingBranch.setHeadOffice(Boolean.TRUE.equals(branch.getHeadOffice()));
+                if (branch.getActive() != null) {
+                    existingBranch.setActive(branch.getActive());
+                }
+                // companyId stays as stored: a branch never moves to another company.
 
                 Branch updatedBranch = branchRepository.save(existingBranch);
+                keepSingleHeadOffice(updatedBranch);
                 response.setResponseCode(CommonStatusCode.SUCCESS);
                 response.setResponseMessege("Branch updated successfully!");
                 response.setData(updatedBranch);
@@ -188,5 +195,36 @@ public class BranchService {
             response.setResponseMessege("An unexpected error occurred while deleting the branch.");
         }
         return response;
+    }
+
+    /** Active branches of the logged-in user's company, main branch first. */
+    public GenericDataDTO listBranches() {
+        GenericDataDTO response = new GenericDataDTO();
+        Integer companyId = SecurityUtils.getAuthenticatedUser().getCompanyId();
+        if (companyId == null) {
+            response.setResponseCode(CommonStatusCode.SUCCESS);
+            response.setResponseMessege("No company yet");
+            response.setDataList(java.util.List.of());
+            return response;
+        }
+        response.setResponseCode(CommonStatusCode.SUCCESS);
+        response.setResponseMessege("Branches fetched successfully!");
+        response.setDataList(branchRepository
+                .findAllByCompanyIdAndActiveTrueOrderByHeadOfficeDescBranchNameAsc(companyId.longValue()));
+        return response;
+    }
+
+    /** Only one main branch (head office) per company. */
+    private void keepSingleHeadOffice(Branch saved) {
+        if (saved == null || !Boolean.TRUE.equals(saved.getHeadOffice()) || saved.getCompanyId() == null) {
+            return;
+        }
+        for (Branch other : branchRepository
+                .findAllByCompanyIdAndActiveTrueOrderByHeadOfficeDescBranchNameAsc(saved.getCompanyId())) {
+            if (!other.getBranchId().equals(saved.getBranchId()) && Boolean.TRUE.equals(other.getHeadOffice())) {
+                other.setHeadOffice(false);
+                branchRepository.save(other);
+            }
+        }
     }
 }

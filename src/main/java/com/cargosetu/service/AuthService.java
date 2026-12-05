@@ -12,11 +12,13 @@ import com.cargosetu.notification.model.NotificationChannel;
 import com.cargosetu.notification.model.NotificationEventType;
 import com.cargosetu.repo.StaffRepository;
 import io.jsonwebtoken.Claims;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -31,6 +33,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class AuthService {
     private static final String EMAIL_REGEX =
@@ -161,6 +164,7 @@ public class AuthService {
         }else throw new CustomValidationException(HttpStatus.UNAUTHORIZED.value(),"Account not found for email "+email+",try with correct credentials!!");
     }
 
+    @Transactional(readOnly = true)
     public TokenResponse refreshToken(String oldToken) {
         try {
             // We parse the claims even if the token is expired to get the user details
@@ -200,6 +204,12 @@ public class AuthService {
                         throw new CustomValidationException(HttpStatus.UNAUTHORIZED.value(), "Account is inactive or deactivated.");
                     }
                     user.setCompanyId(staff.getCompanyId());
+                    // Re-read roles and permissions so changes made since login reach the app.
+                    user.setRoles(staff.getRoles().stream().map(role -> role.getCode()).collect(Collectors.toSet()));
+                    user.setPermissions(staff.getRoles().stream()
+                            .flatMap(r -> r.getPermissions().stream())
+                            .map(Permission::getCode)
+                            .collect(Collectors.toSet()));
                 }
             }
             // Generate a fresh token using your existing method
@@ -207,7 +217,9 @@ public class AuthService {
 
             TokenResponse tokenResponse = new TokenResponse(newToken, jwtUtils.getTokenExpirationTime());
             tokenResponse.setStaffId(user.getStaffId());
-            tokenResponse.setCompanyId(user.getCompanyId());
+            if (user.getCompanyId() != null) {
+                tokenResponse.setCompanyId(user.getCompanyId());
+            }
             tokenResponse.setUserName(user.getUsername());
             tokenResponse.setEmail(user.getEmail());
             tokenResponse.setRoles(user.getRoles());
@@ -217,6 +229,7 @@ public class AuthService {
         } catch (CustomValidationException cve) {
             throw cve;
         } catch (Exception e) {
+            log.warn("Token refresh failed", e);
             throw new CustomValidationException(HttpStatus.UNAUTHORIZED.value(), "Session expired, please login again.");
         }
     }

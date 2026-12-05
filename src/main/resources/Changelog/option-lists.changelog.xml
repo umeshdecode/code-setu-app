@@ -103,4 +103,14 @@
         ]]></sql>
     </changeSet>
 
+    <!-- "Both" alone was unclear on the company profile (umesh, 2026-12-05). -->
+    <changeSet id="OPTION_LIST_2026_BUSINESS_TYPE_BOTH_LABEL" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list"/>
+        </preConditions>
+        <sql>
+            UPDATE tblm_option_list SET label = 'Packers and Movers and Transport (Both)'
+            WHERE list_code = 'BUSINESS_TYPE' AND code = 'BOTH' AND label = 'Both';
+        </sql>
+    </changeSet>
 </databaseChangeLog>
