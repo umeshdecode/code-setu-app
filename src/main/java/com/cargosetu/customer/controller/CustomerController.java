@@ -102,10 +102,11 @@ public class CustomerController {
     @GetMapping("/check-duplicate")
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).CUSTOMER_VIEW)")
     public GenericDataDTO checkDuplicate(@AuthenticationPrincipal LoggedInUser user,
+                                         @RequestParam(required = false) String mobileCode,
                                          @RequestParam(required = false) String mobile,
                                          @RequestParam(required = false) String gstin,
                                          @RequestParam(required = false) Long excludeCustomerId) {
-        return customerService.checkDuplicate(user, mobile, gstin, excludeCustomerId);
+        return customerService.checkDuplicate(user, mobileCode, mobile, gstin, excludeCustomerId);
     }
 
     @GetMapping("/{uuid}")

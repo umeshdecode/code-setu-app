@@ -34,7 +34,9 @@ class CustomerProfileServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CustomerProfileService(TestOptionLists.service(), customerRepository, companyRepository);
+        var options = TestOptionLists.service();
+        service = new CustomerProfileService(options, customerRepository, companyRepository,
+                new com.cargosetu.service.PhoneNumberService(options));
         lenient().when(companyRepository.findById(anyInt())).thenReturn(Optional.empty());
     }
 
@@ -173,5 +175,31 @@ class CustomerProfileServiceTest {
         a.setAddress("Plot 1, Ring Road");
         a.setGstin(gstin);
         return a;
+    }
+
+    @Test
+    void phonesAreStoredAsDialCodePlusNumber() {
+        Customer web = new Customer();
+        web.setFirstName("Ravi");
+        web.setMobileNo("+919876543210");
+        web.setAlternateMobileNo("+971501234567");
+        assertNull(service.normalize(web, null));
+        assertEquals("+91", web.getMobileCountryCode());
+        assertEquals("9876543210", web.getMobileNo());
+        assertEquals("+971", web.getAlternateMobileCountryCode());
+        assertEquals("501234567", web.getAlternateMobileNo());
+
+        Customer app = new Customer();
+        app.setFirstName("Ravi");
+        app.setMobileNo("9876543210");
+        assertNull(service.normalize(app, null));
+        assertEquals("+91", app.getMobileCountryCode());
+        assertEquals("9876543210", app.getMobileNo());
+
+        Customer bad = new Customer();
+        bad.setFirstName("Ravi");
+        bad.setMobileCountryCode("+91");
+        bad.setMobileNo("98765");
+        assertEquals("Mobile number must be 10 digits for +91.", service.normalize(bad, null));
     }
 }

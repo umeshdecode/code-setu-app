@@ -28,7 +28,11 @@ public interface CustomerRepository extends JpaRepository<Customer, Long>, JpaSp
 
     long countByCompanyIdAndGstinAndIsDeleteFalseAndCustomerIdNot(Integer companyId, String gstin, Long customerId);
 
-    List<Customer> findTop5ByCompanyIdAndMobileNoAndIsDeleteFalse(Integer companyId, String mobileNo);
+    List<Customer> findTop5ByCompanyIdAndMobileCountryCodeAndMobileNoAndIsDeleteFalse(
+            Integer companyId, String mobileCountryCode, String mobileNo);
+
+    /** Customers whose phones are not yet split into dial code + number (one-time backfill). */
+    List<Customer> findByMobileCountryCodeIsNullAndMobileNoIsNotNullOrderByCustomerIdAsc();
 
     List<Customer> findTop5ByCompanyIdAndGstinAndIsDeleteFalse(Integer companyId, String gstin);
 

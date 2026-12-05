@@ -44,6 +44,7 @@ Customers now carry a party profile that depends on the company's business type.
 - Shifting gets floors, lift, pincodes, states (with GST state codes) and survey date.
 - `GET /customer` accepts `type`, `tag`, `role`, `q` filters. `GET /customer/check-duplicate?mobile=&gstin=&excludeCustomerId=` returns matches and `blocked`.
 - `/shifts/shifting-types` now reads labels from option list `SHIFTING_TYPE`; stored shifting types stay as labels for compatibility with current apps.
+- **Phones** are stored as dial code (`mobile_country_code`, option list `COUNTRY_DIAL_CODE` with meta `digits`/`iso`) + national number in `mobile_no`. `PhoneNumberService` splits whatever a client sends (`+919876543210`, `9876543210`, `09876543210`) and checks the length; duplicate checks compare code + number. Old rows are split at startup by `CustomerDataBackfill`. SMS uses code + number.
 - Validation lives in `CustomerProfileService`.
 
 ## 2. API Controllers & Endpoints

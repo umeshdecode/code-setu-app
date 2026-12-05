@@ -50,6 +50,9 @@ public final class TestOptionLists {
         add(lists, OptionLists.PARTY_ROLE, "BILLING_PARTY", true, null);
         add(lists, OptionLists.LR_PAYMENT_TERM, "PAID", false, null);
         add(lists, OptionLists.LR_PAYMENT_TERM, "TBB", true, null);
+        add(lists, OptionLists.COUNTRY_DIAL_CODE, "+91", true, "{\"digits\":10,\"iso\":\"IN\"}");
+        add(lists, OptionLists.COUNTRY_DIAL_CODE, "+1", false, "{\"digits\":10,\"iso\":\"US\"}");
+        add(lists, OptionLists.COUNTRY_DIAL_CODE, "+971", false, "{\"digits\":9,\"iso\":\"AE\"}");
         add(lists, OptionLists.INDIAN_STATE, "07", "Delhi", "{\"aliases\":[\"New Delhi\"]}");
         add(lists, OptionLists.INDIAN_STATE, "24", "Gujarat", null);
         add(lists, OptionLists.INDIAN_STATE, "27", "Maharashtra", null);

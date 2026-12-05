@@ -172,4 +172,52 @@
             ('DOCUMENT_TYPE', 'CUSTOMER', 'Customer code', 'Code given to each new customer, e.g. SM-R0001. Never restarts.', NULL, 0, FALSE, TRUE, '{"yearly":false,"customerCode":true,"prefixFromCompany":true,"module":"CUSTOMERS"}');
         ]]></sql>
     </changeSet>
+    <!-- Phones are stored as dial code + national number so web and app entries match. -->
+    <changeSet id="CUSTOMER_PARTY_2026_009" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_customers"/>
+            <not><columnExists tableName="tblm_customers" columnName="mobile_country_code"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_customers">
+            <column name="mobile_country_code" type="VARCHAR(6)"/>
+            <column name="alternate_mobile_country_code" type="VARCHAR(6)"/>
+        </addColumn>
+        <createIndex tableName="tblm_customers" indexName="idx_customer_company_phone">
+            <column name="company_id"/>
+            <column name="mobile_country_code"/>
+            <column name="mobile_no"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- Country dial codes for phone pickers. meta: digits = national number length, iso = ISO 3166 code (flag). -->
+    <changeSet id="CUSTOMER_PARTY_2026_010_SEED" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'COUNTRY_DIAL_CODE'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('COUNTRY_DIAL_CODE', '+91', 'India', NULL, NULL, 1, TRUE, TRUE, '{"digits":10,"iso":"IN"}'),
+            ('COUNTRY_DIAL_CODE', '+1', 'USA / Canada', NULL, NULL, 2, FALSE, TRUE, '{"digits":10,"iso":"US"}'),
+            ('COUNTRY_DIAL_CODE', '+44', 'UK', NULL, NULL, 3, FALSE, TRUE, '{"digits":10,"iso":"GB"}'),
+            ('COUNTRY_DIAL_CODE', '+971', 'UAE', NULL, NULL, 4, FALSE, TRUE, '{"digits":9,"iso":"AE"}'),
+            ('COUNTRY_DIAL_CODE', '+61', 'Australia', NULL, NULL, 5, FALSE, TRUE, '{"digits":9,"iso":"AU"}'),
+            ('COUNTRY_DIAL_CODE', '+65', 'Singapore', NULL, NULL, 6, FALSE, TRUE, '{"digits":8,"iso":"SG"}'),
+            ('COUNTRY_DIAL_CODE', '+60', 'Malaysia', NULL, NULL, 7, FALSE, TRUE, '{"digits":9,"iso":"MY"}'),
+            ('COUNTRY_DIAL_CODE', '+82', 'Korea', NULL, NULL, 8, FALSE, TRUE, '{"digits":10,"iso":"KR"}'),
+            ('COUNTRY_DIAL_CODE', '+81', 'Japan', NULL, NULL, 9, FALSE, TRUE, '{"digits":10,"iso":"JP"}'),
+            ('COUNTRY_DIAL_CODE', '+49', 'Germany', NULL, NULL, 10, FALSE, TRUE, '{"digits":11,"iso":"DE"}'),
+            ('COUNTRY_DIAL_CODE', '+33', 'France', NULL, NULL, 11, FALSE, TRUE, '{"digits":9,"iso":"FR"}'),
+            ('COUNTRY_DIAL_CODE', '+39', 'Italy', NULL, NULL, 12, FALSE, TRUE, '{"digits":9,"iso":"IT"}'),
+            ('COUNTRY_DIAL_CODE', '+34', 'Spain', NULL, NULL, 13, FALSE, TRUE, '{"digits":9,"iso":"ES"}'),
+            ('COUNTRY_DIAL_CODE', '+55', 'Brazil', NULL, NULL, 14, FALSE, TRUE, '{"digits":11,"iso":"BR"}'),
+            ('COUNTRY_DIAL_CODE', '+7', 'Russia', NULL, NULL, 15, FALSE, TRUE, '{"digits":10,"iso":"RU"}'),
+            ('COUNTRY_DIAL_CODE', '+86', 'China', NULL, NULL, 16, FALSE, TRUE, '{"digits":11,"iso":"CN"}'),
+            ('COUNTRY_DIAL_CODE', '+27', 'South Africa', NULL, NULL, 17, FALSE, TRUE, '{"digits":9,"iso":"ZA"}'),
+            ('COUNTRY_DIAL_CODE', '+52', 'Mexico', NULL, NULL, 18, FALSE, TRUE, '{"digits":10,"iso":"MX"}'),
+            ('COUNTRY_DIAL_CODE', '+880', 'Bangladesh', NULL, NULL, 19, FALSE, TRUE, '{"digits":10,"iso":"BD"}'),
+            ('COUNTRY_DIAL_CODE', '+92', 'Pakistan', NULL, NULL, 20, FALSE, TRUE, '{"digits":10,"iso":"PK"}'),
+            ('COUNTRY_DIAL_CODE', '+977', 'Nepal', NULL, NULL, 21, FALSE, TRUE, '{"digits":10,"iso":"NP"}'),
+            ('COUNTRY_DIAL_CODE', '+94', 'Sri Lanka', NULL, NULL, 22, FALSE, TRUE, '{"digits":9,"iso":"LK"}');
+        ]]></sql>
+    </changeSet>
 </databaseChangeLog>

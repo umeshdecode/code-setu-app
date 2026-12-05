@@ -7,6 +7,7 @@ import com.cargosetu.customer.repository.CustomerRepository;
 import com.cargosetu.model.OptionItem;
 import com.cargosetu.repo.CompanyRepository;
 import com.cargosetu.service.OptionListService;
+import com.cargosetu.service.PhoneNumberService;
 import com.cargosetu.utils.OptionLists;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class CustomerProfileService {
     private final OptionListService optionListService;
     private final CustomerRepository customerRepository;
     private final CompanyRepository companyRepository;
+    private final PhoneNumberService phoneNumberService;
 
     /** True when the customer type is a business (meta {"business":true}), so it needs a legal name. */
     public boolean isBusinessType(String customerType) {
@@ -74,8 +76,18 @@ public class CustomerProfileService {
         c.setDisplayName(blankToNull(c.getDisplayName()));
         c.setLegalName(blankToNull(c.getLegalName()));
         c.setContactPerson(blankToNull(c.getContactPerson()));
-        c.setMobileNo(blankToNull(c.getMobileNo()));
         c.setEmail(blankToNull(c.getEmail()));
+
+        // Phones are stored as dial code + national number so web and app match.
+        PhoneNumberService.Result mobile = phoneNumberService.normalize(c.getMobileCountryCode(), c.getMobileNo());
+        if (mobile.error() != null) return mobile.error();
+        c.setMobileCountryCode(mobile.phone() == null ? null : mobile.phone().countryCode());
+        c.setMobileNo(mobile.phone() == null ? null : mobile.phone().number());
+        PhoneNumberService.Result alt = phoneNumberService.normalize(
+                c.getAlternateMobileCountryCode(), c.getAlternateMobileNo());
+        if (alt.error() != null) return "Alternate " + Character.toLowerCase(alt.error().charAt(0)) + alt.error().substring(1);
+        c.setAlternateMobileCountryCode(alt.phone() == null ? null : alt.phone().countryCode());
+        c.setAlternateMobileNo(alt.phone() == null ? null : alt.phone().number());
 
         if (isBusinessType(c.getCustomerType())) {
             if (c.getLegalName() == null) c.setLegalName(c.getDisplayName());

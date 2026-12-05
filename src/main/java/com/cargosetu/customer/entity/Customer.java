@@ -37,6 +37,13 @@ public class Customer {
     @Column(name = "alternate_mobile_no")
     private String alternateMobileNo;
 
+    /** Dial code of mobileNo, e.g. +91 (option list COUNTRY_DIAL_CODE). mobileNo holds the national number only. */
+    @Column(name = "mobile_country_code", length = 6)
+    private String mobileCountryCode;
+
+    @Column(name = "alternate_mobile_country_code", length = 6)
+    private String alternateMobileCountryCode;
+
     @Column(name = "email")
     private String email;
 

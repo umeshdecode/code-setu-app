@@ -70,6 +70,15 @@ public class CustomerService {
     @Autowired
     private DocumentNumberService documentNumberService;
 
+    @Autowired
+    private com.cargosetu.service.PhoneNumberService phoneNumberService;
+
+    /** Mobile with its dial code, e.g. +919876543210, for SMS. */
+    static String fullMobile(Customer c) {
+        if (c.getMobileNo() == null || c.getMobileNo().isBlank()) return "";
+        return (c.getMobileCountryCode() != null ? c.getMobileCountryCode() : "") + c.getMobileNo();
+    }
+
     /** Name to show for a customer: display name, else first + last name. */
     static String nameOf(Customer c) {
         if (c.getDisplayName() != null && !c.getDisplayName().isBlank()) return c.getDisplayName();
@@ -147,7 +156,8 @@ public class CustomerService {
      * Customers of the company that already use this mobile number or GSTIN. A matching
      * mobile is only a warning (families and brokers share phones); a matching GSTIN blocks saving.
      */
-    public GenericDataDTO checkDuplicate(LoggedInUser user, String mobile, String gstin, Long excludeCustomerId) {
+    public GenericDataDTO checkDuplicate(LoggedInUser user, String mobileCode, String mobile, String gstin,
+                                         Long excludeCustomerId) {
         GenericDataDTO response = new GenericDataDTO();
         Integer companyId = user.getCompanyId();
         if (companyId == null) {
@@ -157,8 +167,10 @@ public class CustomerService {
         }
         Map<String, Object> data = new LinkedHashMap<>();
         List<Map<String, Object>> mobileMatches = new ArrayList<>();
-        if (mobile != null && !mobile.isBlank()) {
-            for (Customer c : customerRepository.findTop5ByCompanyIdAndMobileNoAndIsDeleteFalse(companyId, mobile.trim())) {
+        com.cargosetu.service.PhoneNumberService.Phone phone = phoneNumberService.split(mobileCode, mobile);
+        if (phone != null) {
+            for (Customer c : customerRepository.findTop5ByCompanyIdAndMobileCountryCodeAndMobileNoAndIsDeleteFalse(
+                    companyId, phone.countryCode(), phone.number())) {
                 if (!c.getCustomerId().equals(excludeCustomerId)) mobileMatches.add(summary(c));
             }
         }
@@ -185,6 +197,7 @@ public class CustomerService {
         m.put("customerCode", c.getCustomerCode());
         m.put("displayName", nameOf(c));
         m.put("mobileNo", c.getMobileNo());
+        m.put("mobileCountryCode", c.getMobileCountryCode());
         m.put("gstin", c.getGstin());
         return m;
     }
@@ -296,7 +309,7 @@ public class CustomerService {
                 log.debug("Publishing SMS notification for customer creation, mobileNo={}", customer.getMobileNo());
                 eventPublisher.publishEvent(new GenericNotificationEvent(
                     NotificationEventType.CUSTOMER_CREATED,
-                    List.of(customer.getMobileNo()),
+                    List.of(fullMobile(customer)),
                     NotificationChannel.SMS,
                     variables
                 ));
@@ -339,8 +352,14 @@ public class CustomerService {
                 if (customerDTO.getFirstName() != null) customer.setFirstName(customerDTO.getFirstName());
                 if (customerDTO.getLastName() != null) customer.setLastName(customerDTO.getLastName());
                 if (customerDTO.getEmail() != null) customer.setEmail(customerDTO.getEmail());
-                if (customerDTO.getMobileNo() != null) customer.setMobileNo(customerDTO.getMobileNo());
-                if (customerDTO.getAlternateMobileNo() != null) customer.setAlternateMobileNo(customerDTO.getAlternateMobileNo());
+                if (customerDTO.getMobileNo() != null) {
+                    customer.setMobileNo(customerDTO.getMobileNo());
+                    customer.setMobileCountryCode(customerDTO.getMobileCountryCode());
+                }
+                if (customerDTO.getAlternateMobileNo() != null) {
+                    customer.setAlternateMobileNo(customerDTO.getAlternateMobileNo());
+                    customer.setAlternateMobileCountryCode(customerDTO.getAlternateMobileCountryCode());
+                }
                 if (customerDTO.getWorkEmail() != null) customer.setWorkEmail(customerDTO.getWorkEmail());
                 copyProfile(customerDTO, customer);
 

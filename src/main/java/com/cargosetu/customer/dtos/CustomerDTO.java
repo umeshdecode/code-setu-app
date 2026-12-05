@@ -18,6 +18,9 @@ public class CustomerDTO {
     private String lastName;
     private String mobileNo;
     private String alternateMobileNo;
+    /** Dial code like +91; mobileNo is the national number. Older clients may send "+91…" in mobileNo instead. */
+    private String mobileCountryCode;
+    private String alternateMobileCountryCode;
     private String email;
     private String workEmail;
 
