@@ -46,7 +46,7 @@ public class RatingService {
             MarketplaceBooking booking = bookingOpt.get();
 
             // Validate booking is completed
-            if (!BookingStatus.COMPLETED.name().equals(booking.getStatus())) {
+            if (booking.getStatus() != BookingStatus.COMPLETED) {
                 response.setResponseCode(CommonStatusCode.FAIL);
                 response.setResponseMessege("Ratings can only be submitted for completed bookings");
                 return response;

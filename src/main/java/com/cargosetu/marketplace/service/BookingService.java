@@ -43,6 +43,9 @@ public class BookingService {
 
     private final com.cargosetu.repo.CompanyRepository companyRepository;
 
+    @org.springframework.beans.factory.annotation.Value("${marketplace.booking-request-expiry-hours:24}")
+    private long bookingRequestExpiryHours = 24;
+
     @Transactional
     public GenericDataDTO createBooking(LoggedInUser user, Long listingId, CreateBookingRequest request) {
         GenericDataDTO response = new GenericDataDTO();
@@ -573,6 +576,36 @@ public class BookingService {
         return response;
     }
 
+    /**
+     * Every 30 minutes, a booking request nobody has answered for {@code marketplace.booking-request-expiry-hours}
+     * (default 24) is closed and the truck capacity it was holding goes back on the market.
+     */
+    @org.springframework.scheduling.annotation.Scheduled(
+            fixedDelayString = "${marketplace.booking-expiry.interval-ms:1800000}", initialDelay = 90000)
+    @Transactional
+    public void expireStaleBookingRequests() {
+        try {
+            java.time.LocalDateTime cutoff = java.time.LocalDateTime.now().minusHours(bookingRequestExpiryHours);
+            java.util.List<MarketplaceBooking> stale = bookingRepository.findByStatusInAndUpdatedAtBefore(java.util.List.of(
+                    com.cargosetu.marketplace.enums.BookingStatus.REQUESTED,
+                    com.cargosetu.marketplace.enums.BookingStatus.PENDING_APPROVAL,
+                    com.cargosetu.marketplace.enums.BookingStatus.COUNTERED), cutoff);
+            for (MarketplaceBooking booking : stale) {
+                String prev = booking.getStatus().name();
+                booking.setStatus(com.cargosetu.marketplace.enums.BookingStatus.REJECTED);
+                booking.setRejectionReason("Expired: no response within " + bookingRequestExpiryHours + " hours");
+                releaseReservedCapacity(booking);
+                bookingRepository.save(booking);
+                auditService.logEvent(null, null, "MarketplaceBooking", booking.getId(), "EXPIRE", prev, "REJECTED");
+            }
+            if (!stale.isEmpty()) {
+                log.info("Expired {} unanswered marketplace booking requests", stale.size());
+            }
+        } catch (Exception e) {
+            log.error("Booking request expiry job failed", e);
+        }
+    }
+
     private void releaseReservedCapacity(MarketplaceBooking booking) {
         if (booking == null || booking.getListing() == null) return;
         MarketplaceListing listing = booking.getListing();
@@ -784,12 +817,28 @@ public class BookingService {
                 response.setResponseMessege("Booking cannot be cancelled in status " + booking.getStatus());
                 return response;
             }
-            if (request != null && request.getReasonText() != null && !request.getReasonText().isBlank()) {
-                booking.setRejectionReason(request.getReasonText().trim());
+            // Once the truck has reached the loading point the cargo is in the transporter's hands:
+            // the job has to be finished or raised as a dispute, not cancelled.
+            if (booking.getStatus() == com.cargosetu.marketplace.enums.BookingStatus.IN_PROGRESS
+                    || booking.getStatus() == com.cargosetu.marketplace.enums.BookingStatus.DISPUTED
+                    || tripService.hasTripStarted(booking.getId())) {
+                response.setResponseCode(CommonStatusCode.FAIL);
+                response.setResponseMessege("The trip has already started, so this booking can no longer be cancelled. Raise a dispute instead.");
+                return response;
             }
+            String reason = request != null && request.getReasonText() != null && !request.getReasonText().isBlank()
+                    ? request.getReasonText().trim() : null;
+            if (reason != null) {
+                booking.setRejectionReason(reason);
+            }
+            com.cargosetu.marketplace.enums.BookingStatus prevStatus = booking.getStatus();
             releaseReservedCapacity(booking);
             booking.setStatus(com.cargosetu.marketplace.enums.BookingStatus.CANCELLED);
+            booking.setLastActionByCompanyId(user != null ? user.getCompanyId() : null);
             bookingRepository.save(booking);
+            tripService.cancelTripForBooking(booking.getId(), user, reason);
+            auditService.logEvent(user != null ? user.getCompanyId() : null, user != null ? user.getStaffId() : null,
+                    "MarketplaceBooking", booking.getId(), "CANCEL", prevStatus != null ? prevStatus.name() : null, "CANCELLED");
             response.setData(enrichBookingResponse(booking));
             response.setResponseCode(CommonStatusCode.SUCCESS);
             response.setResponseMessege("Booking cancelled successfully");

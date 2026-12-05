@@ -12,7 +12,12 @@ import com.cargosetu.marketplace.entity.TripEvent;
 import com.cargosetu.marketplace.entity.TruckPost;
 import com.cargosetu.marketplace.mapper.MarketplaceTripMapper;
 import com.cargosetu.marketplace.mapper.TripEventMapper;
+import com.cargosetu.marketplace.enums.BookingStatus;
+import com.cargosetu.marketplace.enums.ListingStatus;
+import com.cargosetu.marketplace.enums.ListingType;
 import com.cargosetu.marketplace.repository.MarketplaceBookingRepository;
+import com.cargosetu.marketplace.repository.MarketplaceListingRepository;
+import com.cargosetu.marketplace.util.MarketplaceTripStateMachine;
 import com.cargosetu.marketplace.repository.MarketplaceTripRepository;
 import com.cargosetu.marketplace.repository.MktTripLocationHistoryRepository;
 import com.cargosetu.marketplace.repository.TripEventRepository;
@@ -53,6 +58,9 @@ public class MarketplaceTripService {
             Map.entry("REACHED_LOADING", MarketplaceTripStatus.REACHED_LOADING),
             Map.entry("LOADING_STARTED", MarketplaceTripStatus.LOADING_STARTED),
             Map.entry("LOADING_COMPLETED", MarketplaceTripStatus.LOADING_COMPLETED),
+            Map.entry("LOADING_COMPLETE", MarketplaceTripStatus.LOADING_COMPLETED),
+            Map.entry("UNLOADING_COMPLETE", MarketplaceTripStatus.DELIVERED),
+            Map.entry("UNLOADING_COMPLETED", MarketplaceTripStatus.DELIVERED),
             Map.entry("IN_TRANSIT_CHECKPOINT", MarketplaceTripStatus.IN_TRANSIT),
             Map.entry("IN_TRANSIT", MarketplaceTripStatus.IN_TRANSIT),
             Map.entry("REACHED_DESTINATION", MarketplaceTripStatus.REACHED_DESTINATION),
@@ -93,6 +101,7 @@ public class MarketplaceTripService {
     private final DriverRepository driverRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final MarketplaceBookingRepository bookingRepository;
+    private final MarketplaceListingRepository listingRepository;
 
     /**
      * A trip is visible to the transporter (trip.companyId) and to the
@@ -218,12 +227,17 @@ public class MarketplaceTripService {
         GenericDataDTO response = new GenericDataDTO();
         try {
             MarketplaceTrip trip = tripRepository.findById(tripId).orElse(null);
-            if (trip != null) {
-                if (user != null && user.getCompanyId() != null && !isParticipant(user.getCompanyId(), trip)) {
-                    response.setResponseCode(CommonStatusCode.FORBIDDEN);
-                    response.setResponseMessege("Unauthorized to update this trip");
-                    return response;
-                }
+            if (trip == null) {
+                response.setResponseCode(CommonStatusCode.NOT_FOUND);
+                response.setResponseMessege("Trip not found");
+                return response;
+            }
+            if (user == null || user.getCompanyId() == null || !isParticipant(user.getCompanyId(), trip)) {
+                response.setResponseCode(CommonStatusCode.FORBIDDEN);
+                response.setResponseMessege("Unauthorized to update this trip");
+                return response;
+            }
+            {
                 MarketplaceTripStatus oldStatus = trip.getStatus();
                 MarketplaceTripStatus resolvedStatus = request.getNewStatus();
                 if (resolvedStatus == null && request.getEventType() != null) {
@@ -232,6 +246,16 @@ public class MarketplaceTripService {
                         log.warn("No status mapping for eventType '{}' on trip {}, status unchanged", request.getEventType(), tripId);
                     }
                 }
+
+                boolean actorIsTransporter = user.getCompanyId().equals(trip.getCompanyId());
+                MarketplaceTripStatus lastMainStage = lastMainStage(trip);
+                String refusal = MarketplaceTripStateMachine.validate(oldStatus, lastMainStage, resolvedStatus, actorIsTransporter);
+                if (refusal != null) {
+                    response.setResponseCode(CommonStatusCode.FAIL);
+                    response.setResponseMessege(refusal);
+                    return response;
+                }
+
                 if (resolvedStatus != null) {
                     trip.setStatus(resolvedStatus);
                 }
@@ -268,6 +292,10 @@ public class MarketplaceTripService {
 
                 auditService.logEvent(user.getCompanyId(), user.getStaffId(), "MarketplaceTrip", tripId, "UPDATE_STATUS", oldName, newName);
 
+                if (oldStatus != trip.getStatus()) {
+                    syncBookingWithTrip(trip);
+                }
+
                 response.setResponseCode(CommonStatusCode.SUCCESS);
             }
         } catch (Exception e) {
@@ -277,28 +305,116 @@ public class MarketplaceTripService {
         return response;
     }
 
+    /** The furthest main stage this trip has reached, looking through its event history when it is in an exception or dispute. */
+    private MarketplaceTripStatus lastMainStage(MarketplaceTrip trip) {
+        MarketplaceTripStatus best = MarketplaceTripStateMachine.stageIndex(trip.getStatus()) >= 0 ? trip.getStatus() : null;
+        for (TripEvent e : eventRepository.findByTripIdOrderByCreatedAtAsc(trip.getId())) {
+            if (e.getNewStatus() == null) continue;
+            MarketplaceTripStatus s;
+            try {
+                s = MarketplaceTripStatus.valueOf(e.getNewStatus());
+            } catch (IllegalArgumentException ex) {
+                continue;
+            }
+            if (MarketplaceTripStateMachine.stageIndex(s) > MarketplaceTripStateMachine.stageIndex(best)) {
+                best = s;
+            }
+        }
+        return best != null ? best : MarketplaceTripStatus.BOOKED;
+    }
+
     /**
-     * Notifies staff of every other company registered in the trip's start city,
-     * since a truck now moving through/out of that city may be relevant to them
-     * (e.g. for a return load).
+     * Keeps the booking (and its listing) in step with the trip:
+     * truck at the loading point = booking IN_PROGRESS, POD uploaded = booking COMPLETED,
+     * trip disputed = booking DISPUTED.
+     */
+    private void syncBookingWithTrip(MarketplaceTrip trip) {
+        if (trip.getBookingId() == null) return;
+        MarketplaceBooking booking = bookingRepository.findById(trip.getBookingId()).orElse(null);
+        if (booking == null) return;
+        BookingStatus before = booking.getStatus();
+        MarketplaceTripStatus ts = trip.getStatus();
+
+        if (ts == MarketplaceTripStatus.DISPUTED) {
+            booking.setStatus(BookingStatus.DISPUTED);
+        } else if (MarketplaceTripStateMachine.isDeliveryProven(ts) || ts == MarketplaceTripStatus.COMPLETED) {
+            booking.setStatus(BookingStatus.COMPLETED);
+        } else if (MarketplaceTripStateMachine.hasStarted(ts)
+                && (before == BookingStatus.CONFIRMED || before == BookingStatus.ACCEPTED)) {
+            booking.setStatus(BookingStatus.IN_PROGRESS);
+        }
+        if (booking.getStatus() == before) return;
+
+        booking.setUpdatedAt(LocalDateTime.now());
+        bookingRepository.save(booking);
+        auditService.logEvent(trip.getCompanyId(), null, "MarketplaceBooking", booking.getId(), "TRIP_SYNC",
+                before != null ? before.name() : null, booking.getStatus().name());
+
+        MarketplaceListing listing = booking.getListing();
+        if (listing == null) return;
+        if (booking.getStatus() == BookingStatus.IN_PROGRESS && listing.getStatus() == ListingStatus.BOOKED
+                && listing.getType() == ListingType.LOAD_POST) {
+            listing.setStatus(ListingStatus.IN_PROGRESS);
+            listingRepository.save(listing);
+        } else if (booking.getStatus() == BookingStatus.COMPLETED) {
+            boolean othersOpen = bookingRepository.findByListingIdAndStatusIn(listing.getId(), List.of(
+                            BookingStatus.REQUESTED, BookingStatus.PENDING_APPROVAL, BookingStatus.COUNTERED,
+                            BookingStatus.ACCEPTED, BookingStatus.PENDING_PAYMENT, BookingStatus.CONFIRMED,
+                            BookingStatus.IN_PROGRESS, BookingStatus.DISPUTED))
+                    .stream().anyMatch(b -> !b.getId().equals(booking.getId()));
+            if (!othersOpen && listing.getStatus() != ListingStatus.CANCELLED && listing.getStatus() != ListingStatus.CLOSED) {
+                listing.setStatus(ListingStatus.COMPLETED);
+                listingRepository.save(listing);
+            }
+        }
+    }
+
+    /** True when the booking's trip has reached the loading point, so the cargo is in the transporter's hands. */
+    public boolean hasTripStarted(Long bookingId) {
+        return bookingId != null && tripRepository.findByBookingId(bookingId)
+                .map(t -> MarketplaceTripStateMachine.hasStarted(t.getStatus()))
+                .orElse(false);
+    }
+
+    /** Cancels the booking's trip, if one exists and it is not finished. Called when the booking is cancelled. */
+    @Transactional
+    public void cancelTripForBooking(Long bookingId, LoggedInUser user, String reason) {
+        if (bookingId == null) return;
+        tripRepository.findByBookingId(bookingId).ifPresent(trip -> {
+            if (MarketplaceTripStateMachine.TERMINAL_STATUSES.contains(trip.getStatus())) return;
+            MarketplaceTripStatus old = trip.getStatus();
+            trip.setStatus(MarketplaceTripStatus.CANCELLED);
+            tripRepository.save(trip);
+            TripEvent event = new TripEvent();
+            event.setTripId(trip.getId());
+            event.setEventType("CANCELLED");
+            event.setEventTime(LocalDateTime.now());
+            event.setActorStaffId(user != null ? user.getStaffId() : null);
+            event.setPreviousStatus(old != null ? old.name() : null);
+            event.setNewStatus(MarketplaceTripStatus.CANCELLED.name());
+            event.setRemarks(reason);
+            eventRepository.save(event);
+        });
+    }
+
+    /**
+     * Tells the shipper on this trip's booking that their cargo is on the move.
+     * Only the booking's own shipper is notified: trip details are not shared with other companies.
      */
     private void notifyTripStarted(MarketplaceTrip trip) {
-        if (trip.getStartCity() == null || trip.getStartCity().isBlank()) {
-            log.warn("Trip {} started with no startCity set, skipping city-based notification", trip.getId());
+        if (trip.getBookingId() == null) {
             return;
         }
-
-        List<Company> companiesInCity = companyRepository.findAllByCityIgnoreCaseAndCompanyIdNotAndIsDeletedFalse(
-                trip.getStartCity().trim(), trip.getCompanyId());
-        if (companiesInCity.isEmpty()) {
+        Integer shipperCompanyId = bookingRepository.findById(trip.getBookingId())
+                .map(MarketplaceBooking::getShipperCompanyId)
+                .orElse(null);
+        if (shipperCompanyId == null || shipperCompanyId.equals(trip.getCompanyId())) {
             return;
         }
 
         List<String> recipients = new ArrayList<>();
-        for (Company company : companiesInCity) {
-            for (Staff staff : staffRepository.findAllByCompanyIdAndIsDeletedFalse(company.getCompanyId())) {
-                recipients.add("STAFF:" + staff.getStaffId());
-            }
+        for (Staff staff : staffRepository.findAllByCompanyIdAndIsDeletedFalse(shipperCompanyId)) {
+            recipients.add("STAFF:" + staff.getStaffId());
         }
         if (recipients.isEmpty()) {
             return;
