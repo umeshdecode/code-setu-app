@@ -1,5 +1,10 @@
 package com.cargosetu.dto;
 
+import com.cargosetu.model.enums.BusinessType;
+import com.cargosetu.model.enums.CompanyModule;
+import com.cargosetu.model.enums.GstRegistrationType;
+import com.cargosetu.model.enums.GtaTaxMode;
+
 import com.cargosetu.model.Company;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.*;
@@ -46,13 +51,13 @@ public class CompanyDTO {
     @Size(max = 20)
     private String tollFreeNumber;
 
-    @NotBlank(message = "PAN number is required")
-    @Pattern(regexp = "[A-Z]{5}[0-9]{4}[A-Z]{1}", message = "Invalid PAN format")
+    /** Optional; validated when present. */
+    @Pattern(regexp = "^$|[A-Z]{5}[0-9]{4}[A-Z]{1}", message = "Invalid PAN format")
     private String panNumber;
 
-    @NotBlank(message = "GST number is required")
+    /** Optional (unregistered businesses have none); validated when present. */
     @Pattern(
-            regexp = "[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}",
+            regexp = "^$|[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}",
             message = "Invalid GST format"
     )
     private String gstNumber;
@@ -85,6 +90,38 @@ public class CompanyDTO {
     private String logoBase64;
     private String sealBase64;
     private String website;
+
+    // ── Business profile ─────────────────────────────────────────────
+    private BusinessType businessType;
+    @Size(max = 200)
+    private String legalName;
+    @Size(max = 200)
+    private String tradeName;
+    private GstRegistrationType gstRegType;
+    /** Read-only: derived from GSTIN or state. */
+    private String stateCode;
+    @Pattern(regexp = "^$|[1-9][0-9]{5}", message = "Invalid pincode")
+    private String pincode;
+    private GtaTaxMode gtaTaxMode;
+    @Size(max = 30)
+    private String udyamNo;
+    @Pattern(regexp = "^$|[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}", message = "Invalid UPI ID")
+    private String upiId;
+    @Pattern(regexp = "^$|#[0-9A-Fa-f]{6}", message = "Brand colour must look like #1A73E8")
+    private String brandColor;
+    @Size(max = 2000)
+    private String defaultTerms;
+    @Size(max = 150)
+    private String signatoryName;
+    @Size(max = 100)
+    private String signatoryDesignation;
+    private String signatureBase64;
+    /** Read-only: modules enabled for this company's business type. */
+    @Builder.Default
+    private List<CompanyModule> enabledModules = new ArrayList<>();
+    /** Read-only: true once GST/legal, address, bank and branding are filled in. */
+    private Boolean profileComplete;
+    private List<String> missingProfileItems;
     @Builder.Default
     private List<CompanyAssetDTO> assets = new ArrayList<>();
 
@@ -92,6 +129,7 @@ public class CompanyDTO {
     private String accountHolder = "";
     private String accountNo = "";
     private String ifscCode = "";
+    private String bankBranch = "";
 
     @JsonProperty("isActive")
     private boolean isActive;
@@ -120,6 +158,20 @@ public class CompanyDTO {
                 .logoBase64(logoBase64)
                 .sealBase64(sealBase64)
                 .website(c.getWebsite())
+                .businessType(c.getBusinessType())
+                .legalName(c.getLegalName())
+                .tradeName(c.getTradeName())
+                .gstRegType(c.getGstRegType())
+                .stateCode(c.getStateCode())
+                .pincode(c.getPincode())
+                .gtaTaxMode(c.getGtaTaxMode())
+                .udyamNo(c.getUdyamNo())
+                .upiId(c.getUpiId())
+                .brandColor(c.getBrandColor())
+                .defaultTerms(c.getDefaultTerms())
+                .signatoryName(c.getSignatoryName())
+                .signatoryDesignation(c.getSignatoryDesignation())
+                .enabledModules(CompanyModule.forBusinessType(c.getBusinessType()))
                 .build();
     }
 }

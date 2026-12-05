@@ -1,5 +1,14 @@
 package com.cargosetu.controller;
 
+import com.cargosetu.model.CompanyDocumentSeries;
+import com.cargosetu.model.enums.BusinessType;
+import com.cargosetu.model.enums.CompanyModule;
+import com.cargosetu.model.enums.DocumentType;
+import com.cargosetu.service.DocumentNumberService;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.dto.CompanyAssetDTO;
 import com.cargosetu.dto.CompanyDTO;
@@ -34,6 +43,8 @@ public class CompanyController {
     private CompanyService companyService;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private DocumentNumberService documentNumberService;
 
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).COMPANY_CREATE)")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -114,5 +125,79 @@ public class CompanyController {
             response.setResponseMessege(e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
+    }
+
+    /** Document number series (QTN/, LR/, INV/ ...) of the current financial year. */
+    @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).COMPANY_READ)")
+    @GetMapping("/document-series")
+    public ResponseEntity<GenericDataDTO> getDocumentSeries(@AuthenticationPrincipal LoggedInUser user) {
+        GenericDataDTO response = new GenericDataDTO();
+        if (user == null || user.getCompanyId() == null) {
+            response.setResponseCode(404);
+            response.setResponseMessege("Company not found");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (CompanyDocumentSeries s : documentNumberService.listCurrent(user.getCompanyId())) {
+            rows.add(seriesView(s));
+        }
+        response.setResponseCode(CommonStatusCode.SUCCESS);
+        response.setResponseMessege("Document series fetched");
+        response.setDataList(rows);
+        return ResponseEntity.ok(response);
+    }
+
+    @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).COMPANY_UPDATE_DELETE)")
+    @PutMapping("/document-series/{docType}")
+    public ResponseEntity<GenericDataDTO> updateDocumentSeries(@AuthenticationPrincipal LoggedInUser user,
+                                                               @PathVariable DocumentType docType,
+                                                               @RequestBody Map<String, Object> body) {
+        GenericDataDTO response = new GenericDataDTO();
+        if (user == null || user.getCompanyId() == null) {
+            response.setResponseCode(404);
+            response.setResponseMessege("Company not found");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        }
+        try {
+            String prefix = body.get("prefix") != null ? body.get("prefix").toString() : null;
+            Long nextNo = body.get("nextNo") != null ? Long.valueOf(body.get("nextNo").toString()) : null;
+            CompanyDocumentSeries saved = documentNumberService.updateSeries(user.getCompanyId(), docType, prefix, nextNo);
+            response.setResponseCode(CommonStatusCode.SUCCESS);
+            response.setResponseMessege("Document series updated");
+            response.setData(seriesView(saved));
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            response.setResponseCode(400);
+            response.setResponseMessege(e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
+    private static Map<String, Object> seriesView(CompanyDocumentSeries s) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("docType", s.getDocType());
+        m.put("prefix", s.getPrefix());
+        m.put("financialYear", s.getFinancialYear());
+        m.put("nextNo", s.getNextNo());
+        m.put("nextNumberPreview",
+                DocumentNumberService.format(s.getPrefix(), s.getFinancialYear(), s.getNextNo(), s.getPadLength()));
+        return m;
+    }
+
+    /** Options for the onboarding wizard: business types with the modules each one enables. */
+    @GetMapping("/business-types")
+    public ResponseEntity<GenericDataDTO> getBusinessTypes() {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (BusinessType t : BusinessType.values()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("value", t);
+            m.put("modules", CompanyModule.forBusinessType(t));
+            rows.add(m);
+        }
+        GenericDataDTO response = new GenericDataDTO();
+        response.setResponseCode(CommonStatusCode.SUCCESS);
+        response.setResponseMessege("Business types");
+        response.setDataList(rows);
+        return ResponseEntity.ok(response);
     }
 }
