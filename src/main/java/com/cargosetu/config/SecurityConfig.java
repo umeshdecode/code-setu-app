@@ -62,6 +62,10 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .oauth2Login(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
+                        // CORS preflight requests carry no auth header by design; let them
+                        // through so the browser can read the actual CORS response instead
+                        // of a 403 before the real request is even attempted.
+                        .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
                         // Public endpoints
                         .requestMatchers(
                                 "/auth/**",
@@ -100,8 +104,17 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of("http://127.0.0.1:31201","http://localhost:4200","https://code-setu-app.onrender.com","https://code-setu-app-ui.umeshsharma-code.workers.dev","https://code-setu-app-ui.onrender.com"));
-        configuration.setAllowedMethods(List.of("GET","POST","PUT","DELETE"));
+        // Origin patterns (not a fixed list) so local dev servers on any port - e.g. the
+        // Flutter web dev server, which picks a new random localhost/127.0.0.1 port each
+        // run - aren't rejected by the CORS preflight check with a 403.
+        configuration.setAllowedOriginPatterns(List.of(
+                "http://localhost:*",
+                "http://127.0.0.1:*",
+                "https://code-setu-app.onrender.com",
+                "https://code-setu-app-ui.umeshsharma-code.workers.dev",
+                "https://code-setu-app-ui.onrender.com"
+        ));
+        configuration.setAllowedMethods(List.of("GET","POST","PUT","DELETE","OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization","Content-Type"));
         configuration.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
