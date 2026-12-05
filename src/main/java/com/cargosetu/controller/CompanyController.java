@@ -14,6 +14,7 @@ import com.cargosetu.service.CompanyService;
 import com.cargosetu.utils.BaseURL;
 import com.cargosetu.utils.CommonStatusCode;
 import com.cargosetu.utils.GenericDataDTO;
+import com.cargosetu.utils.ImageResponses;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -79,6 +80,22 @@ public class CompanyController {
         log.info("API: Delete Company {}", id);
         return companyService.deleteCompany(user, id);
 
+    }
+
+    /**
+     * Image bytes of the logged-in user's company asset (LOGO, SEAL, SIGNATURE, STAMP).
+     * Apps load images through here instead of the S3 presigned URL.
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/assets/{assetType}/content")
+    public ResponseEntity<byte[]> getCompanyAssetContent(@AuthenticationPrincipal LoggedInUser user,
+                                                         @PathVariable String assetType) {
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        Integer companyId = companyService.resolveCompanyId(user.getCompanyId(), user.getStaffId());
+        String type = assetType.toUpperCase();
+        return ImageResponses.image(companyService.getAssetBytes(companyId, type));
     }
 
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).COMPANY_READ)")

@@ -437,6 +437,39 @@ public class CompanyServImpl implements CompanyService {
         return companyAsset;
     }
 
+    @Override
+    public byte[] getAssetBytes(Integer companyId, String assetType) {
+        if (companyId == null || assetType == null) {
+            return null;
+        }
+        CompanyAsset asset = companyAssetRepository.findByCompanyIdAndAssetType(companyId, assetType.toUpperCase());
+        if (asset == null || asset.getFilePath() == null || asset.getFilePath().isBlank()) {
+            return null;
+        }
+        String filePath = asset.getFilePath();
+        try {
+            Path localPath = Path.of(filePath);
+            if (Files.exists(localPath)) {
+                return Files.readAllBytes(localPath);
+            }
+            return s3StorageService.downloadFile(filePath, "COMPANY_ASSETS");
+        } catch (Exception e) {
+            log.error("Failed to read company asset {} for companyId={} path={}", assetType, companyId, filePath, e);
+            return null;
+        }
+    }
+
+    @Override
+    public Integer resolveCompanyId(Integer tokenCompanyId, Long staffId) {
+        if (tokenCompanyId != null) {
+            return tokenCompanyId;
+        }
+        if (staffId == null) {
+            return null;
+        }
+        return companyRepository.findCompanyByStaffId(staffId).map(Company::getCompanyId).orElse(null);
+    }
+
     /**
      * Fetches the asset record, reads the file from local disk or downloads from S3,
      * and returns a ready-to-use base64 data URI.

@@ -1,5 +1,9 @@
 package com.cargosetu.controller;
 
+import org.springframework.http.ResponseEntity;
+
+import com.cargosetu.utils.ImageResponses;
+
 import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.config.utils.UrlConstants;
 import com.cargosetu.dto.StaffDTO;
@@ -161,6 +165,28 @@ public class StaffController {
             dto.setResponseMessege("Staff not found or deleted");
         }
         return dto;
+    }
+
+    /** The logged-in user's own photo, streamed through the API. */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/myprofile/image/content")
+    public ResponseEntity<byte[]> getMyProfileImageContent(@AuthenticationPrincipal LoggedInUser user) {
+        if (user == null || user.getStaffId() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ImageResponses.image(staffService.getProfileImageBytes(user.getStaffId(), null, true));
+    }
+
+    /** A colleague's photo (same company), streamed through the API. */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/{staffId}/image/content")
+    public ResponseEntity<byte[]> getStaffProfileImageContent(@AuthenticationPrincipal LoggedInUser user,
+                                                              @PathVariable Long staffId) {
+        if (user == null || user.getStaffId() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        boolean self = staffId.equals(user.getStaffId());
+        return ImageResponses.image(staffService.getProfileImageBytes(staffId, user.getCompanyId(), self));
     }
 
     /** Upload or replace the logged-in user's own profile photo. */

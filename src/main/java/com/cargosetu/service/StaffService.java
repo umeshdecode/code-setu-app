@@ -281,6 +281,30 @@ public class StaffService {
         return withProfileImage(staffMapper.toDto(saved));
     }
 
+    /**
+     * Photo bytes for a staff member, read through the same S3 client that uploads them.
+     * {@code viewerCompanyId} (null for the user themself) must match the staff's company.
+     */
+    public byte[] getProfileImageBytes(Long staffId, Integer viewerCompanyId, boolean self) {
+        Staff staff = staffRepository.findByStaffIdAndIsDeleted(staffId, false).orElse(null);
+        if (staff == null) {
+            return null;
+        }
+        if (!self && (viewerCompanyId == null || !viewerCompanyId.equals(staff.getCompanyId()))) {
+            return null;
+        }
+        String key = staff.getProfileImageUrl();
+        if (key == null || key.isBlank() || key.startsWith("http://") || key.startsWith("https://")) {
+            return null;
+        }
+        try {
+            return s3StorageService.downloadFile(key, PROFILE_IMAGE_CONFIG_KEY);
+        } catch (Exception e) {
+            log.error("Could not read profile image for staffId={} key={}", staffId, key, e);
+            return null;
+        }
+    }
+
     private void validateProfileImage(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "Profile image file is required");
