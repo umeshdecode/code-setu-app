@@ -1,11 +1,11 @@
 package com.cargosetu.notification;
 
+import com.cargosetu.notification.config.StaticNotificationTemplates;
 import com.cargosetu.notification.event.GenericNotificationEvent;
-import com.cargosetu.notification.model.NotificationChannel;
-import com.cargosetu.notification.model.NotificationTemplate;
 import com.cargosetu.notification.model.NotificationAudit;
+import com.cargosetu.notification.model.NotificationChannel;
+import com.cargosetu.notification.model.NotificationEventType;
 import com.cargosetu.notification.model.NotificationStatus;
-import com.cargosetu.notification.repository.NotificationTemplateRepository;
 import com.cargosetu.notification.repository.NotificationAuditRepository;
 import com.cargosetu.notification.service.TemplateRenderingService;
 import com.cargosetu.notification.service.NotificationProcessingService;
@@ -27,9 +27,6 @@ class NotificationFrameworkTests {
 
     @Autowired
     private TemplateRenderingService renderingService;
-
-    @Autowired
-    private NotificationTemplateRepository templateRepository;
 
     @Autowired
     private NotificationAuditRepository auditRepository;
@@ -62,54 +59,41 @@ class NotificationFrameworkTests {
     }
 
     @Test
-    void testDatabaseInitializer_TemplatesSeeded() {
-        Optional<NotificationTemplate> staffTemplate = templateRepository
-                .findByTemplateCodeAndChannel("STAFF_CREATED", NotificationChannel.EMAIL);
-        
+    void testStaticTemplates_StaffCreatedSms() {
+        // SMS/PUSH templates are static entries in code (the old DB template table is gone).
+        Optional<StaticNotificationTemplates.TemplateText> staffTemplate =
+                StaticNotificationTemplates.find(NotificationEventType.STAFF_CREATED, NotificationChannel.SMS);
+
         assertThat(staffTemplate).isPresent();
-        assertThat(staffTemplate.get().getSubjectTemplate()).contains("Welcome");
-        assertThat(staffTemplate.get().getBodyTemplate()).contains("staffId");
+        assertThat(staffTemplate.get().body()).contains("welcome").contains("{{username}}");
     }
 
     @Test
     void testNotificationProcessingPipeline() {
-        // Prepare template in DB
-        NotificationTemplate template = new NotificationTemplate();
-        template.setTemplateCode("TEST_PIPELINE_EVENT");
-        template.setChannel(NotificationChannel.EMAIL);
-        template.setSubjectTemplate("Test Subject: {{subject}}");
-        template.setBodyTemplate("Test Body: {{body}}");
-        template.setIsActive(true);
-        templateRepository.save(template);
-
-        // Prepare generic event
         UUID eventId = UUID.randomUUID();
         Map<String, Object> variables = Map.of(
-                "subject", "Hello World",
-                "body", "This is a pipeline integration test."
+                "name", "Asha",
+                "username", "asha01"
         );
         GenericNotificationEvent event = new GenericNotificationEvent(
                 eventId,
-                "TEST_PIPELINE_EVENT",
-                List.of("test@cargosetu.com"),
-                NotificationChannel.EMAIL,
+                NotificationEventType.STAFF_CREATED,
+                List.of("+911234567890"),
+                NotificationChannel.SMS,
                 variables,
                 java.time.Instant.now()
         );
 
-        // Process event
         processingService.processEvent(event);
 
-        // Verify audit record created
         List<NotificationAudit> audits = auditRepository.findByEventId(eventId);
         assertThat(audits).hasSize(1);
-        
+
         NotificationAudit audit = audits.get(0);
-        assertThat(audit.getRecipient()).isEqualTo("test@cargosetu.com");
-        assertThat(audit.getSubject()).isEqualTo("Test Subject: Hello World");
-        assertThat(audit.getMessageBody()).isEqualTo("Test Body: This is a pipeline integration test.");
-        
-        // Since mock mode is enabled for EMAIL by default in local properties, it should successfully mock-send
+        assertThat(audit.getRecipient()).isEqualTo("+911234567890");
+        assertThat(audit.getMessageBody()).isEqualTo("Hello Asha, welcome to the team! Your username is asha01.");
+
+        // SMS sending is mocked (app.notification.twilio.mock=true), so the send succeeds.
         assertThat(audit.getStatus()).isEqualTo(NotificationStatus.SENT);
     }
 }
