@@ -151,15 +151,45 @@
         </addColumn>
     </changeSet>
 
-    <changeSet id="QUOTATION_2026_005" author="CargoSetu">
+    <!-- Survey fields on packing list items, one column per changeset, because
+         shift_inventory_item already has quantity (create-tables changelog).
+         Replaces QUOTATION_2026_005, which failed with "Duplicate column name 'quantity'". -->
+    <changeSet id="QUOTATION_2026_005A" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="shift_inventory_item"/>
+            <not><columnExists tableName="shift_inventory_item" columnName="item_type"/></not>
+        </preConditions>
+        <addColumn tableName="shift_inventory_item">
+            <column name="item_type" type="VARCHAR(50)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="QUOTATION_2026_005B" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="shift_inventory_item"/>
+            <not><columnExists tableName="shift_inventory_item" columnName="quantity"/></not>
+        </preConditions>
+        <addColumn tableName="shift_inventory_item">
+            <column name="quantity" type="INT" defaultValueNumeric="1"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="QUOTATION_2026_005C" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="shift_inventory_item"/>
+            <not><columnExists tableName="shift_inventory_item" columnName="declared_value"/></not>
+        </preConditions>
+        <addColumn tableName="shift_inventory_item">
+            <column name="declared_value" type="DECIMAL(14,2)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="QUOTATION_2026_005D" author="CargoSetu">
         <preConditions onFail="MARK_RAN">
             <tableExists tableName="shift_inventory_item"/>
             <not><columnExists tableName="shift_inventory_item" columnName="cft"/></not>
         </preConditions>
         <addColumn tableName="shift_inventory_item">
-            <column name="item_type" type="VARCHAR(50)"/>
-            <column name="quantity" type="INT" defaultValueNumeric="1"/>
-            <column name="declared_value" type="DECIMAL(14,2)"/>
             <column name="cft" type="DECIMAL(10,2)"/>
         </addColumn>
     </changeSet>
