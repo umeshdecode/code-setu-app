@@ -176,8 +176,7 @@ public class CompanyController {
         m.put("prefix", s.getPrefix());
         m.put("financialYear", s.getFinancialYear());
         m.put("nextNo", s.getNextNo());
-        m.put("nextNumberPreview",
-                DocumentNumberService.format(s.getPrefix(), s.getFinancialYear(), s.getNextNo(), s.getPadLength()));
+        m.put("nextNumberPreview", DocumentNumberService.preview(s));
         return m;
     }
 }

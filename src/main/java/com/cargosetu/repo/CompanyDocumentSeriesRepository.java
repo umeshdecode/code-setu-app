@@ -16,6 +16,8 @@ public interface CompanyDocumentSeriesRepository extends JpaRepository<CompanyDo
 
     List<CompanyDocumentSeries> findByCompanyIdAndFinancialYearOrderByDocTypeAsc(Integer companyId, String financialYear);
 
+    List<CompanyDocumentSeries> findByCompanyIdAndFinancialYearInOrderByDocTypeAsc(Integer companyId, List<String> years);
+
     Optional<CompanyDocumentSeries> findByCompanyIdAndDocTypeAndFinancialYear(
             Integer companyId, String docType, String financialYear);
 

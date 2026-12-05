@@ -21,11 +21,14 @@ class DocumentNumberServiceTest {
     @Mock
     private CompanyDocumentSeriesRepository repo;
 
+    @Mock
+    private com.cargosetu.repo.CompanyRepository companyRepository;
+
     private DocumentNumberService service;
 
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
-        service = new DocumentNumberService(repo, TestOptionLists.service());
+        service = new DocumentNumberService(repo, TestOptionLists.service(), companyRepository);
     }
 
     @Test
@@ -71,5 +74,55 @@ class DocumentNumberServiceTest {
                 () -> service.updateSeries(1, "INVOICE", "BAD PREFIX!", null));
         assertThrows(IllegalArgumentException.class,
                 () -> service.updateSeries(1, "NOT_A_DOC", "X", null));
+    }
+
+    @Test
+    void initialsSkipLegalSuffixes() {
+        assertEquals("SM", DocumentNumberService.initials("Setu Movers Pvt Ltd"));
+        assertEquals("SMP", DocumentNumberService.initials("Sharma Movers and Packers"));
+        assertEquals("RA", DocumentNumberService.initials("Rathore"));
+        assertEquals("C", DocumentNumberService.initials(null));
+    }
+
+    @Test
+    void customerCodeUsesCompanyPrefixAndCustomerLetterAndNeverRestarts() {
+        CompanyDocumentSeries s = new CompanyDocumentSeries();
+        s.setCompanyId(1);
+        s.setDocType("CUSTOMER");
+        s.setPrefix("SM");
+        s.setFinancialYear(DocumentNumberService.CONTINUOUS);
+        s.setNextNo(1L);
+        s.setPadLength(4);
+        when(repo.lockSeries(1, "CUSTOMER", DocumentNumberService.CONTINUOUS)).thenReturn(Optional.of(s));
+
+        assertEquals("SM-R0001", service.nextCustomerCode(1, "ramesh kumar"));
+        assertEquals("SM-A0002", service.nextCustomerCode(1, "Acme Traders"));
+        assertEquals("SM-X0003", service.nextCustomerCode(1, "  "));
+        assertEquals(4L, s.getNextNo());
+    }
+
+    @Test
+    void customerSeriesPrefixComesFromCompanyName() {
+        com.cargosetu.model.Company company = new com.cargosetu.model.Company();
+        company.setCompanyName("Setu Movers Pvt Ltd");
+        when(companyRepository.findById(5)).thenReturn(Optional.of(company));
+        when(repo.findFirstByCompanyIdAndDocTypeOrderByFinancialYearDesc(5, "CUSTOMER")).thenReturn(Optional.empty());
+        when(repo.lockSeries(5, "CUSTOMER", DocumentNumberService.CONTINUOUS))
+                .thenReturn(Optional.empty())
+                .thenAnswer(inv -> {
+                    CompanyDocumentSeries created = new CompanyDocumentSeries();
+                    created.setPrefix("SM");
+                    created.setNextNo(1L);
+                    created.setPadLength(4);
+                    return Optional.of(created);
+                });
+        when(repo.saveAndFlush(any())).thenAnswer(inv -> {
+            CompanyDocumentSeries saved = inv.getArgument(0);
+            assertEquals("SM", saved.getPrefix());
+            assertEquals(DocumentNumberService.CONTINUOUS, saved.getFinancialYear());
+            return saved;
+        });
+
+        assertEquals("SM-P0001", service.nextCustomerCode(5, "Priya"));
     }
 }

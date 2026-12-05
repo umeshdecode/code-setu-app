@@ -31,6 +31,21 @@ codebase — see §7.
 
 ---
 
+## 1a. Party profile (Phase B, Dec 2026)
+
+Customers now carry a party profile that depends on the company's business type.
+
+- **Customer type** comes from option list `CUSTOMER_TYPE` (`INDIVIDUAL`, `BUSINESS`, `GOVERNMENT`). Meta `business:true` means a legal name is required; meta `defaultFor` picks the default per company business type (transport companies default to `BUSINESS`).
+- **Customer code** like `SM-R0001`: company initials (series prefix, editable in document-series settings) + first letter of the customer name + a running number that never restarts. Stored in `tblm_doc_series` as doc type `CUSTOMER` with `financial_year = 'ALL'`. Assigned on create; existing customers get codes at startup (`CustomerCodeBackfill`).
+- **GSTIN** is optional, validated, unique per company (saving a duplicate is blocked). PAN and state code are filled from it. A duplicate **mobile** only warns.
+- **Branch addresses** (`tblm_customer_address`) can have their own GSTIN; one default billing and one default delivery address at most.
+- **Roles** (`PARTY_ROLE`: consignor, consignee, billing party), **tags** (`CUSTOMER_TAG`) and **default LR payment term** (`LR_PAYMENT_TERM`) are option codes.
+- **Credit days / credit limit** are stored only; the limit is enforced at invoicing (Phase E).
+- Shifting gets floors, lift, pincodes, states (with GST state codes) and survey date.
+- `GET /customer` accepts `type`, `tag`, `role`, `q` filters. `GET /customer/check-duplicate?mobile=&gstin=&excludeCustomerId=` returns matches and `blocked`.
+- `/shifts/shifting-types` now reads labels from option list `SHIFTING_TYPE`; stored shifting types stay as labels for compatibility with current apps.
+- Validation lives in `CustomerProfileService`.
+
 ## 2. API Controllers & Endpoints
 
 Base URL: `BaseURL.BASE_URL` = `/api/v2/cargosetu` (`src/main/java/com/cargosetu/utils/BaseURL.java:4`).

@@ -27,8 +27,73 @@ public class DocumentNumberService {
 
     private static final Pattern PREFIX_PATTERN = Pattern.compile("^[A-Z0-9-]{1,20}$");
 
+    /** financial_year value of series that never restart (e.g. customer codes). */
+    public static final String CONTINUOUS = "ALL";
+
+    private static final java.util.Set<String> NAME_STOP_WORDS = java.util.Set.of(
+            "PVT", "PRIVATE", "LTD", "LIMITED", "LLP", "CO", "COMPANY", "THE", "AND", "OF", "M/S", "MS");
+
     private final CompanyDocumentSeriesRepository seriesRepository;
     private final OptionListService optionListService;
+    private final com.cargosetu.repo.CompanyRepository companyRepository;
+
+    /** Series year for a document type: the current financial year, or CONTINUOUS when meta says {"yearly":false}. */
+    public String seriesYear(String docType) {
+        return optionListService.meta(OptionLists.DOCUMENT_TYPE, docType).path("yearly").asBoolean(true)
+                ? currentFinancialYear() : CONTINUOUS;
+    }
+
+    /** Up to three initials of a company name, skipping words like Pvt and Ltd: "Setu Movers Pvt Ltd" → "SM". */
+    public static String initials(String name) {
+        if (name == null) return "C";
+        StringBuilder sb = new StringBuilder();
+        java.util.List<String> words = new java.util.ArrayList<>();
+        for (String w : name.toUpperCase().split("[^A-Z0-9/]+")) {
+            if (!w.isBlank() && !NAME_STOP_WORDS.contains(w)) words.add(w);
+        }
+        if (words.size() == 1) {
+            String w = words.get(0).replaceAll("[^A-Z0-9]", "");
+            return w.length() >= 2 ? w.substring(0, 2) : (w.isEmpty() ? "C" : w);
+        }
+        for (String w : words) {
+            if (sb.length() == 3) break;
+            char ch = w.charAt(0);
+            if (Character.isLetterOrDigit(ch)) sb.append(ch);
+        }
+        return sb.length() == 0 ? "C" : sb.toString();
+    }
+
+    /** Number preview shown in settings, e.g. INV/26-27/0042 or SM-0007. */
+    public static String preview(CompanyDocumentSeries s) {
+        return CONTINUOUS.equals(s.getFinancialYear())
+                ? s.getPrefix() + "-" + pad(s.getNextNo(), s.getPadLength())
+                : format(s.getPrefix(), s.getFinancialYear(), s.getNextNo(), s.getPadLength());
+    }
+
+    /**
+     * Next customer code for a company: company prefix, the customer's first letter and a
+     * running number that never restarts, e.g. SM-R0001. Runs in the caller's transaction.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public String nextCustomerCode(Integer companyId, String customerName) {
+        String docType = optionListService.customerCodeDocType();
+        String year = seriesYear(docType);
+        CompanyDocumentSeries series = seriesRepository.lockSeries(companyId, docType, year)
+                .orElseGet(() -> createAndLock(companyId, docType, year));
+        long no = series.getNextNo();
+        series.setNextNo(no + 1);
+        seriesRepository.save(series);
+        String letter = "X";
+        if (customerName != null) {
+            String letters = customerName.toUpperCase().replaceAll("[^A-Z0-9]", "");
+            if (!letters.isEmpty()) letter = letters.substring(0, 1);
+        }
+        return series.getPrefix() + "-" + letter + pad(no, series.getPadLength());
+    }
+
+    private static String pad(long no, Integer padLength) {
+        return String.format("%0" + Math.max(1, padLength == null ? 4 : padLength) + "d", no);
+    }
 
     /** Financial year label for a date: 5 Dec 2026 → "26-27", 10 Mar 2027 → "26-27". */
     public static String financialYear(LocalDate date) {
@@ -43,9 +108,9 @@ public class DocumentNumberService {
     /** Creates any missing series for the current financial year. Safe to call repeatedly. */
     @Transactional
     public void ensureSeries(Integer companyId, String businessType) {
-        String fy = currentFinancialYear();
         for (OptionItem doc : optionListService.documentTypesFor(businessType)) {
             String docType = doc.getCode();
+            String fy = seriesYear(docType);
             if (seriesRepository.findByCompanyIdAndDocTypeAndFinancialYear(companyId, docType, fy).isEmpty()) {
                 seriesRepository.save(newSeries(companyId, docType, fy));
             }
@@ -54,7 +119,8 @@ public class DocumentNumberService {
 
     @Transactional(readOnly = true)
     public List<CompanyDocumentSeries> listCurrent(Integer companyId) {
-        return seriesRepository.findByCompanyIdAndFinancialYearOrderByDocTypeAsc(companyId, currentFinancialYear());
+        return seriesRepository.findByCompanyIdAndFinancialYearInOrderByDocTypeAsc(
+                companyId, List.of(currentFinancialYear(), CONTINUOUS));
     }
 
     /**
@@ -63,19 +129,21 @@ public class DocumentNumberService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public String nextNumber(Integer companyId, String docType) {
-        String fy = currentFinancialYear();
+        String fy = seriesYear(docType);
         CompanyDocumentSeries series = seriesRepository.lockSeries(companyId, docType, fy)
                 .orElseGet(() -> createAndLock(companyId, docType, fy));
         long no = series.getNextNo();
         series.setNextNo(no + 1);
         seriesRepository.save(series);
-        return format(series.getPrefix(), fy, no, series.getPadLength());
+        return CONTINUOUS.equals(fy)
+                ? series.getPrefix() + "/" + pad(no, series.getPadLength())
+                : format(series.getPrefix(), fy, no, series.getPadLength());
     }
 
     /** Preview of the number the next document will get, without using it up. */
     @Transactional(readOnly = true)
     public String peekNextNumber(Integer companyId, String docType) {
-        String fy = currentFinancialYear();
+        String fy = seriesYear(docType);
         return seriesRepository.findByCompanyIdAndDocTypeAndFinancialYear(companyId, docType, fy)
                 .map(s -> format(s.getPrefix(), fy, s.getNextNo(), s.getPadLength()))
                 .orElseGet(() -> format(prefixFor(companyId, docType), fy, 1, 4));
@@ -90,7 +158,7 @@ public class DocumentNumberService {
         if (!optionListService.isValid(OptionLists.DOCUMENT_TYPE, docType)) {
             throw new IllegalArgumentException("Unknown document type " + docType);
         }
-        String fy = currentFinancialYear();
+        String fy = seriesYear(docType);
         CompanyDocumentSeries series = seriesRepository.lockSeries(companyId, docType, fy)
                 .orElseGet(() -> createAndLock(companyId, docType, fy));
         if (prefix != null) {
@@ -135,10 +203,21 @@ public class DocumentNumberService {
         return s;
     }
 
-    /** Carries a custom prefix over from the previous financial year, else the default. */
+    /**
+     * Carries a custom prefix over from the previous financial year, else the option's
+     * default prefix, else (meta {"prefixFromCompany":true}) the company's initials.
+     */
     private String prefixFor(Integer companyId, String docType) {
         return seriesRepository.findFirstByCompanyIdAndDocTypeOrderByFinancialYearDesc(companyId, docType)
                 .map(CompanyDocumentSeries::getPrefix)
-                .orElseGet(() -> optionListService.documentPrefix(docType));
+                .orElseGet(() -> {
+                    if (optionListService.meta(OptionLists.DOCUMENT_TYPE, docType)
+                            .path("prefixFromCompany").asBoolean(false)) {
+                        return companyRepository.findById(companyId)
+                                .map(c -> initials(c.getCompanyName()))
+                                .orElse("C");
+                    }
+                    return optionListService.documentPrefix(docType);
+                });
     }
 }

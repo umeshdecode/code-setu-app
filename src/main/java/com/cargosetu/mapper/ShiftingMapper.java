@@ -28,6 +28,9 @@ public interface ShiftingMapper extends BaseUpdateMapper<ShiftingDTO, Shifting> 
     @Named("customerFullName")
     default String customerFullName(com.cargosetu.customer.entity.Customer customer) {
         if (customer == null) return null;
+        if (customer.getDisplayName() != null && !customer.getDisplayName().isBlank()) {
+            return customer.getDisplayName();
+        }
         String first = customer.getFirstName() != null ? customer.getFirstName() : "";
         String last = customer.getLastName() != null ? customer.getLastName() : "";
         return (first + " " + last).trim();

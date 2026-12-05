@@ -95,6 +95,19 @@ public class CustomerController {
         return deleteResponse;
     }
 
+    /**
+     * Customers that already use this mobile or GSTIN. The app warns on a mobile match
+     * and blocks on a GSTIN match ("blocked": true).
+     */
+    @GetMapping("/check-duplicate")
+    @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).CUSTOMER_VIEW)")
+    public GenericDataDTO checkDuplicate(@AuthenticationPrincipal LoggedInUser user,
+                                         @RequestParam(required = false) String mobile,
+                                         @RequestParam(required = false) String gstin,
+                                         @RequestParam(required = false) Long excludeCustomerId) {
+        return customerService.checkDuplicate(user, mobile, gstin, excludeCustomerId);
+    }
+
     @GetMapping("/{uuid}")
     @PreAuthorize(
             "hasAuthority(T(com.cargosetu.utils.PermissionConstants).CUSTOMER_VIEW)"
@@ -116,14 +129,21 @@ public class CustomerController {
     }
     @GetMapping
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).CUSTOMER_VIEW)")
-    public GenericDataDTO getCustomerData(@AuthenticationPrincipal LoggedInUser user, @RequestParam Integer pageNumber, @RequestParam Integer pageSize) {
-        log.info("GET /customer - getAllCustomers request received, pageNumber={}, pageSize={}", pageNumber, pageSize);
+    public GenericDataDTO getCustomerData(@AuthenticationPrincipal LoggedInUser user,
+                                          @RequestParam(required = false) Integer pageNumber,
+                                          @RequestParam(required = false) Integer pageSize,
+                                          @RequestParam(required = false) String type,
+                                          @RequestParam(required = false) String tag,
+                                          @RequestParam(required = false) String role,
+                                          @RequestParam(required = false) String q) {
+        log.info("GET /customer - getAllCustomers request received, pageNumber={}, pageSize={}, type={}, tag={}, role={}",
+                pageNumber, pageSize, type, tag, role);
         GenericDataDTO customerResponse = new GenericDataDTO();
         customerResponse.setResponseCode(CommonStatusCode.FAIL);
         customerResponse.setResponseMessege(CommonStatusCode.MSG_BAD_REQUEST);
         if(pageNumber == null) pageNumber = 0;
         if(pageSize == null) pageSize = 5;
-        customerResponse = customerService.getAllCustomer(user,pageNumber,pageSize);
+        customerResponse = customerService.getAllCustomer(user, pageNumber, pageSize, type, tag, role, q);
 
         if (customerResponse.getResponseCode() == null) {
             customerResponse.setResponseCode(CommonStatusCode.FAIL);

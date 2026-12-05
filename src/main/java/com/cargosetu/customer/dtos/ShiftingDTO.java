@@ -45,6 +45,20 @@ public class ShiftingDTO {
     private Integer companyId;
     private Double tokenMoney;
 
+    // ── Move details (Phase B) ───────────────────────────────────────
+    private Integer fromFloor;
+    private Integer toFloor;
+    private Boolean fromLift;
+    private Boolean toLift;
+    private String fromPincode;
+    private String toPincode;
+    private String fromState;
+    private String toState;
+    /** Read-only: derived from state names. */
+    private String fromStateCode;
+    private String toStateCode;
+    private LocalDate surveyDate;
+
     @JsonProperty("charges")
     @JsonAlias({"chargesDTO", "chargesDto", "charge", "charges"})
     private ChargesDTO chargesDTO;
