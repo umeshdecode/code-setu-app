@@ -104,4 +104,8 @@ public class Shifting {
 
     @Column(name = "survey_date")
     private LocalDate surveyDate;
+
+    /** The quotation the customer accepted for this move (Phase C). */
+    @Column(name = "accepted_quotation_id")
+    private Long acceptedQuotationId;
 }

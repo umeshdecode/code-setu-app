@@ -126,6 +126,10 @@ public class Company extends AbstractModel {
     @Column(name = "signatory_designation", length = 100)
     private String signatoryDesignation;
 
+    /** Days a new quotation stays valid; null uses QUOTATION_RULE VALIDITY_DAYS. */
+    @Column(name = "quotation_validity_days")
+    private Integer quotationValidityDays;
+
     public Company() {
     }
     public Company(CompanyDTO companyDto) {

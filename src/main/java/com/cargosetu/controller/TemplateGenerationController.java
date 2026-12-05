@@ -27,8 +27,11 @@ public class TemplateGenerationController {
 
     private final TemplateService templateService;
     private final ObjectMapper objectMapper;
+    private final com.cargosetu.quotation.service.QuotationService quotationService;
 
-    public TemplateGenerationController(TemplateService templateService, ObjectMapper objectMapper) {
+    public TemplateGenerationController(TemplateService templateService, ObjectMapper objectMapper,
+                                        com.cargosetu.quotation.service.QuotationService quotationService) {
+        this.quotationService = quotationService;
         this.templateService = templateService;
         this.objectMapper = objectMapper;
     }
@@ -115,7 +118,13 @@ public class TemplateGenerationController {
     public ResponseEntity<?> quotationPdf(@PathVariable Long shiftingId,
                                           @RequestParam(required = false) Long templateId) {
         try {
-            byte[] pdf = templateService.generateQuotationPdf(shiftingId, templateId);
+            // A shifting with a saved quotation (Phase C) prints that record; older ones print their charges.
+            var saved = quotationService.latestForShifting(shiftingId);
+            byte[] pdf = saved.isPresent()
+                    ? templateService.renderQuotationRecord(saved.get().getCompanyId(),
+                            templateId != null ? templateId : saved.get().getTemplateId(),
+                            quotationService.templateVariables(saved.get()))
+                    : templateService.generateQuotationPdf(shiftingId, templateId);
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION,
                             "inline; filename=\"quotation-" + shiftingId + ".pdf\"")

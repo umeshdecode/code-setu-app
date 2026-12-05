@@ -15,4 +15,9 @@ public interface TemplateRepository extends JpaRepository<Template, Long> {
     Page<Template> findByTypeOrderByIsFavoriteTemplateDesc(String type, Pageable pageable);
 
     Optional<Template> findByTypeAndIsFavoriteTemplateTrue(String type);
+
+    /** First template of a type; safe when several exist (findByType fails then). */
+    Optional<Template> findFirstByTypeOrderByIdAsc(String type);
+
+    Optional<Template> findFirstByTypeAndNameAndCompanyIdIsNull(String type, String name);
 }

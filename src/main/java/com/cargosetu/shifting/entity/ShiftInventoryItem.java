@@ -31,6 +31,20 @@ public class ShiftInventoryItem {
 
     private String category;
 
+    /** ITEM_VOLUME option code, used for the default volume. */
+    @Column(name = "item_type", length = 50)
+    private String itemType;
+
+    @Column(name = "quantity")
+    private Integer quantity = 1;
+
+    @Column(name = "declared_value")
+    private Double declaredValue;
+
+    /** Volume of one piece in cubic feet; null uses the ITEM_VOLUME default. */
+    @Column(name = "cft")
+    private Double cft;
+
     @Column(name = "package_number")
     private String packageNumber;
 

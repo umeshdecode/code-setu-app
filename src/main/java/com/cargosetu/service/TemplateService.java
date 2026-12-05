@@ -194,7 +194,7 @@ public class TemplateService {
                 tmpl = found;
             } else {
                 tmpl = templateRepository.findByTypeAndIsFavoriteTemplateTrue("QUOTATION")
-                        .orElseGet(() -> templateRepository.findByType("QUOTATION")
+                        .orElseGet(() -> templateRepository.findFirstByTypeOrderByIdAsc("QUOTATION")
                                 .orElseThrow(() -> new RuntimeException("No active QUOTATION template in DB")));
             }
         }
@@ -241,6 +241,64 @@ public class TemplateService {
                     
         String attachmentName = "Quotation-" + shiftingId + ".pdf";
         emailChannelSender.sendEmailWithAttachment(customer.getEmail(), subject, body, pdf, attachmentName);
+    }
+
+    /** Name of the built-in quotation template that renders saved quotations (lines and GST split). */
+    public static final String STANDARD_QUOTATION_TEMPLATE = "Standard quotation (GST)";
+
+    /**
+     * Renders a saved quotation (Phase C). Template order: the one asked for, the company's
+     * favourite, the built-in standard, then any global quotation template. {@code variables}
+     * carries quotation, lines, customer, shifting and a legacy {@code charges} map so older
+     * templates keep rendering.
+     */
+    public byte[] renderQuotationRecord(Integer companyId, Long templateId, Map<String, Object> variables) throws Exception {
+        SecurityUtils.verifyCompanyAccess(companyId);
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> new RuntimeException("Company not found"));
+        String logoB64 = companyService.getAssetAsBase64(company.getCompanyId(), "LOGO");
+        String sealB64 = companyService.getAssetAsBase64(company.getCompanyId(), "SEAL");
+        CompanyDTO companyDTO = CompanyDTO.from(company, logoB64, sealB64);
+
+        Template tmpl = null;
+        if (templateId != null) {
+            tmpl = templateRepository.findById(templateId)
+                    .orElseThrow(() -> new RuntimeException("Template not found: " + templateId));
+        }
+        if (tmpl == null) {
+            tmpl = companyFavouriteTemplateRepository
+                    .findByCompanyIdAndTemplateType(companyId.longValue(), "QUOTATION")
+                    .flatMap(f -> templateRepository.findById(f.getTemplateId()))
+                    .orElse(null);
+        }
+        if (tmpl == null) {
+            tmpl = templateRepository.findFirstByTypeAndNameAndCompanyIdIsNull("QUOTATION", STANDARD_QUOTATION_TEMPLATE)
+                    .or(() -> templateRepository.findByTypeAndIsFavoriteTemplateTrue("QUOTATION"))
+                    .or(() -> templateRepository.findFirstByTypeOrderByIdAsc("QUOTATION"))
+                    .orElseThrow(() -> new RuntimeException("No active QUOTATION template in DB"));
+        }
+        String htmlContent;
+        if (tmpl.getFilePath() != null && !tmpl.getFilePath().isEmpty()) {
+            byte[] fileBytes = s3StorageService.downloadFile(tmpl.getFilePath(), S3_CONFIG_KEY);
+            htmlContent = new String(fileBytes, java.nio.charset.StandardCharsets.UTF_8);
+        } else {
+            htmlContent = tmpl.getHtmlContent();
+        }
+        Context ctx = new Context();
+        ctx.setVariable("company", companyDTO);
+        ctx.setVariable("extras", java.util.Collections.emptyList());
+        for (Map.Entry<String, Object> e : variables.entrySet()) {
+            ctx.setVariable(e.getKey(), e.getValue());
+        }
+        return pdfGenerator.generatePdf(buildStringEngine().process(htmlContent, ctx));
+    }
+
+    /** Sends a quotation PDF to the customer's email. */
+    public void emailQuotationPdf(String to, String companyName, String quotationNo, byte[] pdf) throws Exception {
+        String subject = "Quotation " + quotationNo + " from " + companyName;
+        String body = "<p>Dear Customer,</p><p>Please find attached quotation " + quotationNo
+                + ".</p><p>Regards,<br/>" + companyName + "</p>";
+        emailChannelSender.sendEmailWithAttachment(to, subject, body, pdf, "Quotation-" + quotationNo.replace('/', '-') + ".pdf");
     }
 
     private String renderHtml(String htmlTemplate, CompanyDTO company, Shifting shifting, Customer customer, Charges charges, QuotationDTO quotation) {
@@ -415,7 +473,7 @@ public class TemplateService {
 
             Context ctx = new Context();
 
-            Template tmpl = templateRepository.findByType("INVOICE").orElseThrow(() -> new RuntimeException("No active Invoice template "));
+            Template tmpl = templateRepository.findFirstByTypeOrderByIdAsc("INVOICE").orElseThrow(() -> new RuntimeException("No active Invoice template "));
             String htmlContent;
             try {
                 if (tmpl.getFilePath() != null && !tmpl.getFilePath().isEmpty()) {
@@ -474,7 +532,7 @@ public class TemplateService {
             }
             if (tmpl == null) {
                 tmpl = templateRepository.findByTypeAndIsFavoriteTemplateTrue("PACKING_LIST")
-                        .orElseGet(() -> templateRepository.findByType("PACKING_LIST").orElse(null));
+                        .orElseGet(() -> templateRepository.findFirstByTypeOrderByIdAsc("PACKING_LIST").orElse(null));
             }
         }
 
