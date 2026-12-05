@@ -15,6 +15,8 @@ public class DriverDto {
 
     private String phoneNumber;
 
+    private String phoneCountryCode;
+
     private String email;
 
 

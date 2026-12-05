@@ -33,6 +33,9 @@ public class CustomerAddress {
     @Column(name = "contact_no", length = 20)
     private String contactNo;
 
+    @Column(name = "contact_country_code", length = 6)
+    private String contactCountryCode;
+
     @Column(name = "address", length = 500)
     private String address;
 

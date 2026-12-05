@@ -137,6 +137,7 @@ public class CustomerService {
                 a.setLabel(dto.getLabel());
                 a.setContactPerson(dto.getContactPerson());
                 a.setContactNo(dto.getContactNo());
+                a.setContactCountryCode(dto.getContactCountryCode());
                 a.setAddress(dto.getAddress());
                 a.setCity(dto.getCity());
                 a.setState(dto.getState());

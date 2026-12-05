@@ -46,6 +46,10 @@ public class VehicleServiceImpl implements VehicleService {
         return user.getRoles() != null && user.getRoles().contains(CommonConstants.RolesConstants.COMPANY_ADMIN);
     }
 
+    private static String blankToNull(String v) {
+        return v == null || v.trim().isEmpty() ? null : v.trim();
+    }
+
     @Override
     public Vehicle createVehicle(VehicleDto vehicleDto) {
         try {
@@ -59,6 +63,8 @@ public class VehicleServiceImpl implements VehicleService {
             vehicleDto.setStaffId(staffId);
 
             Vehicle vehicle = new Vehicle(vehicleDto);
+            vehicle.setChassisNumber(blankToNull(vehicle.getChassisNumber()));
+            vehicle.setEngineNumber(blankToNull(vehicle.getEngineNumber()));
             vehicle.setVehicleNo(vehicleDto.getRegistrationNumber());
             vehicle.setCreatedAt(LocalDateTime.now());
             vehicle.setUpdatedAt(LocalDateTime.now());

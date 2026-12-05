@@ -21,7 +21,7 @@ public class OtpAuthController {
     @PostMapping("/send")
     public ResponseEntity<Map<String, Object>> sendOtp(@RequestBody OtpSendRequest request) {
         log.info("REST request to send OTP to: {}", request.getMobileNumber());
-        Map<String, Object> response = otpService.sendOtp(request.getMobileNumber());
+        Map<String, Object> response = otpService.sendOtp(request.getMobileNumber(), request.getMobileCountryCode());
         return ResponseEntity.ok(response);
     }
 
@@ -35,11 +35,13 @@ public class OtpAuthController {
     @Data
     public static class OtpSendRequest {
         private String mobileNumber;
+        private String mobileCountryCode;
     }
 
     @Data
     public static class OtpVerifyRequest {
         private String mobileNumber;
         private String otpCode;
+        private String mobileCountryCode;
     }
 }

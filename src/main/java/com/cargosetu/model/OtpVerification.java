@@ -19,6 +19,9 @@ public class OtpVerification {
     @Column(name = "mobile_number", nullable = false, length = 20)
     private String mobileNumber;
 
+    @Column(name = "mobile_country_code", length = 6)
+    private String mobileCountryCode;
+
     @Column(name = "otp_code", nullable = false, length = 10)
     private String otpCode;
 

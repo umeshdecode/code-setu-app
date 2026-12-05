@@ -26,12 +26,10 @@ public class Vehicle {
     @Column(name = "staff_id")
     private Long staffId;
 
-    @NotBlank(message = "Chassis number is mandatory")
-    @Column(unique = true, nullable = false)
+    @Column(unique = true)
     private String chassisNumber;
 
-    @NotBlank(message = "Engine number is mandatory")
-    @Column(unique = true, nullable = false)
+    @Column(unique = true)
     private String engineNumber;
 
     @PositiveOrZero(message = "Mileage must be zero or positive")

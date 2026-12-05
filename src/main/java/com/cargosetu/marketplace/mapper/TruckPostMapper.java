@@ -27,6 +27,7 @@ public interface TruckPostMapper {
     @Mapping(target = "passingCapacityTons", ignore = true)
     @Mapping(target = "driverName", ignore = true)
     @Mapping(target = "driverPhone", ignore = true)
+    @Mapping(target = "driverPhoneCountryCode", ignore = true)
     @Mapping(target = "verificationStatus", ignore = true)
     @Mapping(target = "overallRating", ignore = true)
     @Mapping(target = "completedTrips", ignore = true)

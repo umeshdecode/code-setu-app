@@ -513,4 +513,47 @@
             <column name="created_by_name" value="super admin"/>
         </insert>
     </changeSet>
+    <!-- Country-code columns for phone fields that previously had none. Values come from the
+        shared COUNTRY_DIAL_CODE option list (see customer-party-profile.changelog.xml). -->
+
+    <changeSet id="PHONE_CC_2026_002" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_customer_address"/>
+            <not><columnExists tableName="tblm_customer_address" columnName="contact_country_code"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_customer_address">
+            <column name="contact_country_code" type="VARCHAR(6)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="PHONE_CC_2026_003" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="driver"/>
+            <not><columnExists tableName="driver" columnName="phone_country_code"/></not>
+        </preConditions>
+        <addColumn tableName="driver">
+            <column name="phone_country_code" type="VARCHAR(6)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="PHONE_CC_2026_004" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="customer_inquiry"/>
+            <not><columnExists tableName="customer_inquiry" columnName="phone_country_code"/></not>
+        </preConditions>
+        <addColumn tableName="customer_inquiry">
+            <column name="phone_country_code" type="VARCHAR(6)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="PHONE_CC_2026_005" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_otp_verification"/>
+            <not><columnExists tableName="tblm_otp_verification" columnName="mobile_country_code"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_otp_verification">
+            <column name="mobile_country_code" type="VARCHAR(6)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

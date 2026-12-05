@@ -10,6 +10,7 @@ public class CustomerAddressDTO {
     private String label;
     private String contactPerson;
     private String contactNo;
+    private String contactCountryCode;
     private String address;
     private String city;
     private String state;

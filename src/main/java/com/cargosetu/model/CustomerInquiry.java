@@ -23,6 +23,8 @@ public class CustomerInquiry extends AbstractModel {
 
     private String phone;
 
+    private String phoneCountryCode;
+
     private String subject;
 
     @Column(columnDefinition = "TEXT")

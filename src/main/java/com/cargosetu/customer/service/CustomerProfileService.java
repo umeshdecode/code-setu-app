@@ -210,6 +210,10 @@ public class CustomerProfileService {
         a.setAddress(blankToNull(a.getAddress()));
         if (a.getAddress() == null) return "Each extra address needs the address line.";
         a.setLabel(blankToNull(a.getLabel()));
+        PhoneNumberService.Result contact = phoneNumberService.normalize(a.getContactCountryCode(), a.getContactNo());
+        if (contact.error() != null) return "Contact number of address '" + labelOf(a) + "': " + contact.error();
+        a.setContactCountryCode(contact.phone() == null ? null : contact.phone().countryCode());
+        a.setContactNo(contact.phone() == null ? null : contact.phone().number());
         a.setPincode(blankToNull(a.getPincode()));
         if (a.getPincode() != null && !PINCODE.matcher(a.getPincode()).matches()) {
             return "Pincode of address '" + labelOf(a) + "' must be 6 digits.";

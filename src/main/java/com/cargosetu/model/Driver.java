@@ -33,15 +33,15 @@ public class Driver {
     @Column(name = "phone")
     private String phoneNumber;
 
+    @Column(name = "phone_country_code")
+    private String phoneCountryCode;
+
     @Email(message = "Invalid email format")
-    @NotBlank(message = "Email is mandatory")
     private String email;
 
-    @NotBlank(message = "License number is mandatory")
     @Column(unique = true)
     private String licenseNumber;
 
-    @NotNull(message = "License expiry date is mandatory")
     @Future(message = "License expiry date must be in the future")
     private LocalDate licenseExpiryDate;
 
@@ -73,6 +73,7 @@ public class Driver {
         this.staffId = dto.getStaffId();
         this.name = dto.getName();
         this.phoneNumber = dto.getPhoneNumber();
+        this.phoneCountryCode = dto.getPhoneCountryCode();
         this.email = dto.getEmail();
         this.licenseNumber = dto.getLicenseNumber();
         this.licenseExpiryDate = dto.getLicenseExpiryDate();

@@ -1429,6 +1429,7 @@ public class ListingService {
             driverRepository.findById(post.getDriverId()).ifPresent(d -> {
                 dto.setDriverName(d.getName());
                 dto.setDriverPhone(d.getPhoneNumber());
+                dto.setDriverPhoneCountryCode(d.getPhoneCountryCode());
             });
         }
         if (post.getWaypoints() != null && !post.getWaypoints().isBlank()) {

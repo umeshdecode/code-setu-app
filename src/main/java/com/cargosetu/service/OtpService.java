@@ -37,6 +37,7 @@ public class OtpService {
     private final OtpVerificationRepository otpRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final JwtUtils jwtUtils;
+    private final PhoneNumberService phoneNumberService;
 
     @Value("${app.auth.otp.mock:true}")
     private boolean mockOtpEnabled;
@@ -51,6 +52,19 @@ public class OtpService {
      */
     @Transactional
     public Map<String, Object> sendOtp(String mobileNumber) {
+        return sendOtp(mobileNumber, null);
+    }
+
+    /**
+     * Sends a mock/real OTP to the registered mobile number if it exists.
+     *
+     * @param mobileNumber      the recipient's phone number
+     * @param mobileCountryCode optional dial code the client picked (e.g. "+91"); recorded on the
+     *                          OTP entry for future use, the existing lookup/matching below is unchanged
+     * @return a map with status and optionally the mock code
+     */
+    @Transactional
+    public Map<String, Object> sendOtp(String mobileNumber, String mobileCountryCode) {
         log.info("Request to send OTP for mobile: {}", mobileNumber);
 
         // 1. Sanitize & validate format
@@ -109,6 +123,8 @@ public class OtpService {
         // 5. Save new OTP verification entry
         OtpVerification verification = new OtpVerification();
         verification.setMobileNumber(cleanNumber);
+        verification.setMobileCountryCode(mobileCountryCode != null && !mobileCountryCode.isBlank()
+                ? mobileCountryCode : phoneNumberService.defaultCode());
         verification.setOtpCode(otpCode);
         verification.setExpiryTime(LocalDateTime.now().plusMinutes(5));
         verification.setVerified(false);

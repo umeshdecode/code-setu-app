@@ -8,6 +8,7 @@ import com.cargosetu.model.Driver;
 import com.cargosetu.repo.DriverRepository;
 import com.cargosetu.repo.StaffRepository;
 import com.cargosetu.service.DriverService;
+import com.cargosetu.service.PhoneNumberService;
 import com.cargosetu.utils.CommonConstants;
 import com.cargosetu.utils.CommonStatusCode;
 import com.cargosetu.utils.SecurityUtils;
@@ -27,6 +28,19 @@ public class DriverServiceImpl implements DriverService {
     @Autowired
     private StaffRepository staffRepository;
 
+    @Autowired
+    private PhoneNumberService phoneNumberService;
+
+    /** Normalizes the driver's phone in place; throws when the number/code don't check out. */
+    private void normalizePhone(Driver driver) {
+        PhoneNumberService.Result phone = phoneNumberService.normalize(driver.getPhoneCountryCode(), driver.getPhoneNumber());
+        if (phone.error() != null) {
+            throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, phone.error());
+        }
+        driver.setPhoneCountryCode(phone.phone() == null ? null : phone.phone().countryCode());
+        driver.setPhoneNumber(phone.phone() == null ? null : phone.phone().number());
+    }
+
     private void validateStaffId(Long staffId) {
         if (staffId == null) {
             throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "Staff ID is mandatory");
@@ -38,6 +52,10 @@ public class DriverServiceImpl implements DriverService {
 
     private boolean isCompanyAdmin(LoggedInUser user) {
         return user.getRoles() != null && user.getRoles().contains(CommonConstants.RolesConstants.COMPANY_ADMIN);
+    }
+
+    private static String blankToNull(String v) {
+        return v == null || v.trim().isEmpty() ? null : v.trim();
     }
 
     @Override
@@ -53,6 +71,8 @@ public class DriverServiceImpl implements DriverService {
             driverdto.setStaffId(staffId);
 
             Driver driver = new Driver(driverdto);
+            driver.setLicenseNumber(blankToNull(driver.getLicenseNumber()));
+            normalizePhone(driver);
             driver.setCreatedAt(LocalDateTime.now());
             driver.setUpdatedAt(LocalDateTime.now());
             return driverRepository.save(driver);
@@ -118,6 +138,8 @@ public class DriverServiceImpl implements DriverService {
 
             driver.setName(updated.getName());
             driver.setPhoneNumber(updated.getPhoneNumber());
+            driver.setPhoneCountryCode(updated.getPhoneCountryCode());
+            normalizePhone(driver);
             driver.setEmail(updated.getEmail());
             driver.setStatus(updated.getStatus());
             driver.setLicenseExpiryDate(updated.getLicenseExpiryDate());

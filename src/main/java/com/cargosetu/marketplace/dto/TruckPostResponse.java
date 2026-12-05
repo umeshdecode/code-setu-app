@@ -30,6 +30,7 @@ public class TruckPostResponse {
     private Double passingCapacityTons;
     private String driverName;
     private String driverPhone;
+    private String driverPhoneCountryCode;
     private String verificationStatus;
     private Double overallRating;
     private Long completedTrips;

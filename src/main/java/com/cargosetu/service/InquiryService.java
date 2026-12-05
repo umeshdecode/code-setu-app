@@ -30,6 +30,7 @@ public class InquiryService {
 
     private final InquiryRepository repository;
     private final ApplicationEventPublisher eventPublisher;
+    private final PhoneNumberService phoneNumberService;
 
     @Value("${app.notification.email.support}")
     private String supportEmail;
@@ -49,7 +50,9 @@ public class InquiryService {
             inquiry.setInquiryNumber(inquiryNo);
             inquiry.setName(request.getName());
             inquiry.setEmail(request.getEmail());
-            inquiry.setPhone(request.getPhone());
+            PhoneNumberService.Phone phone = phoneNumberService.split(request.getPhoneCountryCode(), request.getPhone());
+            inquiry.setPhoneCountryCode(phone == null ? null : phone.countryCode());
+            inquiry.setPhone(phone == null ? null : phone.number());
             inquiry.setSubject(request.getSubject());
             inquiry.setMessage(request.getMessage());
             inquiry.setStatus(InquiryStatus.NEW);
