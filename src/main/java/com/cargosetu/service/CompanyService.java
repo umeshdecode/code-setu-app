@@ -23,6 +23,12 @@ public interface CompanyService {
 
     String getAssetAsBase64(Integer companyId, String assetType);
 
+    /** Raw bytes of a company asset (LOGO, SEAL, SIGNATURE, STAMP), or null when missing. */
+    byte[] getAssetBytes(Integer companyId, String assetType);
+
+    /** Company id of the logged-in user: from the token, else from the staff record. */
+    Integer resolveCompanyId(Integer tokenCompanyId, Long staffId);
+
     GenericDataDTO getCompany(Integer companyId);
 
     GenericDataDTO getCompanyByStaffId(Long staffId);
