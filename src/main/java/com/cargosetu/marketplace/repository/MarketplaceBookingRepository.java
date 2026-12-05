@@ -21,4 +21,5 @@ public interface MarketplaceBookingRepository extends JpaRepository<MarketplaceB
     boolean existsByListingIdAndRequestedByCompanyIdAndStatusIn(Long listingId, Integer companyId, java.util.Collection<BookingStatus> statuses);
     Optional<MarketplaceBooking> findFirstByOfferId(Long offerId);
     long countByTransporterCompanyId(Integer companyId);
+    List<MarketplaceBooking> findByStatusInAndUpdatedAtBefore(java.util.Collection<BookingStatus> statuses, java.time.LocalDateTime cutoff);
 }
