@@ -286,6 +286,11 @@ public class ShiftInventoryService {
             existingItem.setPacked(updatedItem.getPacked());
             existingItem.setLoaded(updatedItem.getLoaded());
             existingItem.setUnloaded(updatedItem.getUnloaded());
+            // Survey fields (Phase C); older apps don't send them, so keep what is stored.
+            if (updatedItem.getItemType() != null) existingItem.setItemType(updatedItem.getItemType());
+            if (updatedItem.getQuantity() != null) existingItem.setQuantity(Math.max(1, updatedItem.getQuantity()));
+            if (updatedItem.getDeclaredValue() != null) existingItem.setDeclaredValue(Math.max(0d, updatedItem.getDeclaredValue()));
+            if (updatedItem.getCft() != null) existingItem.setCft(Math.max(0d, updatedItem.getCft()));
 
 
             ShiftInventoryItem savedItem = shiftInventoryItemRepository.save(existingItem);
