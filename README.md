@@ -80,6 +80,19 @@ app.notification.twilio.auth-token=your-twilio-auth-token
 app.notification.twilio.from-number=your-twilio-phone-number
 ```
 
+### Secrets come from environment variables
+
+No password, key or token is kept in the properties files. Set these in each environment (Render, Docker, your IDE run configuration):
+
+| Variable | Used for | Required |
+|---|---|---|
+| `JWT_SECRET` | Signing login tokens (at least 32 characters) | Always; the app will not start without it |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Database for the `prod` profile | With `prod` profile |
+| `MAIL_PASSWORD` | Gmail app password for SMTP | When `app.notification.email.mock=false` |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | SMS through Twilio | When `app.notification.twilio.mock=false` |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | S3 uploads (blank = IAM role or `~/.aws/credentials`) | When not using an IAM role |
+| `AWS_REGION`, `AWS_S3_BUCKET` | S3 region and bucket (defaults `eu-north-1`, `cargosetu-uploads`) | No |
+
 ---
 
 ## 🧪 Testing the API & Notifications

@@ -20,12 +20,16 @@ import java.util.UUID;
 @Component
 public class JwtUtils {
     private static final long EXPIRATION = 1000 * 60 * 60 * 24; // 24h
-    private final String secretKey = "Sa419Xr9r2R9gZPWS1gJNPfzs16rQzqX7MGk4z7E5GY=";
-    private final Key key = Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
+    private final Key key;
     private final RefreshTokenRepository refreshTokenRepository;
 
-    public JwtUtils(RefreshTokenRepository refreshTokenRepository) {
+    public JwtUtils(RefreshTokenRepository refreshTokenRepository,
+                    @org.springframework.beans.factory.annotation.Value("${app.jwt.secret}") String secretKey) {
+        if (secretKey == null || secretKey.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("app.jwt.secret (env JWT_SECRET) must be set to at least 32 characters");
+        }
         this.refreshTokenRepository = refreshTokenRepository;
+        this.key = Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
     }
 
     public Long getTokenExpirationTime(){
