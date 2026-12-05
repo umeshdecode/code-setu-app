@@ -2,6 +2,8 @@ package com.cargosetu.marketplace.service;
 
 import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.marketplace.dto.MatchResultResponse;
+import com.cargosetu.marketplace.dto.MatchScoreBreakdown;
+import com.cargosetu.marketplace.util.LoadTruckMatcher;
 import com.cargosetu.marketplace.entity.LoadPost;
 import com.cargosetu.marketplace.entity.TruckPost;
 import com.cargosetu.marketplace.repository.LoadPostRepository;
@@ -40,22 +42,18 @@ public class MatchingService {
                 return response;
             }
 
+            Integer ownCompany = loadPost.getListing() != null ? loadPost.getListing().getCompanyId() : null;
             List<TruckPost> publishedTrucks = truckPostRepository.findByListingStatus(com.cargosetu.marketplace.enums.ListingStatus.PUBLISHED);
             List<MatchResultResponse> matches = new ArrayList<>();
 
             for (TruckPost truck : publishedTrucks) {
-                double score = calculateScore(loadPost, truck);
-                if (score > 30.0) { // arbitrary threshold
-                    MatchResultResponse match = new MatchResultResponse();
-                    match.setMatchScore(score);
-                    // MatchResultResponse doesn't have setTruckPostId directly, we might need a TruckPostResponse, or set listingId.
-                    // Wait, MatchResultResponse has `listingId` not `truckPostId`.
-                    // Let's set it to listingId if truck.getId() maps to it, or just use what we have.
-                    // Actually, let's check what fields are in MatchResultResponse.
-                    // It has: listingId, listingNumber, listingType, matchScore, scoreBreakdown, loadPost, truckPost
-                    // I will set listingId for now.
-                    match.setListingId(truck.getId());
-                    matches.add(match);
+                if (truck.getListing() == null) continue;
+                if (ownCompany != null && ownCompany.equals(truck.getListing().getCompanyId())) continue;
+                com.cargosetu.model.Vehicle vehicle = truck.getVehicleId() != null
+                        ? vehicleRepository.findById(truck.getVehicleId()).orElse(null) : null;
+                MatchScoreBreakdown breakdown = LoadTruckMatcher.score(loadPost, truck, vehicle);
+                if (breakdown != null) {
+                    matches.add(toMatch(truck.getListing(), breakdown));
                 }
             }
 
@@ -79,16 +77,18 @@ public class MatchingService {
                 return response;
             }
 
+            Integer ownCompany = truckPost.getListing() != null ? truckPost.getListing().getCompanyId() : null;
+            com.cargosetu.model.Vehicle vehicle = truckPost.getVehicleId() != null
+                    ? vehicleRepository.findById(truckPost.getVehicleId()).orElse(null) : null;
             List<LoadPost> publishedLoads = loadPostRepository.findByListingStatus(com.cargosetu.marketplace.enums.ListingStatus.PUBLISHED);
             List<MatchResultResponse> matches = new ArrayList<>();
 
             for (LoadPost load : publishedLoads) {
-                double score = calculateScore(load, truckPost);
-                if (score > 30.0) {
-                    MatchResultResponse match = new MatchResultResponse();
-                    match.setMatchScore(score);
-                    match.setListingId(load.getId());
-                    matches.add(match);
+                if (load.getListing() == null) continue;
+                if (ownCompany != null && ownCompany.equals(load.getListing().getCompanyId())) continue;
+                MatchScoreBreakdown breakdown = LoadTruckMatcher.score(load, truckPost, vehicle);
+                if (breakdown != null) {
+                    matches.add(toMatch(load.getListing(), breakdown));
                 }
             }
 
@@ -231,19 +231,13 @@ public class MatchingService {
     private static boolean isBlank(String v) { return v == null || v.isBlank(); }
     private static String trimOrNull(String v) { return isBlank(v) ? null : v.trim(); }
 
-    private double calculateScore(LoadPost load, TruckPost truck) {
-        double score = 0;
-        // Route (30%)
-        score += 30.0; // Assume matching for now
-        
-        // Date (20%)
-        score += 20.0;
-        
-        // Capacity (15%)
-        if (truck.getAvailableCapacity() != null && load.getWeight() != null && truck.getAvailableCapacity() >= load.getWeight()) {
-            score += 15.0;
-        }
-
-        return score;
+    private static MatchResultResponse toMatch(com.cargosetu.marketplace.entity.MarketplaceListing listing, MatchScoreBreakdown breakdown) {
+        MatchResultResponse match = new MatchResultResponse();
+        match.setListingId(listing.getId());
+        match.setListingNumber(listing.getListingNumber());
+        match.setListingType(listing.getType());
+        match.setScoreBreakdown(breakdown);
+        match.setMatchScore(LoadTruckMatcher.total(breakdown));
+        return match;
     }
 }
