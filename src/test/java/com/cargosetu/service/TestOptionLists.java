@@ -27,11 +27,11 @@ public final class TestOptionLists {
                 "{\"modules\":[" + common + ",\"CONSIGNMENT\",\"CHALLAN\",\"POD\"],\"gta\":true}");
         add(lists, OptionLists.BUSINESS_TYPE, "BOTH", false,
                 "{\"modules\":[" + common + ",\"PACKING_LIST\",\"CONSIGNMENT\",\"CHALLAN\"],\"gta\":true}");
-        add(lists, OptionLists.GST_REG_TYPE, "REGULAR", true, "{\"requiresGstin\":true}");
-        add(lists, OptionLists.GST_REG_TYPE, "COMPOSITION", false, "{\"requiresGstin\":true}");
-        add(lists, OptionLists.GST_REG_TYPE, "UNREGISTERED", false, "{\"requiresGstin\":false}");
-        add(lists, OptionLists.GTA_TAX_MODE, "RCM", true, null);
-        add(lists, OptionLists.GTA_TAX_MODE, "FORWARD_18", false, null);
+        add(lists, OptionLists.GST_REG_TYPE, "REGULAR", true, "{\"requiresGstin\":true,\"chargesTax\":true}");
+        add(lists, OptionLists.GST_REG_TYPE, "COMPOSITION", false, "{\"requiresGstin\":true,\"chargesTax\":false}");
+        add(lists, OptionLists.GST_REG_TYPE, "UNREGISTERED", false, "{\"requiresGstin\":false,\"chargesTax\":false}");
+        add(lists, OptionLists.GTA_TAX_MODE, "RCM", true, "{\"ratePercent\":5,\"reverseCharge\":true}");
+        add(lists, OptionLists.GTA_TAX_MODE, "FORWARD_18", false, "{\"ratePercent\":18,\"itc\":true}");
         add(lists, OptionLists.DOCUMENT_TYPE, "QUOTATION", false, "{\"prefix\":\"QTN\"}");
         add(lists, OptionLists.DOCUMENT_TYPE, "PACKING_LIST", false, "{\"prefix\":\"PL\",\"module\":\"PACKING_LIST\"}");
         add(lists, OptionLists.DOCUMENT_TYPE, "LR", false, "{\"prefix\":\"LR\",\"module\":\"LR\"}");
@@ -56,6 +56,37 @@ public final class TestOptionLists {
         add(lists, OptionLists.INDIAN_STATE, "07", "Delhi", "{\"aliases\":[\"New Delhi\"]}");
         add(lists, OptionLists.INDIAN_STATE, "24", "Gujarat", null);
         add(lists, OptionLists.INDIAN_STATE, "27", "Maharashtra", null);
+
+        // Phase C: quotations
+        add(lists, OptionLists.QUOTE_TYPE, "MOVE", true, "{\"module\":\"SURVEY_QUOTATION\"}");
+        add(lists, OptionLists.QUOTE_TYPE, "FREIGHT", false, "{\"module\":\"FREIGHT_QUOTATION\"}");
+        add(lists, OptionLists.CHARGE_HEAD, "TRANSPORT", false, "{\"sac\":\"996791\",\"gst\":18,\"basis\":\"LUMP_SUM\",\"types\":[\"MOVE\"],\"gta\":true}");
+        add(lists, OptionLists.CHARGE_HEAD, "PACKING", false, "{\"sac\":\"998540\",\"gst\":18,\"basis\":\"LUMP_SUM\",\"types\":[\"MOVE\"]}");
+        add(lists, OptionLists.CHARGE_HEAD, "CAR_TRANSPORT", false, "{\"sac\":\"996791\",\"gst\":18,\"basis\":\"LUMP_SUM\",\"types\":[\"MOVE\"],\"gta\":true,\"optional\":true}");
+        add(lists, OptionLists.CHARGE_HEAD, "INSURANCE", false, "{\"sac\":\"997136\",\"gst\":18,\"basis\":\"PERCENT\",\"types\":[\"MOVE\",\"FREIGHT\"],\"percentOfDeclared\":true,\"defaultRate\":3}");
+        add(lists, OptionLists.CHARGE_HEAD, "FREIGHT", false, "{\"sac\":\"996791\",\"gst\":5,\"basis\":\"PER_TRIP\",\"types\":[\"FREIGHT\"],\"gta\":true}");
+        add(lists, OptionLists.CHARGE_HEAD, "OTHER", false, "{\"sac\":\"999799\",\"gst\":18,\"basis\":\"LUMP_SUM\",\"types\":[\"MOVE\",\"FREIGHT\"],\"optional\":true}");
+        add(lists, OptionLists.RATE_BASIS, "LUMP_SUM", true, "{\"unit\":\"\"}");
+        add(lists, OptionLists.RATE_BASIS, "PER_TRIP", false, "{\"unit\":\"trip\"}");
+        add(lists, OptionLists.RATE_BASIS, "PERCENT", false, "{\"unit\":\"%\",\"percentOfDeclared\":true}");
+        add(lists, OptionLists.QUOTATION_STATUS, "DRAFT", true, null);
+        add(lists, OptionLists.QUOTATION_STATUS, "SENT", false, null);
+        add(lists, OptionLists.QUOTATION_STATUS, "ACCEPTED", false, null);
+        add(lists, OptionLists.QUOTATION_STATUS, "REJECTED", false, null);
+        add(lists, OptionLists.QUOTATION_STATUS, "EXPIRED", false, null);
+        add(lists, OptionLists.QUOTATION_STATUS, "SUPERSEDED", false, null);
+        add(lists, OptionLists.QUOTE_REJECT_REASON, "PRICE_HIGH", false, null);
+        add(lists, OptionLists.QUOTE_REJECT_REASON, "OTHER", true, null);
+        add(lists, OptionLists.GST_RATE, "0", false, null);
+        add(lists, OptionLists.GST_RATE, "5", false, null);
+        add(lists, OptionLists.GST_RATE, "18", true, null);
+        add(lists, OptionLists.QUOTATION_RULE, "VALIDITY_DAYS", false, "{\"value\":7}");
+        add(lists, OptionLists.QUOTATION_RULE, "PACKING_MARGIN_PERCENT", false, "{\"value\":20}");
+        add(lists, OptionLists.ITEM_VOLUME, "SOFA_3", false, "{\"cft\":45,\"kg\":60}");
+        add(lists, OptionLists.ITEM_VOLUME, "CARTON_MEDIUM", true, "{\"cft\":4,\"kg\":12}");
+        add(lists, OptionLists.TRUCK_SIZE, "MINI", false, "{\"cft\":180,\"payloadKg\":750}");
+        add(lists, OptionLists.TRUCK_SIZE, "TRUCK_14FT", false, "{\"cft\":450,\"payloadKg\":2500}");
+        add(lists, OptionLists.TRUCK_SIZE, "TRUCK_17FT", false, "{\"cft\":650,\"payloadKg\":4000}");
 
         OptionCatalog catalog = mock(OptionCatalog.class);
         lenient().when(catalog.activeList(anyString()))

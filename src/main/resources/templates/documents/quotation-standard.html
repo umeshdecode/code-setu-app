@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<title>Quotation</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5px; color: #222; }
+  .brand { border-bottom: 3px solid #1f4e79; padding-bottom: 8px; margin-bottom: 10px; }
+  .brand td { vertical-align: top; }
+  .co-name { font-size: 18px; font-weight: bold; color: #1f4e79; }
+  .muted { color: #666; }
+  h1 { font-size: 15px; margin: 0 0 4px 0; text-align: right; color: #1f4e79; }
+  table { width: 100%; border-collapse: collapse; }
+  .box td { padding: 4px 6px; vertical-align: top; }
+  .lines th { background: #1f4e79; color: #fff; padding: 5px; font-size: 9.5px; text-align: left; }
+  .lines td { border-bottom: 1px solid #ddd; padding: 5px; }
+  .num { text-align: right; }
+  .totals td { padding: 3px 6px; }
+  .grand td { font-weight: bold; font-size: 12px; border-top: 2px solid #1f4e79; }
+  .section { margin-top: 10px; }
+  .label { font-weight: bold; color: #1f4e79; font-size: 10px; text-transform: uppercase; }
+  .sign { margin-top: 30px; text-align: right; }
+</style>
+</head>
+<body>
+<table class="brand"><tr>
+  <td style="width:60%">
+    <img th:if="${company.logoBase64 != null}" th:src="${'data:image/png;base64,' + company.logoBase64}" style="height:48px"/>
+    <div class="co-name" th:text="${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">Company</div>
+    <div class="muted" th:if="${company.legalName != null and company.legalName != ''}" th:text="${company.legalName}"></div>
+    <div th:text="${company.address}"></div>
+    <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
+    <div th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN: <span th:text="${company.gstNumber}"></span></div>
+    <div><span th:text="${company.companyEmail}"></span> <span th:if="${company.contactNo1 != null}" th:text="${' | ' + company.contactNo1}"></span></div>
+  </td>
+  <td style="width:40%">
+    <h1>QUOTATION</h1>
+    <table class="box">
+      <tr><td class="muted">Quotation no.</td><td class="num" th:text="${quotation.displayNo}"></td></tr>
+      <tr><td class="muted">Date</td><td class="num" th:text="${quotation.quoteDate}"></td></tr>
+      <tr><td class="muted">Valid till</td><td class="num" th:text="${quotation.validTill}"></td></tr>
+      <tr th:if="${quotation.placeOfSupplyName != null}"><td class="muted">Place of supply</td><td class="num" th:text="${quotation.placeOfSupplyName}"></td></tr>
+    </table>
+  </td>
+</tr></table>
+
+<table class="box"><tr>
+  <td style="width:50%">
+    <div class="label">Quotation for</div>
+    <div style="font-weight:bold" th:text="${customer.displayName}"></div>
+    <div th:if="${customer.legalName != null and customer.legalName != customer.displayName}" th:text="${customer.legalName}"></div>
+    <div th:text="${customer.billingAddress}"></div>
+    <div th:if="${customer.gstin != null and customer.gstin != ''}">GSTIN: <span th:text="${customer.gstin}"></span></div>
+    <div th:text="${customer.mobile}"></div>
+    <div th:if="${customer.customerCode != null}" class="muted">Customer code: <span th:text="${customer.customerCode}"></span></div>
+  </td>
+  <td style="width:50%">
+    <div class="label" th:text="${quotation.quoteType == 'FREIGHT' ? 'Route' : 'Move details'}">Move details</div>
+    <div><b>From:</b> <span th:text="${quotation.fromAddress != null ? quotation.fromAddress : ''}"></span> <span th:text="${quotation.fromCity}"></span></div>
+    <div><b>To:</b> <span th:text="${quotation.toAddress != null ? quotation.toAddress : ''}"></span> <span th:text="${quotation.toCity}"></span></div>
+    <div th:if="${quotation.moveDate != null}"><b>Date:</b> <span th:text="${quotation.moveDate}"></span></div>
+    <div th:if="${quotation.vehicleType != null}"><b>Vehicle:</b> <span th:text="${quotation.vehicleType}"></span></div>
+    <div th:if="${quotation.material != null}"><b>Material:</b> <span th:text="${quotation.material}"></span></div>
+    <div th:if="${quotation.weightKg != null}"><b>Weight:</b> <span th:text="${quotation.weightKg + ' kg'}"></span></div>
+    <div th:if="${quotation.itemCount != null}"><b>Survey:</b> <span th:text="${quotation.itemCount + ' items'}"></span><span th:if="${quotation.roomCount != null}" th:text="${', ' + quotation.roomCount + ' rooms'}"></span><span th:if="${quotation.totalCft != null}" th:text="${', about ' + quotation.totalCft + ' cft'}"></span></div>
+    <div th:if="${quotation.suggestedTruckLabel != null}"><b>Truck:</b> <span th:text="${quotation.suggestedTruckLabel}"></span><span th:if="${quotation.truckTrips != null and quotation.truckTrips > 1}" th:text="${', ' + quotation.truckTrips + ' trips'}"></span></div>
+    <div th:if="${quotation.declaredValue != null}"><b>Declared value:</b> <span th:text="${'Rs ' + quotation.declaredValue}"></span></div>
+  </td>
+</tr></table>
+
+<table class="lines section">
+  <tr>
+    <th>#</th><th>Description</th><th>SAC</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th>
+    <th class="num" th:if="${quotation.taxMode != 'NONE'}">GST %</th>
+  </tr>
+  <tr th:each="l, s : ${lines}">
+    <td th:text="${s.count}"></td>
+    <td><span th:text="${l.description}"></span><span th:if="${l.reverseCharge}" class="muted"> (reverse charge)</span></td>
+    <td th:text="${l.sacCode}"></td>
+    <td class="num" th:text="${l.quantityText}"></td>
+    <td class="num" th:text="${l.rate}"></td>
+    <td class="num" th:text="${l.amount}"></td>
+    <td class="num" th:if="${quotation.taxMode != 'NONE'}" th:text="${l.gstRate}"></td>
+  </tr>
+</table>
+
+<table class="section"><tr>
+  <td style="width:55%; vertical-align:top">
+    <div th:if="${quotation.rcmNote != null}" class="muted" th:text="${quotation.rcmNote}"></div>
+    <div th:if="${quotation.taxMode == 'NONE'}" class="muted">GST is not charged on this quotation.</div>
+    <div class="section" th:if="${quotation.terms != null and quotation.terms != ''}">
+      <div class="label">Terms</div>
+      <div style="white-space: pre-line" th:text="${quotation.terms}"></div>
+    </div>
+  </td>
+  <td style="width:45%; vertical-align:top">
+    <table class="totals">
+      <tr><td>Subtotal</td><td class="num" th:text="${quotation.subtotal}"></td></tr>
+      <tr th:if="${quotation.discountAmount != null and quotation.discountAmount.signum() > 0}"><td>Discount</td><td class="num" th:text="${'- ' + quotation.discountAmount}"></td></tr>
+      <tr><td>Taxable value</td><td class="num" th:text="${quotation.taxableTotal}"></td></tr>
+      <tr th:if="${quotation.taxMode == 'INTRA'}"><td>CGST</td><td class="num" th:text="${quotation.cgst}"></td></tr>
+      <tr th:if="${quotation.taxMode == 'INTRA'}"><td>SGST</td><td class="num" th:text="${quotation.sgst}"></td></tr>
+      <tr th:if="${quotation.taxMode == 'INTER'}"><td>IGST</td><td class="num" th:text="${quotation.igst}"></td></tr>
+      <tr th:if="${quotation.roundOff != null and quotation.roundOff.signum() != 0}"><td>Round off</td><td class="num" th:text="${quotation.roundOff}"></td></tr>
+      <tr class="grand"><td>Total</td><td class="num" th:text="${'Rs ' + quotation.grandTotal}"></td></tr>
+      <tr th:if="${quotation.advanceAmount != null and quotation.advanceAmount.signum() > 0}"><td>Advance to confirm</td><td class="num" th:text="${'Rs ' + quotation.advanceAmount}"></td></tr>
+    </table>
+  </td>
+</tr></table>
+
+<div class="section" th:if="${company.bankName != null and company.bankName != ''}">
+  <div class="label">Bank details</div>
+  <div><span th:text="${company.bankName}"></span>, A/c <span th:text="${company.accountNo}"></span>, IFSC <span th:text="${company.ifscCode}"></span></div>
+  <div th:if="${company.upiId != null and company.upiId != ''}">UPI: <span th:text="${company.upiId}"></span></div>
+</div>
+
+<div class="sign">
+  <img th:if="${company.sealBase64 != null}" th:src="${'data:image/png;base64,' + company.sealBase64}" style="height:60px"/>
+  <div>For <span th:text="${company.companyName}"></span></div>
+  <div th:if="${company.signatoryName != null}" th:text="${company.signatoryName}"></div>
+  <div class="muted" th:text="${company.signatoryDesignation != null ? company.signatoryDesignation : 'Authorised signatory'}"></div>
+</div>
+</body>
+</html>

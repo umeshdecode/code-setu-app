@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Phase C: saved quotations with lines, GST per line, revisions and status. -->
+
+    <changeSet id="QUOTATION_2026_001" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_quotation"/></not>
+        </preConditions>
+        <createTable tableName="tbl_quotation">
+            <column name="quotation_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="quotation_no" type="VARCHAR(50)"/>
+            <column name="root_quotation_id" type="BIGINT"/>
+            <column name="revision_no" type="INT" defaultValueNumeric="0"/>
+            <column name="quote_type" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="customer_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="shifting_id" type="BIGINT"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="quote_date" type="DATE"/>
+            <column name="valid_till" type="DATE"/>
+            <column name="from_city" type="VARCHAR(100)"/>
+            <column name="from_address" type="VARCHAR(500)"/>
+            <column name="from_state_code" type="VARCHAR(2)"/>
+            <column name="from_pincode" type="VARCHAR(10)"/>
+            <column name="to_city" type="VARCHAR(100)"/>
+            <column name="to_address" type="VARCHAR(500)"/>
+            <column name="to_state_code" type="VARCHAR(2)"/>
+            <column name="to_pincode" type="VARCHAR(10)"/>
+            <column name="move_date" type="DATE"/>
+            <column name="vehicle_type" type="VARCHAR(100)"/>
+            <column name="material" type="VARCHAR(200)"/>
+            <column name="weight_kg" type="DECIMAL(12,2)"/>
+            <column name="declared_value" type="DECIMAL(14,2)"/>
+            <column name="item_count" type="INT"/>
+            <column name="room_count" type="INT"/>
+            <column name="total_cft" type="DECIMAL(12,2)"/>
+            <column name="suggested_truck" type="VARCHAR(50)"/>
+            <column name="truck_trips" type="INT"/>
+            <column name="lr_payment_term" type="VARCHAR(30)"/>
+            <column name="place_of_supply" type="VARCHAR(2)"/>
+            <column name="tax_mode" type="VARCHAR(20)"/>
+            <column name="subtotal" type="DECIMAL(14,2)"/>
+            <column name="discount_percent" type="DECIMAL(6,2)"/>
+            <column name="discount_amount" type="DECIMAL(14,2)"/>
+            <column name="taxable_total" type="DECIMAL(14,2)"/>
+            <column name="cgst" type="DECIMAL(14,2)"/>
+            <column name="sgst" type="DECIMAL(14,2)"/>
+            <column name="igst" type="DECIMAL(14,2)"/>
+            <column name="rcm_tax" type="DECIMAL(14,2)"/>
+            <column name="round_off" type="DECIMAL(8,2)"/>
+            <column name="grand_total" type="DECIMAL(14,2)"/>
+            <column name="advance_amount" type="DECIMAL(14,2)"/>
+            <column name="terms" type="TEXT"/>
+            <column name="notes" type="VARCHAR(1000)"/>
+            <column name="template_id" type="BIGINT"/>
+            <column name="company_snapshot" type="TEXT"/>
+            <column name="customer_snapshot" type="TEXT"/>
+            <column name="sent_at" type="DATETIME"/>
+            <column name="accepted_at" type="DATETIME"/>
+            <column name="rejected_at" type="DATETIME"/>
+            <column name="reject_reason" type="VARCHAR(30)"/>
+            <column name="reject_note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+            <column name="is_delete" type="BOOLEAN" defaultValueBoolean="false"/>
+        </createTable>
+        <createIndex tableName="tbl_quotation" indexName="idx_quotation_company_status">
+            <column name="company_id"/>
+            <column name="status"/>
+        </createIndex>
+        <createIndex tableName="tbl_quotation" indexName="idx_quotation_customer">
+            <column name="customer_id"/>
+        </createIndex>
+        <createIndex tableName="tbl_quotation" indexName="idx_quotation_shifting">
+            <column name="shifting_id"/>
+        </createIndex>
+        <createIndex tableName="tbl_quotation" indexName="idx_quotation_root">
+            <column name="root_quotation_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="QUOTATION_2026_002" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_quotation_line"/></not>
+        </preConditions>
+        <createTable tableName="tbl_quotation_line">
+            <column name="line_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="quotation_id" type="BIGINT">
+                <constraints nullable="false" foreignKeyName="fk_quotation_line_quotation"
+                             references="tbl_quotation(quotation_id)" deleteCascade="true"/>
+            </column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"/>
+            <column name="charge_code" type="VARCHAR(50)"/>
+            <column name="description" type="VARCHAR(300)"/>
+            <column name="sac_code" type="VARCHAR(10)"/>
+            <column name="rate_basis" type="VARCHAR(30)"/>
+            <column name="quantity" type="DECIMAL(12,3)"/>
+            <column name="rate" type="DECIMAL(14,2)"/>
+            <column name="amount" type="DECIMAL(14,2)"/>
+            <column name="discount" type="DECIMAL(14,2)"/>
+            <column name="taxable_value" type="DECIMAL(14,2)"/>
+            <column name="gst_rate" type="DECIMAL(5,2)"/>
+            <column name="cgst" type="DECIMAL(14,2)"/>
+            <column name="sgst" type="DECIMAL(14,2)"/>
+            <column name="igst" type="DECIMAL(14,2)"/>
+            <column name="reverse_charge" type="BOOLEAN" defaultValueBoolean="false"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="QUOTATION_2026_003" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tblm_company_charge_head"/></not>
+        </preConditions>
+        <createTable tableName="tblm_company_charge_head">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="charge_code" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="label" type="VARCHAR(150)"/>
+            <column name="sac_code" type="VARCHAR(10)"/>
+            <column name="gst_rate" type="DECIMAL(5,2)"/>
+            <column name="rate_basis" type="VARCHAR(30)"/>
+            <column name="default_rate" type="DECIMAL(14,2)"/>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"/>
+            <column name="is_active" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <addUniqueConstraint tableName="tblm_company_charge_head" columnNames="company_id, charge_code"
+                             constraintName="uk_company_charge_head"/>
+    </changeSet>
+
+    <changeSet id="QUOTATION_2026_004" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_shifting"/>
+            <not><columnExists tableName="tblm_shifting" columnName="accepted_quotation_id"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_shifting">
+            <column name="accepted_quotation_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="QUOTATION_2026_005" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="shift_inventory_item"/>
+            <not><columnExists tableName="shift_inventory_item" columnName="cft"/></not>
+        </preConditions>
+        <addColumn tableName="shift_inventory_item">
+            <column name="item_type" type="VARCHAR(50)"/>
+            <column name="quantity" type="INT" defaultValueNumeric="1"/>
+            <column name="declared_value" type="DECIMAL(14,2)"/>
+            <column name="cft" type="DECIMAL(10,2)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="QUOTATION_2026_006" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+            <not><columnExists tableName="tblmcompany" columnName="quotation_validity_days"/></not>
+        </preConditions>
+        <addColumn tableName="tblmcompany">
+            <column name="quotation_validity_days" type="INT"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- Only Regular GST registrations charge GST on a document. -->
+    <changeSet id="QUOTATION_2026_007" author="CargoSetu">
+        <sql><![CDATA[
+            UPDATE tblm_option_list SET meta_json = '{"requiresGstin":true,"chargesTax":true}'
+             WHERE list_code = 'GST_REG_TYPE' AND code = 'REGULAR';
+            UPDATE tblm_option_list SET meta_json = '{"requiresGstin":true,"chargesTax":false}'
+             WHERE list_code = 'GST_REG_TYPE' AND code = 'COMPOSITION';
+            UPDATE tblm_option_list SET meta_json = '{"requiresGstin":false,"chargesTax":false}'
+             WHERE list_code = 'GST_REG_TYPE' AND code = 'UNREGISTERED';
+        ]]></sql>
+    </changeSet>
+
+    <changeSet id="QUOTATION_2026_008_SEED" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'CHARGE_HEAD'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('QUOTE_TYPE', 'MOVE', 'Household / office move', NULL, 'inventory_2', 1, TRUE, TRUE, '{"module":"SURVEY_QUOTATION"}'),
+            ('QUOTE_TYPE', 'FREIGHT', 'Freight', NULL, 'local_shipping', 2, FALSE, TRUE, '{"module":"FREIGHT_QUOTATION"}'),
+
+            ('CHARGE_HEAD', 'TRANSPORT', 'Transportation', 'Carrying the goods by road.', NULL, 1, FALSE, TRUE, '{"sac":"996791","gst":18,"basis":"LUMP_SUM","types":["MOVE"],"gta":true}'),
+            ('CHARGE_HEAD', 'PACKING', 'Packing', NULL, NULL, 2, FALSE, TRUE, '{"sac":"998540","gst":18,"basis":"LUMP_SUM","types":["MOVE"]}'),
+            ('CHARGE_HEAD', 'LOADING', 'Loading', NULL, NULL, 3, FALSE, TRUE, '{"sac":"996719","gst":18,"basis":"LUMP_SUM","types":["MOVE","FREIGHT"]}'),
+            ('CHARGE_HEAD', 'UNLOADING', 'Unloading', NULL, NULL, 4, FALSE, TRUE, '{"sac":"996719","gst":18,"basis":"LUMP_SUM","types":["MOVE","FREIGHT"]}'),
+            ('CHARGE_HEAD', 'UNPACKING', 'Unpacking and rearranging', NULL, NULL, 5, FALSE, TRUE, '{"sac":"998540","gst":18,"basis":"LUMP_SUM","types":["MOVE"]}'),
+            ('CHARGE_HEAD', 'CAR_TRANSPORT', 'Car / bike transport', NULL, NULL, 6, FALSE, TRUE, '{"sac":"996791","gst":18,"basis":"LUMP_SUM","types":["MOVE"],"gta":true,"optional":true}'),
+            ('CHARGE_HEAD', 'STORAGE', 'Storage', NULL, NULL, 7, FALSE, TRUE, '{"sac":"996729","gst":18,"basis":"PER_DAY","types":["MOVE","FREIGHT"],"optional":true}'),
+            ('CHARGE_HEAD', 'INSURANCE', 'Transit insurance', 'Percentage of the declared value.', NULL, 8, FALSE, TRUE, '{"sac":"997136","gst":18,"basis":"PERCENT","types":["MOVE","FREIGHT"],"percentOfDeclared":true,"defaultRate":3}'),
+            ('CHARGE_HEAD', 'FREIGHT', 'Freight', NULL, NULL, 9, FALSE, TRUE, '{"sac":"996791","gst":5,"basis":"PER_TRIP","types":["FREIGHT"],"gta":true}'),
+            ('CHARGE_HEAD', 'DETENTION', 'Detention', 'Waiting charges per day.', NULL, 10, FALSE, TRUE, '{"sac":"996791","gst":5,"basis":"PER_DAY","types":["FREIGHT"],"gta":true,"optional":true}'),
+            ('CHARGE_HEAD', 'OTHER', 'Other charges', NULL, NULL, 11, FALSE, TRUE, '{"sac":"999799","gst":18,"basis":"LUMP_SUM","types":["MOVE","FREIGHT"],"optional":true}'),
+
+            ('RATE_BASIS', 'LUMP_SUM', 'Lump sum', NULL, NULL, 1, TRUE, TRUE, '{"unit":""}'),
+            ('RATE_BASIS', 'PER_TRIP', 'Per trip', NULL, NULL, 2, FALSE, TRUE, '{"unit":"trip"}'),
+            ('RATE_BASIS', 'PER_TON', 'Per ton', NULL, NULL, 3, FALSE, TRUE, '{"unit":"ton"}'),
+            ('RATE_BASIS', 'PER_KG', 'Per kg', NULL, NULL, 4, FALSE, TRUE, '{"unit":"kg"}'),
+            ('RATE_BASIS', 'PER_KM', 'Per km', NULL, NULL, 5, FALSE, TRUE, '{"unit":"km"}'),
+            ('RATE_BASIS', 'PER_ARTICLE', 'Per article', NULL, NULL, 6, FALSE, TRUE, '{"unit":"article"}'),
+            ('RATE_BASIS', 'PER_DAY', 'Per day', NULL, NULL, 7, FALSE, TRUE, '{"unit":"day"}'),
+            ('RATE_BASIS', 'PERCENT', 'Percent of declared value', NULL, NULL, 8, FALSE, TRUE, '{"unit":"%","percentOfDeclared":true}'),
+
+            ('QUOTATION_STATUS', 'DRAFT', 'Draft', NULL, NULL, 1, TRUE, TRUE, '{"editable":true,"open":true,"color":"grey"}'),
+            ('QUOTATION_STATUS', 'SENT', 'Sent', NULL, NULL, 2, FALSE, TRUE, '{"open":true,"color":"blue"}'),
+            ('QUOTATION_STATUS', 'ACCEPTED', 'Accepted', NULL, NULL, 3, FALSE, TRUE, '{"color":"green"}'),
+            ('QUOTATION_STATUS', 'REJECTED', 'Rejected', NULL, NULL, 4, FALSE, TRUE, '{"color":"red"}'),
+            ('QUOTATION_STATUS', 'EXPIRED', 'Expired', NULL, NULL, 5, FALSE, TRUE, '{"color":"orange"}'),
+            ('QUOTATION_STATUS', 'SUPERSEDED', 'Superseded', 'A newer revision was sent.', NULL, 6, FALSE, TRUE, '{"color":"grey"}'),
+
+            ('QUOTE_REJECT_REASON', 'PRICE_HIGH', 'Price too high', NULL, NULL, 1, FALSE, TRUE, NULL),
+            ('QUOTE_REJECT_REASON', 'OTHER_VENDOR', 'Went with another company', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('QUOTE_REJECT_REASON', 'CANCELLED', 'Move or load cancelled', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('QUOTE_REJECT_REASON', 'DATES_CHANGED', 'Dates changed', NULL, NULL, 4, FALSE, TRUE, NULL),
+            ('QUOTE_REJECT_REASON', 'OTHER', 'Other', NULL, NULL, 5, TRUE, TRUE, NULL),
+
+            ('GST_RATE', '0', '0%', 'Exempt or nil rated', NULL, 1, FALSE, TRUE, '{"rate":0}'),
+            ('GST_RATE', '5', '5%', NULL, NULL, 2, FALSE, TRUE, '{"rate":5}'),
+            ('GST_RATE', '18', '18%', NULL, NULL, 3, TRUE, TRUE, '{"rate":18}'),
+            ('GST_RATE', '40', '40%', NULL, NULL, 4, FALSE, TRUE, '{"rate":40}'),
+
+            ('QUOTATION_RULE', 'VALIDITY_DAYS', 'Default validity (days)', 'Used when the company has not set its own.', NULL, 1, FALSE, TRUE, '{"value":7}'),
+            ('QUOTATION_RULE', 'PACKING_MARGIN_PERCENT', 'Packing margin on volume (%)', 'Extra space for cartons and padding when suggesting a truck.', NULL, 2, FALSE, TRUE, '{"value":20}'),
+
+            ('ITEM_VOLUME', 'SOFA_3', 'Sofa (3 seater)', NULL, NULL, 1, FALSE, TRUE, '{"cft":45,"kg":60}'),
+            ('ITEM_VOLUME', 'SOFA_2', 'Sofa (2 seater)', NULL, NULL, 2, FALSE, TRUE, '{"cft":30,"kg":40}'),
+            ('ITEM_VOLUME', 'SOFA_1', 'Sofa (1 seater)', NULL, NULL, 3, FALSE, TRUE, '{"cft":15,"kg":20}'),
+            ('ITEM_VOLUME', 'BED_DOUBLE', 'Double bed', NULL, NULL, 4, FALSE, TRUE, '{"cft":60,"kg":80}'),
+            ('ITEM_VOLUME', 'BED_SINGLE', 'Single bed', NULL, NULL, 5, FALSE, TRUE, '{"cft":35,"kg":40}'),
+            ('ITEM_VOLUME', 'MATTRESS', 'Mattress', NULL, NULL, 6, FALSE, TRUE, '{"cft":20,"kg":15}'),
+            ('ITEM_VOLUME', 'WARDROBE_2', 'Wardrobe (2 door)', NULL, NULL, 7, FALSE, TRUE, '{"cft":45,"kg":80}'),
+            ('ITEM_VOLUME', 'WARDROBE_3', 'Wardrobe (3 door)', NULL, NULL, 8, FALSE, TRUE, '{"cft":65,"kg":110}'),
+            ('ITEM_VOLUME', 'DINING_TABLE', 'Dining table', NULL, NULL, 9, FALSE, TRUE, '{"cft":35,"kg":50}'),
+            ('ITEM_VOLUME', 'CHAIR', 'Chair', NULL, NULL, 10, FALSE, TRUE, '{"cft":6,"kg":5}'),
+            ('ITEM_VOLUME', 'CENTER_TABLE', 'Centre table', NULL, NULL, 11, FALSE, TRUE, '{"cft":10,"kg":15}'),
+            ('ITEM_VOLUME', 'TV_UNIT', 'TV unit', NULL, NULL, 12, FALSE, TRUE, '{"cft":20,"kg":30}'),
+            ('ITEM_VOLUME', 'TV', 'Television', NULL, NULL, 13, FALSE, TRUE, '{"cft":8,"kg":12}'),
+            ('ITEM_VOLUME', 'FRIDGE_DOUBLE', 'Refrigerator (double door)', NULL, NULL, 14, FALSE, TRUE, '{"cft":35,"kg":70}'),
+            ('ITEM_VOLUME', 'FRIDGE_SINGLE', 'Refrigerator (single door)', NULL, NULL, 15, FALSE, TRUE, '{"cft":25,"kg":45}'),
+            ('ITEM_VOLUME', 'WASHING_MACHINE', 'Washing machine', NULL, NULL, 16, FALSE, TRUE, '{"cft":20,"kg":55}'),
+            ('ITEM_VOLUME', 'MICROWAVE', 'Microwave', NULL, NULL, 17, FALSE, TRUE, '{"cft":3,"kg":12}'),
+            ('ITEM_VOLUME', 'AC', 'Air conditioner (split)', NULL, NULL, 18, FALSE, TRUE, '{"cft":10,"kg":40}'),
+            ('ITEM_VOLUME', 'BOOKSHELF', 'Bookshelf', NULL, NULL, 19, FALSE, TRUE, '{"cft":20,"kg":30}'),
+            ('ITEM_VOLUME', 'STUDY_TABLE', 'Study / office table', NULL, NULL, 20, FALSE, TRUE, '{"cft":15,"kg":25}'),
+            ('ITEM_VOLUME', 'CARTON_LARGE', 'Carton (large)', NULL, NULL, 21, FALSE, TRUE, '{"cft":6,"kg":20}'),
+            ('ITEM_VOLUME', 'CARTON_MEDIUM', 'Carton (medium)', NULL, NULL, 22, TRUE, TRUE, '{"cft":4,"kg":12}'),
+            ('ITEM_VOLUME', 'TWO_WHEELER', 'Two-wheeler', NULL, NULL, 23, FALSE, TRUE, '{"cft":40,"kg":120}'),
+            ('ITEM_VOLUME', 'GAS_CYLINDER', 'Gas cylinder', NULL, NULL, 24, FALSE, TRUE, '{"cft":3,"kg":30}'),
+            ('ITEM_VOLUME', 'OTHER', 'Other item', NULL, NULL, 25, FALSE, TRUE, '{"cft":5,"kg":10}'),
+
+            ('TRUCK_SIZE', 'MINI', 'Mini truck (Tata Ace)', NULL, NULL, 1, FALSE, TRUE, '{"cft":180,"payloadKg":750}'),
+            ('TRUCK_SIZE', 'PICKUP_8FT', 'Pickup 8 ft', NULL, NULL, 2, FALSE, TRUE, '{"cft":260,"payloadKg":1500}'),
+            ('TRUCK_SIZE', 'TRUCK_14FT', '14 ft truck', NULL, NULL, 3, FALSE, TRUE, '{"cft":450,"payloadKg":2500}'),
+            ('TRUCK_SIZE', 'TRUCK_17FT', '17 ft truck', NULL, NULL, 4, FALSE, TRUE, '{"cft":650,"payloadKg":4000}'),
+            ('TRUCK_SIZE', 'TRUCK_19FT', '19 ft truck', NULL, NULL, 5, FALSE, TRUE, '{"cft":800,"payloadKg":5000}'),
+            ('TRUCK_SIZE', 'CONTAINER_20FT', '20 ft container', NULL, NULL, 6, FALSE, TRUE, '{"cft":1000,"payloadKg":7000}'),
+            ('TRUCK_SIZE', 'TRUCK_22FT', '22 ft truck', NULL, NULL, 7, FALSE, TRUE, '{"cft":1100,"payloadKg":9000}'),
+            ('TRUCK_SIZE', 'TRUCK_24FT', '24 ft truck', NULL, NULL, 8, FALSE, TRUE, '{"cft":1300,"payloadKg":10000}'),
+            ('TRUCK_SIZE', 'CONTAINER_32FT', '32 ft container', NULL, NULL, 9, FALSE, TRUE, '{"cft":1800,"payloadKg":15000}');
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>
