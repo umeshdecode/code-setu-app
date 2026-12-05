@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
+import com.cargosetu.handler.ForbiddenAccessException;
+import com.cargosetu.utils.SecurityUtils;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -39,6 +41,20 @@ public class NotificationAdminController {
     }
 
     /**
+     * Method-security annotations (@PreAuthorize) are globally disabled in this app
+     * (see MethodSecurityConfig: prePostEnabled = false), so this endpoint group
+     * enforces its own admin-only check in code instead of relying on an annotation
+     * that would silently do nothing.
+     */
+    private void requireAdmin() {
+        var roles = SecurityUtils.getAuthenticatedUser().getRoles();
+        boolean isAdmin = roles != null && (roles.contains("SUPERADMIN") || roles.contains("COMPANY_ADMIN"));
+        if (!isAdmin) {
+            throw new ForbiddenAccessException(com.cargosetu.utils.CommonStatusCode.MSG_FORBIDDEN);
+        }
+    }
+
+    /**
      * Read-only listing of the notification templates this app actually uses: the EMAIL
      * files under {@code templates/email/events/} and the static SMS/PUSH/WHATSAPP
      * entries in {@link StaticNotificationTemplates}. There is no DB-backed CRUD for
@@ -46,6 +62,7 @@ public class NotificationAdminController {
      */
     @GetMapping("/templates")
     public ResponseEntity<List<TemplateInfo>> getAllTemplates() {
+        requireAdmin();
         List<TemplateInfo> templates = new ArrayList<>();
         templates.addAll(listEmailFileTemplates());
         templates.addAll(listStaticTemplates());
@@ -54,6 +71,7 @@ public class NotificationAdminController {
 
     @GetMapping("/audits")
     public ResponseEntity<List<NotificationAudit>> getAllAudits() {
+        requireAdmin();
         return ResponseEntity.ok(auditRepository.findAll());
     }
 
@@ -63,6 +81,7 @@ public class NotificationAdminController {
             @RequestParam String recipient,
             @RequestParam NotificationChannel channel,
             @RequestBody Map<String, Object> variables) {
+        requireAdmin();
 
         log.info("Dispatching manual test notification for template: {} to: {}", templateCode, recipient);
 
