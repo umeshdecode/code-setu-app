@@ -1,9 +1,6 @@
 package com.cargosetu.service;
 
 import com.cargosetu.model.Company;
-import com.cargosetu.model.enums.BusinessType;
-import com.cargosetu.model.enums.GstRegistrationType;
-import com.cargosetu.model.enums.GtaTaxMode;
 import com.cargosetu.service.impl.CompanyServImpl;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +13,11 @@ class CompanyBusinessProfileTest {
     private String normalize(Company c) throws Exception {
         Method m = CompanyServImpl.class.getDeclaredMethod("normalizeBusinessProfile", Company.class);
         m.setAccessible(true);
-        return (String) m.invoke(new CompanyServImpl(), c);
+        CompanyServImpl impl = new CompanyServImpl();
+        java.lang.reflect.Field f = CompanyServImpl.class.getDeclaredField("optionListService");
+        f.setAccessible(true);
+        f.set(impl, TestOptionLists.service());
+        return (String) m.invoke(impl, c);
     }
 
     private Company base() {
@@ -31,8 +32,8 @@ class CompanyBusinessProfileTest {
         Company c = base();
         c.setBusinessType(null);
         assertNull(normalize(c));
-        assertEquals(BusinessType.PACKERS_MOVERS, c.getBusinessType());
-        assertEquals(GstRegistrationType.UNREGISTERED, c.getGstRegType());
+        assertEquals("PACKERS_MOVERS", c.getBusinessType());
+        assertEquals("UNREGISTERED", c.getGstRegType());
         assertEquals("24", c.getStateCode());
         assertNull(c.getGtaTaxMode());
         assertEquals("Setu Movers", c.getLegalName());
@@ -41,7 +42,7 @@ class CompanyBusinessProfileTest {
     @Test
     void registeredCompanyNeedsGstin() throws Exception {
         Company c = base();
-        c.setGstRegType(GstRegistrationType.REGULAR);
+        c.setGstRegType("REGULAR");
         assertNotNull(normalize(c));
     }
 
@@ -50,7 +51,7 @@ class CompanyBusinessProfileTest {
         Company c = base();
         c.setGstNumber("24abcde1234f1z5");
         assertNull(normalize(c));
-        assertEquals(GstRegistrationType.REGULAR, c.getGstRegType());
+        assertEquals("REGULAR", c.getGstRegType());
         assertEquals("ABCDE1234F", c.getPanNumber());
         assertEquals("24", c.getStateCode());
     }
@@ -73,17 +74,24 @@ class CompanyBusinessProfileTest {
     @Test
     void unregisteredClearsGstin() throws Exception {
         Company c = base();
-        c.setGstRegType(GstRegistrationType.UNREGISTERED);
+        c.setGstRegType("UNREGISTERED");
         c.setGstNumber("24ABCDE1234F1Z5");
         assertNull(normalize(c));
         assertNull(c.getGstNumber());
     }
 
     @Test
+    void rejectsUnknownBusinessType() throws Exception {
+        Company c = base();
+        c.setBusinessType("SPACESHIP");
+        assertNotNull(normalize(c));
+    }
+
+    @Test
     void transportDefaultsToReverseCharge() throws Exception {
         Company c = base();
-        c.setBusinessType(BusinessType.TRANSPORT);
+        c.setBusinessType("TRANSPORT");
         assertNull(normalize(c));
-        assertEquals(GtaTaxMode.RCM, c.getGtaTaxMode());
+        assertEquals("RCM", c.getGtaTaxMode());
     }
 }

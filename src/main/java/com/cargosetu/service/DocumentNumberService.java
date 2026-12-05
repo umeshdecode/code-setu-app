@@ -1,9 +1,9 @@
 package com.cargosetu.service;
 
 import com.cargosetu.model.CompanyDocumentSeries;
-import com.cargosetu.model.enums.BusinessType;
-import com.cargosetu.model.enums.DocumentType;
+import com.cargosetu.model.OptionItem;
 import com.cargosetu.repo.CompanyDocumentSeriesRepository;
+import com.cargosetu.utils.OptionLists;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,9 +12,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -30,6 +28,7 @@ public class DocumentNumberService {
     private static final Pattern PREFIX_PATTERN = Pattern.compile("^[A-Z0-9-]{1,20}$");
 
     private final CompanyDocumentSeriesRepository seriesRepository;
+    private final OptionListService optionListService;
 
     /** Financial year label for a date: 5 Dec 2026 → "26-27", 10 Mar 2027 → "26-27". */
     public static String financialYear(LocalDate date) {
@@ -41,25 +40,12 @@ public class DocumentNumberService {
         return financialYear(LocalDate.now());
     }
 
-    public static Set<DocumentType> documentTypesFor(BusinessType type) {
-        BusinessType t = type == null ? BusinessType.PACKERS_MOVERS : type;
-        Set<DocumentType> types = EnumSet.of(
-                DocumentType.QUOTATION, DocumentType.LR, DocumentType.INVOICE, DocumentType.RECEIPT);
-        if (t.hasPackersMovers()) {
-            types.add(DocumentType.PACKING_LIST);
-        }
-        if (t.hasTransport()) {
-            types.add(DocumentType.CONSIGNMENT);
-            types.add(DocumentType.CHALLAN);
-        }
-        return types;
-    }
-
     /** Creates any missing series for the current financial year. Safe to call repeatedly. */
     @Transactional
-    public void ensureSeries(Integer companyId, BusinessType businessType) {
+    public void ensureSeries(Integer companyId, String businessType) {
         String fy = currentFinancialYear();
-        for (DocumentType docType : documentTypesFor(businessType)) {
+        for (OptionItem doc : optionListService.documentTypesFor(businessType)) {
+            String docType = doc.getCode();
             if (seriesRepository.findByCompanyIdAndDocTypeAndFinancialYear(companyId, docType, fy).isEmpty()) {
                 seriesRepository.save(newSeries(companyId, docType, fy));
             }
@@ -76,7 +62,7 @@ public class DocumentNumberService {
      * saves the document so a rollback also releases the number.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public String nextNumber(Integer companyId, DocumentType docType) {
+    public String nextNumber(Integer companyId, String docType) {
         String fy = currentFinancialYear();
         CompanyDocumentSeries series = seriesRepository.lockSeries(companyId, docType, fy)
                 .orElseGet(() -> createAndLock(companyId, docType, fy));
@@ -88,7 +74,7 @@ public class DocumentNumberService {
 
     /** Preview of the number the next document will get, without using it up. */
     @Transactional(readOnly = true)
-    public String peekNextNumber(Integer companyId, DocumentType docType) {
+    public String peekNextNumber(Integer companyId, String docType) {
         String fy = currentFinancialYear();
         return seriesRepository.findByCompanyIdAndDocTypeAndFinancialYear(companyId, docType, fy)
                 .map(s -> format(s.getPrefix(), fy, s.getNextNo(), s.getPadLength()))
@@ -100,7 +86,10 @@ public class DocumentNumberService {
      * starting number can only move forward, so numbers already issued are never reused.
      */
     @Transactional
-    public CompanyDocumentSeries updateSeries(Integer companyId, DocumentType docType, String prefix, Long nextNo) {
+    public CompanyDocumentSeries updateSeries(Integer companyId, String docType, String prefix, Long nextNo) {
+        if (!optionListService.isValid(OptionLists.DOCUMENT_TYPE, docType)) {
+            throw new IllegalArgumentException("Unknown document type " + docType);
+        }
         String fy = currentFinancialYear();
         CompanyDocumentSeries series = seriesRepository.lockSeries(companyId, docType, fy)
                 .orElseGet(() -> createAndLock(companyId, docType, fy));
@@ -125,7 +114,7 @@ public class DocumentNumberService {
         return prefix + "/" + fy + "/" + String.format("%0" + Math.max(1, padLength) + "d", no);
     }
 
-    private CompanyDocumentSeries createAndLock(Integer companyId, DocumentType docType, String fy) {
+    private CompanyDocumentSeries createAndLock(Integer companyId, String docType, String fy) {
         try {
             seriesRepository.saveAndFlush(newSeries(companyId, docType, fy));
         } catch (DataIntegrityViolationException e) {
@@ -135,7 +124,7 @@ public class DocumentNumberService {
                 .orElseThrow(() -> new IllegalStateException("Could not create number series for " + docType));
     }
 
-    private CompanyDocumentSeries newSeries(Integer companyId, DocumentType docType, String fy) {
+    private CompanyDocumentSeries newSeries(Integer companyId, String docType, String fy) {
         CompanyDocumentSeries s = new CompanyDocumentSeries();
         s.setCompanyId(companyId);
         s.setDocType(docType);
@@ -147,9 +136,9 @@ public class DocumentNumberService {
     }
 
     /** Carries a custom prefix over from the previous financial year, else the default. */
-    private String prefixFor(Integer companyId, DocumentType docType) {
+    private String prefixFor(Integer companyId, String docType) {
         return seriesRepository.findFirstByCompanyIdAndDocTypeOrderByFinancialYearDesc(companyId, docType)
                 .map(CompanyDocumentSeries::getPrefix)
-                .orElse(docType.getDefaultPrefix());
+                .orElseGet(() -> optionListService.documentPrefix(docType));
     }
 }

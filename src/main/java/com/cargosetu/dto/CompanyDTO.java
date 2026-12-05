@@ -1,9 +1,5 @@
 package com.cargosetu.dto;
 
-import com.cargosetu.model.enums.BusinessType;
-import com.cargosetu.model.enums.CompanyModule;
-import com.cargosetu.model.enums.GstRegistrationType;
-import com.cargosetu.model.enums.GtaTaxMode;
 
 import com.cargosetu.model.Company;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -92,17 +88,17 @@ public class CompanyDTO {
     private String website;
 
     // ── Business profile ─────────────────────────────────────────────
-    private BusinessType businessType;
+    private String businessType;
     @Size(max = 200)
     private String legalName;
     @Size(max = 200)
     private String tradeName;
-    private GstRegistrationType gstRegType;
+    private String gstRegType;
     /** Read-only: derived from GSTIN or state. */
     private String stateCode;
     @Pattern(regexp = "^$|[1-9][0-9]{5}", message = "Invalid pincode")
     private String pincode;
-    private GtaTaxMode gtaTaxMode;
+    private String gtaTaxMode;
     @Size(max = 30)
     private String udyamNo;
     @Pattern(regexp = "^$|[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}", message = "Invalid UPI ID")
@@ -118,7 +114,7 @@ public class CompanyDTO {
     private String signatureBase64;
     /** Read-only: modules enabled for this company's business type. */
     @Builder.Default
-    private List<CompanyModule> enabledModules = new ArrayList<>();
+    private List<String> enabledModules = new ArrayList<>();
     /** Read-only: true once GST/legal, address, bank and branding are filled in. */
     private Boolean profileComplete;
     private List<String> missingProfileItems;
@@ -171,7 +167,6 @@ public class CompanyDTO {
                 .defaultTerms(c.getDefaultTerms())
                 .signatoryName(c.getSignatoryName())
                 .signatoryDesignation(c.getSignatoryDesignation())
-                .enabledModules(CompanyModule.forBusinessType(c.getBusinessType()))
                 .build();
     }
 }

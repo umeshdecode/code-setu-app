@@ -82,6 +82,7 @@ public class SecurityConfig {
                                 "/api/v2/cargosetu/marketplace/payments/webhook"
                         ).permitAll()
                         .requestMatchers("/api/admin/vehicle-catalogue/**").hasAnyRole("SUPERADMIN", "COMPANY_ADMIN")
+                        .requestMatchers("/api/admin/options/**").hasRole("SUPERADMIN")
                         .requestMatchers("/ws/**").permitAll()   // ✅ allow websocket
                         .requestMatchers("/topic/**").permitAll() // optional
                         .anyRequest().authenticated()

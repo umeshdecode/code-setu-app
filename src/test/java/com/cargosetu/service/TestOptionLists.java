@@ -1,0 +1,70 @@
+package com.cargosetu.service;
+
+import com.cargosetu.model.OptionItem;
+import com.cargosetu.utils.OptionLists;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+
+/** OptionListService backed by an in-memory copy of the seeded option lists. */
+final class TestOptionLists {
+
+    private TestOptionLists() {
+    }
+
+    static OptionListService service() {
+        Map<String, List<OptionItem>> lists = new HashMap<>();
+        String common = "\"CUSTOMERS\",\"FLEET\",\"LR\",\"INVOICE\"";
+        add(lists, OptionLists.BUSINESS_TYPE, "PACKERS_MOVERS", true,
+                "{\"modules\":[" + common + ",\"SURVEY_QUOTATION\",\"SHIFTING\",\"PACKING_LIST\"],\"gta\":false}");
+        add(lists, OptionLists.BUSINESS_TYPE, "TRANSPORT", false,
+                "{\"modules\":[" + common + ",\"CONSIGNMENT\",\"CHALLAN\",\"POD\"],\"gta\":true}");
+        add(lists, OptionLists.BUSINESS_TYPE, "BOTH", false,
+                "{\"modules\":[" + common + ",\"PACKING_LIST\",\"CONSIGNMENT\",\"CHALLAN\"],\"gta\":true}");
+        add(lists, OptionLists.GST_REG_TYPE, "REGULAR", true, "{\"requiresGstin\":true}");
+        add(lists, OptionLists.GST_REG_TYPE, "COMPOSITION", false, "{\"requiresGstin\":true}");
+        add(lists, OptionLists.GST_REG_TYPE, "UNREGISTERED", false, "{\"requiresGstin\":false}");
+        add(lists, OptionLists.GTA_TAX_MODE, "RCM", true, null);
+        add(lists, OptionLists.GTA_TAX_MODE, "FORWARD_18", false, null);
+        add(lists, OptionLists.DOCUMENT_TYPE, "QUOTATION", false, "{\"prefix\":\"QTN\"}");
+        add(lists, OptionLists.DOCUMENT_TYPE, "PACKING_LIST", false, "{\"prefix\":\"PL\",\"module\":\"PACKING_LIST\"}");
+        add(lists, OptionLists.DOCUMENT_TYPE, "LR", false, "{\"prefix\":\"LR\",\"module\":\"LR\"}");
+        add(lists, OptionLists.DOCUMENT_TYPE, "CONSIGNMENT", false, "{\"prefix\":\"CN\",\"module\":\"CONSIGNMENT\"}");
+        add(lists, OptionLists.DOCUMENT_TYPE, "CHALLAN", false, "{\"prefix\":\"CH\",\"module\":\"CHALLAN\"}");
+        add(lists, OptionLists.DOCUMENT_TYPE, "INVOICE", false, "{\"prefix\":\"INV\",\"module\":\"INVOICE\"}");
+        add(lists, OptionLists.DOCUMENT_TYPE, "RECEIPT", false, "{\"prefix\":\"RCP\"}");
+        add(lists, OptionLists.INDIAN_STATE, "07", "Delhi", "{\"aliases\":[\"New Delhi\"]}");
+        add(lists, OptionLists.INDIAN_STATE, "24", "Gujarat", null);
+        add(lists, OptionLists.INDIAN_STATE, "27", "Maharashtra", null);
+
+        OptionCatalog catalog = mock(OptionCatalog.class);
+        lenient().when(catalog.activeList(anyString()))
+                .thenAnswer(inv -> lists.getOrDefault(inv.getArgument(0, String.class), List.of()));
+        return new OptionListService(catalog);
+    }
+
+    private static void add(Map<String, List<OptionItem>> lists, String list, String code, boolean def, String meta) {
+        OptionItem o = item(list, code, code, meta);
+        o.setIsDefault(def);
+        lists.computeIfAbsent(list, k -> new ArrayList<>()).add(o);
+    }
+
+    private static void add(Map<String, List<OptionItem>> lists, String list, String code, String label, String meta) {
+        lists.computeIfAbsent(list, k -> new ArrayList<>()).add(item(list, code, label, meta));
+    }
+
+    private static OptionItem item(String list, String code, String label, String meta) {
+        OptionItem o = new OptionItem();
+        o.setListCode(list);
+        o.setCode(code);
+        o.setLabel(label);
+        o.setMetaJson(meta);
+        return o;
+    }
+}

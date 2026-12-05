@@ -1,9 +1,6 @@
 package com.cargosetu.controller;
 
 import com.cargosetu.model.CompanyDocumentSeries;
-import com.cargosetu.model.enums.BusinessType;
-import com.cargosetu.model.enums.CompanyModule;
-import com.cargosetu.model.enums.DocumentType;
 import com.cargosetu.service.DocumentNumberService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -150,7 +147,7 @@ public class CompanyController {
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).COMPANY_UPDATE_DELETE)")
     @PutMapping("/document-series/{docType}")
     public ResponseEntity<GenericDataDTO> updateDocumentSeries(@AuthenticationPrincipal LoggedInUser user,
-                                                               @PathVariable DocumentType docType,
+                                                               @PathVariable String docType,
                                                                @RequestBody Map<String, Object> body) {
         GenericDataDTO response = new GenericDataDTO();
         if (user == null || user.getCompanyId() == null) {
@@ -161,7 +158,7 @@ public class CompanyController {
         try {
             String prefix = body.get("prefix") != null ? body.get("prefix").toString() : null;
             Long nextNo = body.get("nextNo") != null ? Long.valueOf(body.get("nextNo").toString()) : null;
-            CompanyDocumentSeries saved = documentNumberService.updateSeries(user.getCompanyId(), docType, prefix, nextNo);
+            CompanyDocumentSeries saved = documentNumberService.updateSeries(user.getCompanyId(), docType.toUpperCase(), prefix, nextNo);
             response.setResponseCode(CommonStatusCode.SUCCESS);
             response.setResponseMessege("Document series updated");
             response.setData(seriesView(saved));
@@ -182,22 +179,5 @@ public class CompanyController {
         m.put("nextNumberPreview",
                 DocumentNumberService.format(s.getPrefix(), s.getFinancialYear(), s.getNextNo(), s.getPadLength()));
         return m;
-    }
-
-    /** Options for the onboarding wizard: business types with the modules each one enables. */
-    @GetMapping("/business-types")
-    public ResponseEntity<GenericDataDTO> getBusinessTypes() {
-        List<Map<String, Object>> rows = new ArrayList<>();
-        for (BusinessType t : BusinessType.values()) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("value", t);
-            m.put("modules", CompanyModule.forBusinessType(t));
-            rows.add(m);
-        }
-        GenericDataDTO response = new GenericDataDTO();
-        response.setResponseCode(CommonStatusCode.SUCCESS);
-        response.setResponseMessege("Business types");
-        response.setDataList(rows);
-        return ResponseEntity.ok(response);
     }
 }

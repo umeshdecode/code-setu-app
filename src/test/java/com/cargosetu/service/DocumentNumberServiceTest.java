@@ -1,12 +1,9 @@
 package com.cargosetu.service;
 
 import com.cargosetu.model.CompanyDocumentSeries;
-import com.cargosetu.model.enums.BusinessType;
-import com.cargosetu.model.enums.DocumentType;
 import com.cargosetu.repo.CompanyDocumentSeriesRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -24,8 +21,12 @@ class DocumentNumberServiceTest {
     @Mock
     private CompanyDocumentSeriesRepository repo;
 
-    @InjectMocks
     private DocumentNumberService service;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        service = new DocumentNumberService(repo, TestOptionLists.service());
+    }
 
     @Test
     void financialYearRunsAprilToMarch() {
@@ -42,25 +43,16 @@ class DocumentNumberServiceTest {
     }
 
     @Test
-    void documentTypesFollowBusinessType() {
-        assertTrue(DocumentNumberService.documentTypesFor(BusinessType.PACKERS_MOVERS).contains(DocumentType.PACKING_LIST));
-        assertFalse(DocumentNumberService.documentTypesFor(BusinessType.PACKERS_MOVERS).contains(DocumentType.CHALLAN));
-        assertTrue(DocumentNumberService.documentTypesFor(BusinessType.TRANSPORT).contains(DocumentType.CONSIGNMENT));
-        assertFalse(DocumentNumberService.documentTypesFor(BusinessType.TRANSPORT).contains(DocumentType.PACKING_LIST));
-        assertEquals(7, DocumentNumberService.documentTypesFor(BusinessType.BOTH).size());
-    }
-
-    @Test
     void nextNumberIncrementsSeries() {
         CompanyDocumentSeries s = new CompanyDocumentSeries();
         s.setCompanyId(1);
-        s.setDocType(DocumentType.INVOICE);
+        s.setDocType("INVOICE");
         s.setPrefix("INV");
         s.setFinancialYear(DocumentNumberService.currentFinancialYear());
         s.setNextNo(7L);
-        when(repo.lockSeries(eq(1), eq(DocumentType.INVOICE), any())).thenReturn(Optional.of(s));
+        when(repo.lockSeries(eq(1), eq("INVOICE"), any())).thenReturn(Optional.of(s));
 
-        String no = service.nextNumber(1, DocumentType.INVOICE);
+        String no = service.nextNumber(1, "INVOICE");
 
         assertEquals("INV/" + DocumentNumberService.currentFinancialYear() + "/0007", no);
         assertEquals(8L, s.getNextNo());
@@ -71,11 +63,13 @@ class DocumentNumberServiceTest {
         CompanyDocumentSeries s = new CompanyDocumentSeries();
         s.setPrefix("INV");
         s.setNextNo(10L);
-        when(repo.lockSeries(eq(1), eq(DocumentType.INVOICE), any())).thenReturn(Optional.of(s));
+        when(repo.lockSeries(eq(1), eq("INVOICE"), any())).thenReturn(Optional.of(s));
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.updateSeries(1, DocumentType.INVOICE, null, 5L));
+                () -> service.updateSeries(1, "INVOICE", null, 5L));
         assertThrows(IllegalArgumentException.class,
-                () -> service.updateSeries(1, DocumentType.INVOICE, "BAD PREFIX!", null));
+                () -> service.updateSeries(1, "INVOICE", "BAD PREFIX!", null));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.updateSeries(1, "NOT_A_DOC", "X", null));
     }
 }

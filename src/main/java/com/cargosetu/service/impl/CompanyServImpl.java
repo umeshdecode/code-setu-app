@@ -9,13 +9,10 @@ import com.cargosetu.model.Company;
 import com.cargosetu.model.CompanyAsset;
 import com.cargosetu.model.CompanyBankDetails;
 import com.cargosetu.model.Staff;
-import com.cargosetu.model.enums.BusinessType;
-import com.cargosetu.model.enums.CompanyModule;
-import com.cargosetu.model.enums.GstRegistrationType;
-import com.cargosetu.model.enums.GtaTaxMode;
 import com.cargosetu.repo.CompanyBankDetailsRepository;
 import com.cargosetu.service.DocumentNumberService;
-import com.cargosetu.utils.GstStateCodes;
+import com.cargosetu.service.OptionListService;
+import com.cargosetu.utils.OptionLists;
 import com.cargosetu.notification.event.GenericNotificationEvent;
 import com.cargosetu.notification.model.NotificationChannel;
 import com.cargosetu.notification.model.NotificationEventType;
@@ -66,6 +63,8 @@ public class CompanyServImpl implements CompanyService {
     private CompanyBankDetailsRepository bankDetailsRepository;
     @Autowired
     private DocumentNumberService documentNumberService;
+    @Autowired
+    private OptionListService optionListService;
 
     private static final java.util.regex.Pattern GSTIN =
             java.util.regex.Pattern.compile("^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$");
@@ -588,7 +587,7 @@ public class CompanyServImpl implements CompanyService {
                 .defaultTerms(company.getDefaultTerms())
                 .signatoryName(company.getSignatoryName())
                 .signatoryDesignation(company.getSignatoryDesignation())
-                .enabledModules(CompanyModule.forBusinessType(company.getBusinessType()))
+                .enabledModules(optionListService.modulesFor(company.getBusinessType()))
                 .build();
                 dto.setActive(company.getIsActive());
         CompanyBankDetails bank = bankDetailsRepository.findByCompanyId(company.getCompanyId()).orElse(null);
@@ -638,8 +637,14 @@ public class CompanyServImpl implements CompanyService {
      * the user, or null when the profile is valid.
      */
     String normalizeBusinessProfile(Company c) {
+        c.setBusinessType(upperOrNull(c.getBusinessType()));
+        c.setGstRegType(upperOrNull(c.getGstRegType()));
+        c.setGtaTaxMode(upperOrNull(c.getGtaTaxMode()));
         if (c.getBusinessType() == null) {
-            c.setBusinessType(BusinessType.PACKERS_MOVERS);
+            c.setBusinessType(optionListService.defaultCode(OptionLists.BUSINESS_TYPE));
+        }
+        if (!optionListService.isValid(OptionLists.BUSINESS_TYPE, c.getBusinessType())) {
+            return "Unknown business type: " + c.getBusinessType();
         }
         c.setGstNumber(upperOrNull(c.getGstNumber()));
         c.setPanNumber(upperOrNull(c.getPanNumber()));
@@ -657,11 +662,20 @@ public class CompanyServImpl implements CompanyService {
             return "Pincode must be 6 digits.";
         }
         if (c.getGstRegType() == null) {
-            c.setGstRegType(c.getGstNumber() != null ? GstRegistrationType.REGULAR : GstRegistrationType.UNREGISTERED);
+            // With a GSTIN: the default registered type; without: the first type that needs no GSTIN.
+            c.setGstRegType(c.getGstNumber() != null
+                    ? optionListService.defaultCode(OptionLists.GST_REG_TYPE)
+                    : optionListService.list(OptionLists.GST_REG_TYPE).stream()
+                        .map(o -> o.getCode())
+                        .filter(code -> !optionListService.requiresGstin(code))
+                        .findFirst().orElse(null));
         }
-        if (c.getGstRegType().requiresGstin()) {
+        if (!optionListService.isValid(OptionLists.GST_REG_TYPE, c.getGstRegType())) {
+            return "Unknown GST registration type: " + c.getGstRegType();
+        }
+        if (optionListService.requiresGstin(c.getGstRegType())) {
             if (c.getGstNumber() == null) {
-                return "GSTIN is required for a GST-registered company. Choose 'Unregistered' if you don't have one.";
+                return "GSTIN is required for a GST-registered company. Choose 'Not registered' if you don't have one.";
             }
             String panInGstin = c.getGstNumber().substring(2, 12);
             if (c.getPanNumber() == null) {
@@ -669,24 +683,27 @@ public class CompanyServImpl implements CompanyService {
             } else if (!c.getPanNumber().equals(panInGstin)) {
                 return "PAN doesn't match the PAN inside the GSTIN (" + panInGstin + ").";
             }
-            String gstState = GstStateCodes.fromGstin(c.getGstNumber());
+            String gstState = optionListService.stateCodeFromGstin(c.getGstNumber());
             if (gstState == null) {
                 return "GSTIN starts with an unknown state code.";
             }
-            String addressState = GstStateCodes.fromStateName(c.getState());
+            String addressState = optionListService.stateCodeFromName(c.getState());
             if (addressState != null && !addressState.equals(gstState)) {
-                return "GSTIN is registered in " + GstStateCodes.stateName(gstState)
+                return "GSTIN is registered in " + optionListService.stateName(gstState)
                         + " but the address state is " + c.getState() + ".";
             }
             c.setStateCode(gstState);
         } else {
             c.setGstNumber(null);
-            c.setStateCode(GstStateCodes.fromStateName(c.getState()));
+            c.setStateCode(optionListService.stateCodeFromName(c.getState()));
         }
 
-        if (c.getBusinessType().hasTransport()) {
+        if (optionListService.isGtaBusiness(c.getBusinessType())) {
             if (c.getGtaTaxMode() == null) {
-                c.setGtaTaxMode(GtaTaxMode.RCM);
+                c.setGtaTaxMode(optionListService.defaultCode(OptionLists.GTA_TAX_MODE));
+            }
+            if (!optionListService.isValid(OptionLists.GTA_TAX_MODE, c.getGtaTaxMode())) {
+                return "Unknown GTA tax mode: " + c.getGtaTaxMode();
             }
         } else {
             c.setGtaTaxMode(null);
