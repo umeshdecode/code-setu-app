@@ -22,9 +22,12 @@ import java.util.List;
 public class ShiftingController {
 
     private final ShiftingService shiftingService;
+    private final com.cargosetu.service.OptionListService optionListService;
 
-    public ShiftingController(ShiftingService shiftingService) {
+    public ShiftingController(ShiftingService shiftingService,
+                              com.cargosetu.service.OptionListService optionListService) {
         this.shiftingService = shiftingService;
+        this.optionListService = optionListService;
     }
 
     @PreAuthorize("hasAuthority(T(com.cargosetu.utils.PermissionConstants).SHIFT_CREATE)")
@@ -143,12 +146,10 @@ public class ShiftingController {
         GenericDataDTO response = new GenericDataDTO();
         try {
             response.setResponseCode(CommonStatusCode.SUCCESS);
-            response.setData(List.of("House Shifting","Office Shifting",
-                    "Factory Shifting","Mall Shifting","Shop Shifting"
-                    ,"Warehouse Shifting","Goods Shifting",
-                    "Govt. Related Shifting",
-                    "Medical Item Shifting","Electronic Item Shift","Liquid Items Shift",
-                    "Industrial Items Shift","Others"));
+            // Labels come from option list SHIFTING_TYPE; the full options are at /options/SHIFTING_TYPE.
+            response.setData(optionListService.list(com.cargosetu.utils.OptionLists.SHIFTING_TYPE).stream()
+                    .map(com.cargosetu.model.OptionItem::getLabel)
+                    .toList());
             response.setResponseMessege("Success");
         } catch (Exception e) {
             log.error("Error {} ", e.getMessage(), e);

@@ -70,4 +70,38 @@ public class Shifting {
 
     @Column(name = "token_money")
     private Double tokenMoney;
+
+    // ── Move details (Phase B) ───────────────────────────────────────
+    @Column(name = "from_floor")
+    private Integer fromFloor;
+
+    @Column(name = "to_floor")
+    private Integer toFloor;
+
+    @Column(name = "from_lift")
+    private Boolean fromLift;
+
+    @Column(name = "to_lift")
+    private Boolean toLift;
+
+    @Column(name = "from_pincode", length = 10)
+    private String fromPincode;
+
+    @Column(name = "to_pincode", length = 10)
+    private String toPincode;
+
+    @Column(name = "from_state", length = 100)
+    private String fromState;
+
+    @Column(name = "to_state", length = 100)
+    private String toState;
+
+    @Column(name = "from_state_code", length = 2)
+    private String fromStateCode;
+
+    @Column(name = "to_state_code", length = 2)
+    private String toStateCode;
+
+    @Column(name = "survey_date")
+    private LocalDate surveyDate;
 }

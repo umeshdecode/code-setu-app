@@ -21,5 +21,6 @@
     <include file="classpath:Changelog/fcm-push.changelog.xml"/>
     <include file="classpath:Changelog/company-business-profile.changelog.xml"/>
     <include file="classpath:Changelog/option-lists.changelog.xml"/>
+    <include file="classpath:Changelog/customer-party-profile.changelog.xml"/>
 
 </databaseChangeLog>

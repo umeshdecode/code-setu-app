@@ -13,12 +13,12 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 
 /** OptionListService backed by an in-memory copy of the seeded option lists. */
-final class TestOptionLists {
+public final class TestOptionLists {
 
     private TestOptionLists() {
     }
 
-    static OptionListService service() {
+    public static OptionListService service() {
         Map<String, List<OptionItem>> lists = new HashMap<>();
         String common = "\"CUSTOMERS\",\"FLEET\",\"LR\",\"INVOICE\"";
         add(lists, OptionLists.BUSINESS_TYPE, "PACKERS_MOVERS", true,
@@ -39,6 +39,20 @@ final class TestOptionLists {
         add(lists, OptionLists.DOCUMENT_TYPE, "CHALLAN", false, "{\"prefix\":\"CH\",\"module\":\"CHALLAN\"}");
         add(lists, OptionLists.DOCUMENT_TYPE, "INVOICE", false, "{\"prefix\":\"INV\",\"module\":\"INVOICE\"}");
         add(lists, OptionLists.DOCUMENT_TYPE, "RECEIPT", false, "{\"prefix\":\"RCP\"}");
+        add(lists, OptionLists.DOCUMENT_TYPE, "CUSTOMER", false,
+                "{\"yearly\":false,\"customerCode\":true,\"prefixFromCompany\":true,\"module\":\"CUSTOMERS\"}");
+        add(lists, OptionLists.CUSTOMER_TYPE, "INDIVIDUAL", true, "{\"business\":false,\"defaultFor\":[\"PACKERS_MOVERS\",\"BOTH\"]}");
+        add(lists, OptionLists.CUSTOMER_TYPE, "BUSINESS", false, "{\"business\":true,\"defaultFor\":[\"TRANSPORT\"]}");
+        add(lists, OptionLists.CUSTOMER_TAG, "BROKER", false, null);
+        add(lists, OptionLists.CUSTOMER_TAG, "REPEAT", false, null);
+        add(lists, OptionLists.PARTY_ROLE, "CONSIGNOR", false, null);
+        add(lists, OptionLists.PARTY_ROLE, "CONSIGNEE", false, null);
+        add(lists, OptionLists.PARTY_ROLE, "BILLING_PARTY", true, null);
+        add(lists, OptionLists.LR_PAYMENT_TERM, "PAID", false, null);
+        add(lists, OptionLists.LR_PAYMENT_TERM, "TBB", true, null);
+        add(lists, OptionLists.COUNTRY_DIAL_CODE, "+91", true, "{\"digits\":10,\"iso\":\"IN\"}");
+        add(lists, OptionLists.COUNTRY_DIAL_CODE, "+1", false, "{\"digits\":10,\"iso\":\"US\"}");
+        add(lists, OptionLists.COUNTRY_DIAL_CODE, "+971", false, "{\"digits\":9,\"iso\":\"AE\"}");
         add(lists, OptionLists.INDIAN_STATE, "07", "Delhi", "{\"aliases\":[\"New Delhi\"]}");
         add(lists, OptionLists.INDIAN_STATE, "24", "Gujarat", null);
         add(lists, OptionLists.INDIAN_STATE, "27", "Maharashtra", null);

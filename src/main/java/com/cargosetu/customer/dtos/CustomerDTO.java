@@ -8,6 +8,7 @@ import lombok.Data;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -17,6 +18,9 @@ public class CustomerDTO {
     private String lastName;
     private String mobileNo;
     private String alternateMobileNo;
+    /** Dial code like +91; mobileNo is the national number. Older clients may send "+91…" in mobileNo instead. */
+    private String mobileCountryCode;
+    private String alternateMobileCountryCode;
     private String email;
     private String workEmail;
 
@@ -39,6 +43,29 @@ public class CustomerDTO {
     private Integer companyId;
     private String uuid;
     private Boolean isDelete;
+
+    // ── Party profile (Phase B) ──────────────────────────────────────
+    /** Read-only, assigned on create. */
+    private String customerCode;
+    private String customerType;
+    private String displayName;
+    private String legalName;
+    private String gstin;
+    private String pan;
+    /** Read-only: derived from GSTIN or billing state. */
+    private String stateCode;
+    private String contactPerson;
+    private String billingAddress;
+    private String billingCity;
+    private String billingState;
+    private String billingPincode;
+    private Integer creditDays;
+    private Double creditLimit;
+    private String defaultLrPaymentTerm;
+    private String notes;
+    private Set<String> roles;
+    private Set<String> tags;
+    private List<CustomerAddressDTO> addresses;
 
     @JsonProperty("shiftings")
     List<ShiftingDTO> shiftings = new ArrayList<>();

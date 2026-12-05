@@ -28,13 +28,16 @@ public class ShiftingService {
     private final ShiftingRepository shiftingRepository;
     private final ShiftingMapper shiftingMapper;
     private final CustomerRepository customerRepository; // To link shifting to a customer
+    private final CustomerProfileService customerProfileService;
 
     public ShiftingService(ShiftingRepository shiftingRepository,
                            ShiftingMapper shiftingMapper,
-                           CustomerRepository customerRepository) {
+                           CustomerRepository customerRepository,
+                           CustomerProfileService customerProfileService) {
         this.shiftingRepository = shiftingRepository;
         this.shiftingMapper = shiftingMapper;
         this.customerRepository = customerRepository;
+        this.customerProfileService = customerProfileService;
     }
 
     @Transactional
@@ -62,6 +65,12 @@ public class ShiftingService {
             shifting.setStaffId(currentUser.getStaffId());
             shifting.setCompanyId(currentUser.getCompanyId());
             shifting.setCustomer(customerOptional.get()); // Link the shifting to the customer
+            String shiftingError = customerProfileService.normalizeShifting(shifting);
+            if (shiftingError != null) {
+                response.setResponseCode(CommonStatusCode.VALIDATION_ERROR);
+                response.setResponseMessege(shiftingError);
+                return response;
+            }
 
             Shifting savedShifting = shiftingRepository.save(shifting);
             response.setResponseCode(CommonStatusCode.CREATED);
@@ -155,6 +164,23 @@ public class ShiftingService {
             // Assuming charges are handled by ChargesMapper within ShiftingMapper
             existingShifting.setCharge(updatedShifting.getCharge());
             existingShifting.setTokenMoney(updatedShifting.getTokenMoney());
+            existingShifting.setFromFloor(updatedShifting.getFromFloor());
+            existingShifting.setToFloor(updatedShifting.getToFloor());
+            existingShifting.setFromLift(updatedShifting.getFromLift());
+            existingShifting.setToLift(updatedShifting.getToLift());
+            existingShifting.setFromPincode(updatedShifting.getFromPincode());
+            existingShifting.setToPincode(updatedShifting.getToPincode());
+            existingShifting.setFromState(updatedShifting.getFromState());
+            existingShifting.setToState(updatedShifting.getToState());
+            existingShifting.setSurveyDate(updatedShifting.getSurveyDate());
+            String shiftingError = customerProfileService.normalizeShifting(existingShifting);
+            if (shiftingError != null) {
+                org.springframework.transaction.interceptor.TransactionAspectSupport
+                        .currentTransactionStatus().setRollbackOnly();
+                response.setResponseCode(CommonStatusCode.VALIDATION_ERROR);
+                response.setResponseMessege(shiftingError);
+                return response;
+            }
 
 
             Shifting savedShifting = shiftingRepository.save(existingShifting);

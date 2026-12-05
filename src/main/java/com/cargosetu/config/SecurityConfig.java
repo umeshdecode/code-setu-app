@@ -82,6 +82,9 @@ public class SecurityConfig {
                                 "/api/v2/cargosetu/marketplace/payments/webhook"
                         ).permitAll()
                         .requestMatchers("/api/admin/vehicle-catalogue/**").hasAnyRole("SUPERADMIN", "COMPANY_ADMIN")
+                        // Country dial codes feed the phone fields on signup/login, before a user has a token.
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/v2/cargosetu/options/COUNTRY_DIAL_CODE").permitAll()
                         .requestMatchers("/api/admin/options/**").hasRole("SUPERADMIN")
                         .requestMatchers("/ws/**").permitAll()   // ✅ allow websocket
                         .requestMatchers("/topic/**").permitAll() // optional

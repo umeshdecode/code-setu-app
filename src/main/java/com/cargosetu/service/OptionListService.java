@@ -114,6 +114,15 @@ public class OptionListService {
         return result;
     }
 
+    /** The DOCUMENT_TYPE option used for customer codes (meta {"customerCode":true}). */
+    public String customerCodeDocType() {
+        return list(OptionLists.DOCUMENT_TYPE).stream()
+                .filter(o -> parseMeta(o).path("customerCode").asBoolean(false))
+                .map(OptionItem::getCode)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No DOCUMENT_TYPE option marked customerCode"));
+    }
+
     public String documentPrefix(String docType) {
         return meta(OptionLists.DOCUMENT_TYPE, docType).path("prefix").asText(docType);
     }
