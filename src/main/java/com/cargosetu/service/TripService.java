@@ -13,11 +13,13 @@ import com.cargosetu.repo.*;
 import com.cargosetu.utils.CommonStatusCode;
 import com.cargosetu.utils.GenericDataDTO;
 import com.cargosetu.utils.SecurityUtils;
+import com.cargosetu.utils.TripStateMachine;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -145,6 +147,73 @@ public class TripService {
         }
     }
 
+    /** A business rule a trip change breaks; reported to the caller as FAIL with its message. */
+    static class TripRuleViolation extends RuntimeException {
+        TripRuleViolation(String message) {
+            super(message);
+        }
+    }
+
+    /**
+     * Refuses a driver/vehicle that cannot take this trip: another company's, inactive or in the workshop,
+     * already on another live trip, or with an expired licence, insurance or pollution certificate.
+     */
+    private void checkAssignment(Trip trip, Long excludeTripId) {
+        Integer companyId = effectiveCompanyId(trip);
+        LocalDate today = LocalDate.now();
+        Driver driver = trip.getDriver();
+        if (driver != null) {
+            if (companyId != null && driver.getCompanyId() != null && !companyId.equals(driver.getCompanyId())) {
+                throw new TripRuleViolation("Driver belongs to another company");
+            }
+            if ("INACTIVE".equalsIgnoreCase(driver.getStatus()) || "SUSPENDED".equalsIgnoreCase(driver.getStatus())) {
+                throw new TripRuleViolation("Driver " + driver.getName() + " is " + driver.getStatus());
+            }
+            if (driver.getLicenseExpiryDate() != null && driver.getLicenseExpiryDate().isBefore(today)) {
+                throw new TripRuleViolation("Driver " + driver.getName() + "'s licence expired on " + driver.getLicenseExpiryDate());
+            }
+            List<Trip> busy = tripRepository.findLiveTripsForDriver(driver.getId(), TripStateMachine.FINISHED, excludeTripId);
+            if (busy != null && !busy.isEmpty()) {
+                throw new TripRuleViolation("Driver " + driver.getName() + " is already on trip " + busy.get(0).getTripNumber());
+            }
+        }
+        Vehicle vehicle = trip.getVehicle();
+        if (vehicle != null) {
+            if (companyId != null && vehicle.getCompanyId() != null && !companyId.equals(vehicle.getCompanyId())) {
+                throw new TripRuleViolation("Vehicle belongs to another company");
+            }
+            if ("MAINTENANCE".equalsIgnoreCase(vehicle.getStatus()) || "OUT_OF_SERVICE".equalsIgnoreCase(vehicle.getStatus())) {
+                throw new TripRuleViolation("Vehicle " + vehicle.getVehicleNo() + " is " + vehicle.getStatus());
+            }
+            if (vehicle.getInsuranceExpiryDate() != null && vehicle.getInsuranceExpiryDate().isBefore(today)) {
+                throw new TripRuleViolation("Vehicle " + vehicle.getVehicleNo() + "'s insurance expired on " + vehicle.getInsuranceExpiryDate());
+            }
+            if (vehicle.getPollutionExpiryDate() != null && vehicle.getPollutionExpiryDate().isBefore(today)) {
+                throw new TripRuleViolation("Vehicle " + vehicle.getVehicleNo() + "'s pollution certificate expired on " + vehicle.getPollutionExpiryDate());
+            }
+            List<Trip> busy = tripRepository.findLiveTripsForVehicle(vehicle.getId(), TripStateMachine.FINISHED, excludeTripId);
+            if (busy != null && !busy.isEmpty()) {
+                throw new TripRuleViolation("Vehicle " + vehicle.getVehicleNo() + " is already on trip " + busy.get(0).getTripNumber());
+            }
+        }
+    }
+
+    /** Marks the vehicle ON_TRIP while the trip is on the road and AVAILABLE again once it is finished. */
+    private void syncVehicleStatus(Trip trip) {
+        Vehicle vehicle = trip.getVehicle();
+        if (vehicle == null || trip.getStatus() == null) return;
+        String wanted = null;
+        if (TripStateMachine.VEHICLE_ON_ROAD.contains(trip.getStatus())) {
+            wanted = "ON_TRIP";
+        } else if (TripStateMachine.FINISHED.contains(trip.getStatus()) && "ON_TRIP".equals(vehicle.getStatus())) {
+            wanted = "AVAILABLE";
+        }
+        if (wanted != null && !wanted.equals(vehicle.getStatus())) {
+            vehicle.setStatus(wanted);
+            vehicleRepository.save(vehicle);
+        }
+    }
+
     @Transactional
     public GenericDataDTO createTrip(LoggedInUser user, TripDTO tripDTO) {
         GenericDataDTO response = new GenericDataDTO();
@@ -170,6 +239,11 @@ public class TripService {
                 SecurityUtils.verifyCompanyAccess(trip.getCompanyId());
             }
 
+            if (trip.getStatus() == null) {
+                trip.setStatus(TripStatus.CREATED);
+            }
+            checkAssignment(trip, null);
+
             trip.setCreatedAt(LocalDateTime.now());
             trip.setUpdatedAt(LocalDateTime.now());
             if (trip.getActive() == null) {
@@ -177,6 +251,7 @@ public class TripService {
             }
 
             Trip savedTrip = tripRepository.save(trip);
+            syncVehicleStatus(savedTrip);
             TripStatusHistory tripStatusHistory = new TripStatusHistory();
             tripStatusHistory.setOldStatus(savedTrip.getStatus().toString());
             tripStatusHistory.setNewStatus(savedTrip.getStatus().toString());
@@ -195,6 +270,9 @@ public class TripService {
 
         } catch (ForbiddenAccessException e) {
             response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
+        } catch (TripRuleViolation e) {
+            response.setResponseCode(CommonStatusCode.FAIL);
             response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error creating trip: {}", e.getMessage(), e);
@@ -287,6 +365,15 @@ public class TripService {
             if (tripDTO.getActualDistanceKm() != null) {
                 existingTrip.setActualDistanceKm(tripDTO.getActualDistanceKm());
             }
+            if (tripDTO.getStatus() != null && !Objects.equals(oldStatus, tripDTO.getStatus())) {
+                List<String> history = tripStatusHistoryRepository.findByTripTripIdOrderByChangedAtDesc(tripId).stream()
+                        .map(TripStatusHistory::getNewStatus)
+                        .toList();
+                String refusal = TripStateMachine.validate(oldStatus, tripDTO.getStatus(), history);
+                if (refusal != null) {
+                    throw new TripRuleViolation(refusal);
+                }
+            }
             if (tripDTO.getStatus() != null) {
                 existingTrip.setStatus(tripDTO.getStatus());
             }
@@ -320,6 +407,14 @@ public class TripService {
                         .ifPresent(existingTrip::setVehicle);
             }
 
+            Long changedDriverId = existingTrip.getDriver() != null ? existingTrip.getDriver().getId() : null;
+            Long changedVehicleId = existingTrip.getVehicle() != null ? existingTrip.getVehicle().getId() : null;
+            boolean crewChanged = !Objects.equals(oldDriverId, changedDriverId) || !Objects.equals(oldVehicleId, changedVehicleId);
+            boolean dispatching = existingTrip.getStatus() == TripStatus.STARTED && oldStatus != TripStatus.STARTED;
+            if (crewChanged || dispatching) {
+                checkAssignment(existingTrip, tripId);
+            }
+
             existingTrip.setUpdatedAt(LocalDateTime.now());
 
             if (tripDTO.getStatus() != null && !Objects.equals(oldStatus, tripDTO.getStatus())) {
@@ -333,6 +428,7 @@ public class TripService {
             }
 
             Trip savedTrip = tripRepository.save(existingTrip);
+            syncVehicleStatus(savedTrip);
 
             Long newDriverId = savedTrip.getDriver() != null ? savedTrip.getDriver().getId() : null;
             Long newVehicleId = savedTrip.getVehicle() != null ? savedTrip.getVehicle().getId() : null;
@@ -355,6 +451,9 @@ public class TripService {
 
         } catch (ForbiddenAccessException e) {
             response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
+        } catch (TripRuleViolation e) {
+            response.setResponseCode(CommonStatusCode.FAIL);
             response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error updating trip with ID {}: {}", tripId, e.getMessage(), e);
