@@ -20,5 +20,6 @@
     <include file="classpath:Changelog/marketplace-master-data.changelog.xml"/>
     <include file="classpath:Changelog/fcm-push.changelog.xml"/>
     <include file="classpath:Changelog/company-business-profile.changelog.xml"/>
+    <include file="classpath:Changelog/option-lists.changelog.xml"/>
 
 </databaseChangeLog>

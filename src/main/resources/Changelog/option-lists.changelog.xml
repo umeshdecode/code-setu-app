@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!--
+      Configurable dropdown/option lists. Add new options with a new changeSet or
+      through POST /api/admin/options; no code change needed.
+    -->
+    <changeSet id="OPTION_LIST_2026_001" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tblm_option_list"/></not>
+        </preConditions>
+        <createTable tableName="tblm_option_list">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="list_code" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="code" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="label" type="VARCHAR(150)"><constraints nullable="false"/></column>
+            <column name="description" type="VARCHAR(500)"/>
+            <column name="icon" type="VARCHAR(50)"/>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="is_default" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="is_active" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="meta_json" type="VARCHAR(2000)"/>
+        </createTable>
+        <addUniqueConstraint tableName="tblm_option_list" columnNames="list_code, code"
+                             constraintName="uk_option_list_code"/>
+        <createIndex tableName="tblm_option_list" indexName="idx_option_list_list">
+            <column name="list_code"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="OPTION_LIST_2026_002_SEED" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'BUSINESS_TYPE'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('BUSINESS_TYPE', 'PACKERS_MOVERS', 'Packers & Movers', 'Household and office shifting: survey, quotation, packing list, LR and invoice.', 'inventory_2', 1, TRUE, TRUE, '{"modules":["CUSTOMERS","STAFF","FLEET","DRIVERS","TRIPS","MARKETPLACE","LR","INVOICE","SURVEY_QUOTATION","SHIFTING","PACKING_LIST"],"gta":false}'),
+            ('BUSINESS_TYPE', 'TRANSPORT', 'Transport / Fleet (GTA)', 'Freight for businesses: consignment booking, LR/bilty, challan, POD and freight bill.', 'local_shipping', 2, FALSE, TRUE, '{"modules":["CUSTOMERS","STAFF","FLEET","DRIVERS","TRIPS","MARKETPLACE","LR","INVOICE","FREIGHT_QUOTATION","CONSIGNMENT","CHALLAN","POD"],"gta":true}'),
+            ('BUSINESS_TYPE', 'BOTH', 'Both', 'You do shifting and also carry freight. You get every module.', 'hub', 3, FALSE, TRUE, '{"modules":["CUSTOMERS","STAFF","FLEET","DRIVERS","TRIPS","MARKETPLACE","LR","INVOICE","SURVEY_QUOTATION","SHIFTING","PACKING_LIST","FREIGHT_QUOTATION","CONSIGNMENT","CHALLAN","POD"],"gta":true}'),
+            ('GST_REG_TYPE', 'REGULAR', 'Regular', NULL, NULL, 1, TRUE, TRUE, '{"requiresGstin":true}'),
+            ('GST_REG_TYPE', 'COMPOSITION', 'Composition', NULL, NULL, 2, FALSE, TRUE, '{"requiresGstin":true}'),
+            ('GST_REG_TYPE', 'UNREGISTERED', 'Not registered', 'Issues a bill of supply without GST.', NULL, 3, FALSE, TRUE, '{"requiresGstin":false}'),
+            ('GTA_TAX_MODE', 'RCM', 'Reverse charge (customer pays)', 'Most transporters use this.', NULL, 1, TRUE, TRUE, '{"ratePercent":5,"reverseCharge":true}'),
+            ('GTA_TAX_MODE', 'FORWARD_5', 'Forward 5%, no ITC', 'Needs a yearly declaration (Annexure V).', NULL, 2, FALSE, TRUE, '{"ratePercent":5,"itc":false}'),
+            ('GTA_TAX_MODE', 'FORWARD_18', 'Forward 18%, with ITC', 'Needs a yearly declaration (Annexure V). Replaced 12% from 22 Sep 2025.', NULL, 3, FALSE, TRUE, '{"ratePercent":18,"itc":true}'),
+            ('DOCUMENT_TYPE', 'QUOTATION', 'Quotation', NULL, NULL, 1, FALSE, TRUE, '{"prefix":"QTN"}'),
+            ('DOCUMENT_TYPE', 'PACKING_LIST', 'Packing list', NULL, NULL, 2, FALSE, TRUE, '{"prefix":"PL","module":"PACKING_LIST"}'),
+            ('DOCUMENT_TYPE', 'LR', 'LR / Bilty', NULL, NULL, 3, FALSE, TRUE, '{"prefix":"LR","module":"LR"}'),
+            ('DOCUMENT_TYPE', 'CONSIGNMENT', 'Consignment', NULL, NULL, 4, FALSE, TRUE, '{"prefix":"CN","module":"CONSIGNMENT"}'),
+            ('DOCUMENT_TYPE', 'CHALLAN', 'Truck hire challan', NULL, NULL, 5, FALSE, TRUE, '{"prefix":"CH","module":"CHALLAN"}'),
+            ('DOCUMENT_TYPE', 'INVOICE', 'Tax invoice', NULL, NULL, 6, FALSE, TRUE, '{"prefix":"INV","module":"INVOICE"}'),
+            ('DOCUMENT_TYPE', 'RECEIPT', 'Money receipt', NULL, NULL, 7, FALSE, TRUE, '{"prefix":"RCP"}'),
+            ('BRAND_COLOR', '#1E3A8A', 'Navy', NULL, NULL, 1, TRUE, TRUE, '{"hex":"#1E3A8A"}'),
+            ('BRAND_COLOR', '#2563EB', 'Blue', NULL, NULL, 2, FALSE, TRUE, '{"hex":"#2563EB"}'),
+            ('BRAND_COLOR', '#0F766E', 'Teal', NULL, NULL, 3, FALSE, TRUE, '{"hex":"#0F766E"}'),
+            ('BRAND_COLOR', '#15803D', 'Green', NULL, NULL, 4, FALSE, TRUE, '{"hex":"#15803D"}'),
+            ('BRAND_COLOR', '#B45309', 'Amber', NULL, NULL, 5, FALSE, TRUE, '{"hex":"#B45309"}'),
+            ('BRAND_COLOR', '#B91C1C', 'Red', NULL, NULL, 6, FALSE, TRUE, '{"hex":"#B91C1C"}'),
+            ('BRAND_COLOR', '#7C3AED', 'Violet', NULL, NULL, 7, FALSE, TRUE, '{"hex":"#7C3AED"}'),
+            ('BRAND_COLOR', '#334155', 'Slate', NULL, NULL, 8, FALSE, TRUE, '{"hex":"#334155"}'),
+            ('INDIAN_STATE', '01', 'Jammu and Kashmir', NULL, NULL, 1, FALSE, TRUE, '{"aliases":["Jammu & Kashmir"]}'),
+            ('INDIAN_STATE', '02', 'Himachal Pradesh', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '03', 'Punjab', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '04', 'Chandigarh', NULL, NULL, 4, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '05', 'Uttarakhand', NULL, NULL, 5, FALSE, TRUE, '{"aliases":["Uttaranchal"]}'),
+            ('INDIAN_STATE', '06', 'Haryana', NULL, NULL, 6, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '07', 'Delhi', NULL, NULL, 7, FALSE, TRUE, '{"aliases":["New Delhi","NCT of Delhi"]}'),
+            ('INDIAN_STATE', '08', 'Rajasthan', NULL, NULL, 8, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '09', 'Uttar Pradesh', NULL, NULL, 9, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '10', 'Bihar', NULL, NULL, 10, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '11', 'Sikkim', NULL, NULL, 11, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '12', 'Arunachal Pradesh', NULL, NULL, 12, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '13', 'Nagaland', NULL, NULL, 13, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '14', 'Manipur', NULL, NULL, 14, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '15', 'Mizoram', NULL, NULL, 15, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '16', 'Tripura', NULL, NULL, 16, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '17', 'Meghalaya', NULL, NULL, 17, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '18', 'Assam', NULL, NULL, 18, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '19', 'West Bengal', NULL, NULL, 19, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '20', 'Jharkhand', NULL, NULL, 20, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '21', 'Odisha', NULL, NULL, 21, FALSE, TRUE, '{"aliases":["Orissa"]}'),
+            ('INDIAN_STATE', '22', 'Chhattisgarh', NULL, NULL, 22, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '23', 'Madhya Pradesh', NULL, NULL, 23, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '24', 'Gujarat', NULL, NULL, 24, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '26', 'Dadra and Nagar Haveli and Daman and Diu', NULL, NULL, 25, FALSE, TRUE, '{"aliases":["Daman and Diu","Dadra and Nagar Haveli"]}'),
+            ('INDIAN_STATE', '27', 'Maharashtra', NULL, NULL, 26, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '29', 'Karnataka', NULL, NULL, 27, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '30', 'Goa', NULL, NULL, 28, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '31', 'Lakshadweep', NULL, NULL, 29, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '32', 'Kerala', NULL, NULL, 30, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '33', 'Tamil Nadu', NULL, NULL, 31, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '34', 'Puducherry', NULL, NULL, 32, FALSE, TRUE, '{"aliases":["Pondicherry"]}'),
+            ('INDIAN_STATE', '35', 'Andaman and Nicobar Islands', NULL, NULL, 33, FALSE, TRUE, '{"aliases":["Andaman & Nicobar Islands"]}'),
+            ('INDIAN_STATE', '36', 'Telangana', NULL, NULL, 34, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '37', 'Andhra Pradesh', NULL, NULL, 35, FALSE, TRUE, NULL),
+            ('INDIAN_STATE', '38', 'Ladakh', NULL, NULL, 36, FALSE, TRUE, NULL);
+        ]]></sql>
+    </changeSet>
+
+</databaseChangeLog>

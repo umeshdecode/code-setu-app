@@ -1,8 +1,5 @@
 package com.cargosetu.model;
 
-import com.cargosetu.model.enums.BusinessType;
-import com.cargosetu.model.enums.GstRegistrationType;
-import com.cargosetu.model.enums.GtaTaxMode;
 
 import com.cargosetu.abstracts.AbstractModel;
 import com.cargosetu.dto.CompanyDTO;
@@ -86,9 +83,9 @@ public class Company extends AbstractModel {
     private String website;
 
     // ── Business profile (Phase A onboarding) ────────────────────────────
-    @Enumerated(EnumType.STRING)
+    /** Code from option list BUSINESS_TYPE (e.g. PACKERS_MOVERS, TRANSPORT, BOTH). */
     @Column(name = "business_type", length = 30)
-    private BusinessType businessType = BusinessType.PACKERS_MOVERS;
+    private String businessType;
 
     @Column(name = "legal_name", length = 200)
     private String legalName;
@@ -96,9 +93,9 @@ public class Company extends AbstractModel {
     @Column(name = "trade_name", length = 200)
     private String tradeName;
 
-    @Enumerated(EnumType.STRING)
+    /** Code from option list GST_REG_TYPE. */
     @Column(name = "gst_reg_type", length = 20)
-    private GstRegistrationType gstRegType;
+    private String gstRegType;
 
     /** Two-digit GST state code, derived from GSTIN or state name. */
     @Column(name = "state_code", length = 2)
@@ -107,9 +104,9 @@ public class Company extends AbstractModel {
     @Column(name = "pincode", length = 10)
     private String pincode;
 
-    @Enumerated(EnumType.STRING)
+    /** Code from option list GTA_TAX_MODE; only for businesses that carry freight. */
     @Column(name = "gta_tax_mode", length = 20)
-    private GtaTaxMode gtaTaxMode;
+    private String gtaTaxMode;
 
     @Column(name = "udyam_no", length = 30)
     private String udyamNo;

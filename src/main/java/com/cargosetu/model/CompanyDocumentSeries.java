@@ -1,6 +1,5 @@
 package com.cargosetu.model;
 
-import com.cargosetu.model.enums.DocumentType;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -22,9 +21,9 @@ public class CompanyDocumentSeries {
     @Column(name = "company_id", nullable = false)
     private Integer companyId;
 
-    @Enumerated(EnumType.STRING)
+    /** Code from option list DOCUMENT_TYPE. */
     @Column(name = "doc_type", nullable = false, length = 30)
-    private DocumentType docType;
+    private String docType;
 
     @Column(name = "prefix", nullable = false, length = 20)
     private String prefix;
