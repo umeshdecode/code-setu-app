@@ -248,10 +248,11 @@ public class CustomerProfileService {
         s.setToCountry(blankToNull(s.getToCountry()));
         s.setFromPincode(blankToNull(s.getFromPincode()));
         s.setToPincode(blankToNull(s.getToPincode()));
-        if (s.getFromPincode() != null && !PINCODE.matcher(s.getFromPincode()).matches()) {
+        // Indian pincodes are 6 digits; other countries keep whatever postal code was typed.
+        if (s.getFromPincode() != null && isIndia(s.getFromCountry()) && !PINCODE.matcher(s.getFromPincode()).matches()) {
             return "From pincode must be 6 digits.";
         }
-        if (s.getToPincode() != null && !PINCODE.matcher(s.getToPincode()).matches()) {
+        if (s.getToPincode() != null && isIndia(s.getToCountry()) && !PINCODE.matcher(s.getToPincode()).matches()) {
             return "To pincode must be 6 digits.";
         }
         s.setFromStateCode(optionListService.stateCodeFromName(s.getFromState()));
@@ -261,6 +262,13 @@ public class CustomerProfileService {
 
     private static String labelOf(CustomerAddress a) {
         return a.getLabel() != null ? a.getLabel() : a.getAddress();
+    }
+
+    /** Empty country means India (the default in the apps). */
+    static boolean isIndia(String country) {
+        if (country == null || country.isBlank()) return true;
+        String c = country.trim().toLowerCase();
+        return c.equals("india") || c.equals("bharat") || c.equals("in");
     }
 
     static String blankToNull(String s) {
