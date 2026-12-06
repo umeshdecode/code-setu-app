@@ -720,14 +720,22 @@ public class QuotationService {
 
     private void copyRoute(Shifting s, Quotation q) {
         q.setFromCity(s.getShiftFromCity());
-        q.setFromAddress(s.getFromAddress());
+        q.setFromAddress(joinAddress(s.getFromAddress(), s.getFromArea()));
         q.setFromStateCode(s.getFromStateCode());
         q.setFromPincode(s.getFromPincode());
         q.setToCity(s.getShiftToCity());
-        q.setToAddress(s.getToAddress());
+        q.setToAddress(joinAddress(s.getToAddress(), s.getToArea()));
         q.setToStateCode(s.getToStateCode());
         q.setToPincode(s.getToPincode());
         q.setMoveDate(s.getShiftingStartDate());
+    }
+
+    /** Street address followed by the area / locality, skipping blanks. */
+    static String joinAddress(String address, String area) {
+        boolean hasAddress = address != null && !address.isBlank();
+        boolean hasArea = area != null && !area.isBlank();
+        if (hasAddress && hasArea) return address.trim() + ", " + area.trim();
+        return hasAddress ? address.trim() : (hasArea ? area.trim() : address);
     }
 
     private static void copyFields(Quotation s, Quotation q) {

@@ -102,6 +102,19 @@ public class Shifting {
     @Column(name = "to_state_code", length = 2)
     private String toStateCode;
 
+    /** Area / locality / colony of the pickup address. */
+    @Column(name = "from_area", length = 150)
+    private String fromArea;
+
+    @Column(name = "to_area", length = 150)
+    private String toArea;
+
+    @Column(name = "from_country", length = 100)
+    private String fromCountry;
+
+    @Column(name = "to_country", length = 100)
+    private String toCountry;
+
     @Column(name = "survey_date")
     private LocalDate surveyDate;
 

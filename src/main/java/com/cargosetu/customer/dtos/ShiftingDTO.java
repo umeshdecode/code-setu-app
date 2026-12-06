@@ -58,6 +58,10 @@ public class ShiftingDTO {
     private String fromStateCode;
     private String toStateCode;
     private LocalDate surveyDate;
+    private String fromArea;
+    private String toArea;
+    private String fromCountry;
+    private String toCountry;
 
     @JsonProperty("charges")
     @JsonAlias({"chargesDTO", "chargesDto", "charge", "charges"})

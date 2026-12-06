@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Area / locality and country of the shifting from and to addresses. One guard per column. -->
+    <changeSet id="SHIFTING_AREA_COUNTRY_2026_001" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_shifting"/>
+            <not><columnExists tableName="tblm_shifting" columnName="from_area"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_shifting">
+            <column name="from_area" type="VARCHAR(150)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="SHIFTING_AREA_COUNTRY_2026_002" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_shifting"/>
+            <not><columnExists tableName="tblm_shifting" columnName="to_area"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_shifting">
+            <column name="to_area" type="VARCHAR(150)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="SHIFTING_AREA_COUNTRY_2026_003" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_shifting"/>
+            <not><columnExists tableName="tblm_shifting" columnName="from_country"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_shifting">
+            <column name="from_country" type="VARCHAR(100)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="SHIFTING_AREA_COUNTRY_2026_004" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_shifting"/>
+            <not><columnExists tableName="tblm_shifting" columnName="to_country"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_shifting">
+            <column name="to_country" type="VARCHAR(100)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

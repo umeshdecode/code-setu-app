@@ -173,6 +173,10 @@ public class ShiftingService {
             existingShifting.setFromState(updatedShifting.getFromState());
             existingShifting.setToState(updatedShifting.getToState());
             existingShifting.setSurveyDate(updatedShifting.getSurveyDate());
+            existingShifting.setFromArea(updatedShifting.getFromArea());
+            existingShifting.setToArea(updatedShifting.getToArea());
+            existingShifting.setFromCountry(updatedShifting.getFromCountry());
+            existingShifting.setToCountry(updatedShifting.getToCountry());
             String shiftingError = customerProfileService.normalizeShifting(existingShifting);
             if (shiftingError != null) {
                 org.springframework.transaction.interceptor.TransactionAspectSupport
