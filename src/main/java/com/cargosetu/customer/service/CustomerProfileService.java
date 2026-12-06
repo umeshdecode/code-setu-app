@@ -242,6 +242,10 @@ public class CustomerProfileService {
         if (s.getToFloor() != null && (s.getToFloor() < -5 || s.getToFloor() > 200)) {
             return "To floor looks wrong.";
         }
+        s.setFromArea(blankToNull(s.getFromArea()));
+        s.setToArea(blankToNull(s.getToArea()));
+        s.setFromCountry(blankToNull(s.getFromCountry()));
+        s.setToCountry(blankToNull(s.getToCountry()));
         s.setFromPincode(blankToNull(s.getFromPincode()));
         s.setToPincode(blankToNull(s.getToPincode()));
         if (s.getFromPincode() != null && !PINCODE.matcher(s.getFromPincode()).matches()) {

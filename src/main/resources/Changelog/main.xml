@@ -24,5 +24,6 @@
     <include file="classpath:Changelog/customer-party-profile.changelog.xml"/>
     <include file="classpath:Changelog/quotation.changelog.xml"/>
     <include file="classpath:Changelog/default-role-permissions.changelog.xml"/>
+    <include file="classpath:Changelog/shifting-area-country.changelog.xml"/>
 
 </databaseChangeLog>
