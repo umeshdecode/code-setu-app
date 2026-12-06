@@ -260,19 +260,18 @@ Each save is also broadcast live to any WebSocket/STOMP subscribers of `/topic/v
 `getLatestLocation(vehicleId)` delegates to `VehicleLocationRepo.findLatestLocationToday`:
 ```java
 @Query(value = "SELECT * FROM tblmvahicletrack t " +
-        "WHERE t.id = :vehicleId " +
+        "WHERE t.vehicle_id = :vehicleId " +
         "AND t.timestamp > CURRENT_DATE() " +
         "ORDER BY t.timestamp DESC LIMIT 1", nativeQuery = true)
 Optional<VehicleLocation> findLatestLocationToday(@Param("vehicleId") Long vehicleId);
 ```
-> **Known bug — wrong column filtered.** The `WHERE` clause filters on `t.id` (the location row's own
-> primary key), **not** `t.vehicle_id`. Since `id` is an auto-increment PK, this query will only ever
-> "coincidentally" match when a row's primary key happens to equal the requested `vehicleId` — for any
-> real fleet with more than one GPS ping ever recorded, this returns the wrong vehicle's location or
-> nothing at all. Verified by direct read of `VehicleLocationRepo.java` lines 14–19. The controller also
-> exposes a second, unfiltered-by-date finder, `findTopByVehicleIdOrderByTimestampDesc`, which is
-> correctly written (filters on `vehicle_id`) but is **never called** by any service — the buggy
-> `findLatestLocationToday` is what's actually wired to the `GET .../location` endpoint.
+> **Fixed — previously filtered the wrong column.** The `WHERE` clause used to filter on `t.id` (the
+> location row's own primary key) instead of `t.vehicle_id`, so it only ever "coincidentally" matched
+> when a row's primary key happened to equal the requested `vehicleId`. Now corrected to filter on
+> `t.vehicle_id`. The controller also exposes a second, unfiltered-by-date finder,
+> `findTopByVehicleIdOrderByTimestampDesc`, which was already correctly written (filters on
+> `vehicle_id`) but is still not called by any service — `findLatestLocationToday` remains what's wired
+> to the `GET .../location` endpoint.
 
 ### 3.5 Driver CRUD (`DriverServiceImpl`)
 - `createDriver`: `new Driver(driverDto)` (entity's DTO-constructor, copies all fields), stamps

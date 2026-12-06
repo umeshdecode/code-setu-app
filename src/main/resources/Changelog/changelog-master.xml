@@ -556,4 +556,20 @@
         </addColumn>
     </changeSet>
 
+    <!-- Assignment lifecycle status (UNASSIGNED/ASSIGNED/ON_TRIP), separate from the
+         existing 'active' flag and from Driver.status/Vehicle.status (employment/fleet condition). -->
+    <changeSet id="DVA_STATUS_2026_001" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="driver_vehicle_assignments"/>
+            <not><columnExists tableName="driver_vehicle_assignments" columnName="status"/></not>
+        </preConditions>
+        <addColumn tableName="driver_vehicle_assignments">
+            <column name="status" type="VARCHAR(20)" defaultValue="ASSIGNED"/>
+        </addColumn>
+        <update tableName="driver_vehicle_assignments">
+            <column name="status" value="UNASSIGNED"/>
+            <where>active = false</where>
+        </update>
+    </changeSet>
+
 </databaseChangeLog>

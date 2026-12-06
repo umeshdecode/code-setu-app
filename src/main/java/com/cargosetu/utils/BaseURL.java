@@ -12,6 +12,7 @@ public interface BaseURL {
     final String VEHICLE = "/vehicle";
     final String LOCATION = "/location";
     final String DRIVER ="/drivers";
+    final String DRIVER_ME ="/driver/me";
     final String ASSIGNMENTS ="/assignments";
     final String TEMPLATES ="/templates";
     final String BRANCHES ="/branches";

@@ -12,6 +12,7 @@ import com.cargosetu.model.Vehicle;
 import com.cargosetu.notification.event.GenericNotificationEvent;
 import com.cargosetu.notification.model.NotificationChannel;
 import com.cargosetu.repo.DriverRepository;
+import com.cargosetu.repo.DriverVehicleAssignmentRepository;
 import com.cargosetu.repo.ShiftingRepository;
 import com.cargosetu.repo.StaffRepository;
 import com.cargosetu.repo.TripRepository;
@@ -49,6 +50,7 @@ class TripPushNotificationTest {
     @Mock private TripStatusHistoryRepository tripStatusHistoryRepository;
     @Mock private StaffRepository staffRepository;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private DriverVehicleAssignmentRepository driverVehicleAssignmentRepository;
 
     private TripService tripService;
     private LoggedInUser user;
@@ -56,7 +58,8 @@ class TripPushNotificationTest {
     @BeforeEach
     void setUp() {
         tripService = new TripService(tripRepository, tripMapper, shiftingRepository, driverRepository,
-                vehicleRepository, tripStatusHistoryRepository, staffRepository, eventPublisher);
+                vehicleRepository, tripStatusHistoryRepository, staffRepository, eventPublisher,
+                driverVehicleAssignmentRepository);
         user = new LoggedInUser();
         user.setEmail("ops@example.com");
         lenient().when(tripRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));

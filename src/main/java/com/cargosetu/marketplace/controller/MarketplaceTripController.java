@@ -77,6 +77,19 @@ public class MarketplaceTripController {
         }
     }
 
+    @GetMapping("/{id}/location")
+    @PreAuthorize("hasAuthority('" + PermissionConstants.MARKETPLACE_TRIP_READ + "')")
+    public ResponseEntity<?> getLatestLocation(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id) {
+        log.info("API entry for getLatestLocation id: {}", id);
+        try {
+            GenericDataDTO response = marketplaceTripService.getLatestLocation(user, id);
+            return MarketplaceResponses.of(response);
+        } catch (Exception e) {
+            log.error("Exception in getLatestLocation", e);
+            return MarketplaceResponses.error();
+        }
+    }
+
     @GetMapping("/active")
     @PreAuthorize("hasAuthority('" + PermissionConstants.MARKETPLACE_TRIP_READ + "')")
     public ResponseEntity<?> getActiveTrips(@AuthenticationPrincipal LoggedInUser user) {

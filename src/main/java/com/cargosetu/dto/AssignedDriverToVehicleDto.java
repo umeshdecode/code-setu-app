@@ -24,6 +24,7 @@ public class AssignedDriverToVehicleDto {
     private LocalDateTime assignedAt;
     private LocalDateTime unassignedAt;
     private Boolean active;
+    private String status;
     private String remarks;
 
     // Audit fields (optional, usually good for admin views)

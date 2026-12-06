@@ -51,6 +51,7 @@ public class TripService {
     private final TripStatusHistoryRepository tripStatusHistoryRepository;
     private final StaffRepository staffRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final DriverVehicleAssignmentRepository driverVehicleAssignmentRepository;
     public TripService(TripRepository tripRepository,
                        TripMapper tripMapper,
                        ShiftingRepository shiftingRepository,
@@ -58,7 +59,8 @@ public class TripService {
                        VehicleRepository vehicleRepository,
                        TripStatusHistoryRepository tripStatusHistoryRepository,
                        StaffRepository staffRepository,
-                       ApplicationEventPublisher eventPublisher) {
+                       ApplicationEventPublisher eventPublisher,
+                       DriverVehicleAssignmentRepository driverVehicleAssignmentRepository) {
         this.tripRepository = tripRepository;
         this.tripMapper = tripMapper;
         this.shiftingRepository = shiftingRepository;
@@ -67,6 +69,7 @@ public class TripService {
         this.tripStatusHistoryRepository = tripStatusHistoryRepository;
         this.staffRepository = staffRepository;
         this.eventPublisher = eventPublisher;
+        this.driverVehicleAssignmentRepository = driverVehicleAssignmentRepository;
     }
 
     /**
@@ -212,6 +215,23 @@ public class TripService {
             vehicle.setStatus(wanted);
             vehicleRepository.save(vehicle);
         }
+        if (wanted != null) {
+            syncAssignmentStatus(vehicle, wanted);
+        }
+    }
+
+    /** Keeps the active DriverVehicleAssignment's lifecycle status in step with the trip. */
+    private void syncAssignmentStatus(Vehicle vehicle, String wantedVehicleStatus) {
+        driverVehicleAssignmentRepository.findByVehicleIdAndActiveTrue(vehicle.getId())
+                .stream().findFirst().ifPresent(a -> {
+                    if ("ON_TRIP".equals(wantedVehicleStatus) && "ASSIGNED".equals(a.getStatus())) {
+                        a.setStatus("ON_TRIP");
+                        driverVehicleAssignmentRepository.save(a);
+                    } else if ("AVAILABLE".equals(wantedVehicleStatus) && "ON_TRIP".equals(a.getStatus())) {
+                        a.setStatus("ASSIGNED");
+                        driverVehicleAssignmentRepository.save(a);
+                    }
+                });
     }
 
     @Transactional

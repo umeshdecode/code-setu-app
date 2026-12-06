@@ -24,6 +24,14 @@ public class Driver {
     @Column(name = "staff_id")
     private Long staffId;
 
+    /**
+     * The Staff row that IS this driver's own app login (staffType=DRIVER), set by
+     * DriverProvisioningService. Separate from {@link #staffId}, which records which
+     * dispatcher/admin manages this driver record, not a login identity.
+     */
+    @Column(name = "login_staff_id")
+    private Long loginStaffId;
+
     @NotBlank(message = "Name is mandatory")
     @Size(min = 2, max = 100, message = "Name must be between 2 and 100 characters")
     private String name;

@@ -78,6 +78,11 @@ public class PermissionConstants {
     public static final String TRIP_EXPENSE_UPDATE = PERM_PREFIX + "TRIP_EXPENSE_UPDATE";
     public static final String TRIP_EXPENSE_DELETE = PERM_PREFIX + "TRIP_EXPENSE_DELETE";
 
+    // driver self-service permissions (granted only to the DRIVER role — never TRIP_READ/
+    // VEHICLE_READ/etc, which would expose every other driver's data)
+    public static final String DRIVER_SELF_READ = PERM_PREFIX + "DRIVER_SELF_READ";
+    public static final String DRIVER_SELF_UPDATE = PERM_PREFIX + "DRIVER_SELF_UPDATE";
+
     // trip document permissions
     public static final String TRIP_DOCUMENT_CREATE = PERM_PREFIX + "TRIP_DOCUMENT_CREATE";
     public static final String TRIP_DOCUMENT_READ = PERM_PREFIX + "TRIP_DOCUMENT_READ";

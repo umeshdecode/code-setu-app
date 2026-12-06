@@ -51,8 +51,8 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
 
             // Driver.status is the employment status (ACTIVE / INACTIVE / SUSPENDED) and
             // Vehicle.status is the fleet status (AVAILABLE / ON_TRIP / MAINTENANCE / OUT_OF_SERVICE).
-            // Whether they are assigned is tracked by the active DriverVehicleAssignment row,
-            // so we validate here but never overwrite either status with "Assigned".
+            // Neither is overwritten here. Assignment lifecycle state lives on
+            // DriverVehicleAssignment.status (UNASSIGNED / ASSIGNED / ON_TRIP) instead.
             if ("INACTIVE".equals(driver.getStatus()) || "SUSPENDED".equals(driver.getStatus())) {
                 throw new IllegalStateException("Driver is " + driver.getStatus() + " and cannot be assigned");
             }
@@ -60,16 +60,20 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
                 throw new IllegalStateException("Vehicle is " + vehicle.getStatus() + " and cannot be assigned");
             }
 
-            // 🚨 critical logic: deactivate old assignments
-            List<DriverVehicleAssignment> existing =
+            // 🚨 Both sides must be currently unassigned — no silent reassignment.
+            List<DriverVehicleAssignment> driverExisting =
                     repository.findByDriverIdAndActiveTrue(driverId);
+            if (!driverExisting.isEmpty()) {
+                throw new IllegalStateException("Driver is already assigned to vehicle "
+                        + driverExisting.get(0).getVehicle().getRegistrationNumber() + ". Unassign first.");
+            }
 
-            existing.forEach(a -> {
-                a.setActive(false);
-                a.setUnassignedAt(LocalDateTime.now());
-            });
-
-            repository.saveAll(existing);
+            List<DriverVehicleAssignment> vehicleExisting =
+                    repository.findByVehicleIdAndActiveTrue(vehicleId);
+            if (!vehicleExisting.isEmpty()) {
+                throw new IllegalStateException("Vehicle is already assigned to driver "
+                        + vehicleExisting.get(0).getDriver().getName() + ". Unassign first.");
+            }
 
             DriverVehicleAssignment assignment = new DriverVehicleAssignment();
             assignment.setDriver(driver);
@@ -77,6 +81,7 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
             assignment.setStaffId(driver.getStaffId());
             assignment.setAssignedAt(LocalDateTime.now());
             assignment.setActive(true);
+            assignment.setStatus("ASSIGNED");
             return repository.save(assignment);
 
         } catch (Exception e) {
@@ -107,6 +112,7 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
                 assignedDriverToVehicleDto.setVehicleId(assignment.getVehicle().getId());
                 assignedDriverToVehicleDto.setRegistrationNumber(assignment.getVehicle().getRegistrationNumber());
                 assignedDriverToVehicleDto.setActive(assignment.getActive());
+                assignedDriverToVehicleDto.setStatus(assignment.getStatus());
                 assignedDriverToVehicleDto.setAssignedAt(assignment.getAssignedAt());
                 assignedDriverToVehicleDto.setRemarks(assignment.getRemarks());
                 assignedDriverToVehicleDto.setId(assignment.getId());
@@ -137,10 +143,12 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
                 SecurityUtils.verifyStaffAccess(vehicle.getStaffId());
 
                 assignment.setActive(false);
+                assignment.setStatus("UNASSIGNED");
                 assignment.setUnassignedAt(LocalDateTime.now());
 
                 repository.save(assignment);
-                // Statuses are left untouched: un-assigning ends the assignment row only.
+                // Driver.status/Vehicle.status are left untouched: only the assignment's
+                // own lifecycle status (and active flag) changes here.
 
             }
 

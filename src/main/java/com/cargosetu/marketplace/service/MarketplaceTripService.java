@@ -3,6 +3,7 @@ package com.cargosetu.marketplace.service;
 import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.marketplace.dto.LocationUpdateRequest;
 import com.cargosetu.marketplace.dto.TripEventRequest;
+import com.cargosetu.marketplace.dto.TripLocationResponse;
 import com.cargosetu.marketplace.entity.LoadPost;
 import com.cargosetu.marketplace.entity.MarketplaceBooking;
 import com.cargosetu.marketplace.entity.MarketplaceListing;
@@ -458,6 +459,43 @@ public class MarketplaceTripService {
             }
         } catch (Exception e) {
             log.error("Error updating trip location", e);
+            response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
+        }
+        return response;
+    }
+
+    public GenericDataDTO getLatestLocation(LoggedInUser user, Long tripId) {
+        GenericDataDTO response = new GenericDataDTO();
+        try {
+            MarketplaceTrip trip = tripRepository.findById(tripId).orElse(null);
+            if (trip == null) {
+                response.setResponseCode(CommonStatusCode.NOT_FOUND);
+                return response;
+            }
+            if (user != null && user.getCompanyId() != null && !isParticipant(user.getCompanyId(), trip)) {
+                response.setResponseCode(CommonStatusCode.FORBIDDEN);
+                response.setResponseMessege("Unauthorized to view this trip");
+                return response;
+            }
+            MktTripLocationHistory location = locationHistoryRepository
+                    .findFirstByTripIdOrderByCapturedAtDesc(tripId).orElse(null);
+            if (location == null) {
+                response.setResponseCode(CommonStatusCode.NOT_FOUND);
+                response.setResponseMessege("No location recorded for this trip yet");
+                return response;
+            }
+            response.setData(TripLocationResponse.builder()
+                    .tripId(location.getTripId())
+                    .vehicleId(location.getVehicleId())
+                    .lat(location.getLat())
+                    .lng(location.getLng())
+                    .accuracy(location.getAccuracy())
+                    .source(location.getSource())
+                    .capturedAt(location.getCapturedAt())
+                    .build());
+            response.setResponseCode(CommonStatusCode.SUCCESS);
+        } catch (Exception e) {
+            log.error("Error fetching latest trip location", e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
         }
         return response;

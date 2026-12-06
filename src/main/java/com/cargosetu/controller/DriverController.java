@@ -4,8 +4,10 @@ import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.dto.DriverDto;
 import com.cargosetu.model.Driver;
 import com.cargosetu.repo.DriverRepository;
+import com.cargosetu.service.DriverProvisioningService;
 import com.cargosetu.service.DriverService;
 import com.cargosetu.utils.BaseURL;
+import com.cargosetu.utils.GenericDataDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +29,9 @@ public class DriverController {
 
     @Autowired
     private DriverRepository driverRepository;
+
+    @Autowired
+    private DriverProvisioningService driverProvisioningService;
 
     @PostMapping
     public ResponseEntity<Driver> create(@AuthenticationPrincipal LoggedInUser user, @RequestBody DriverDto driver) {
@@ -62,6 +67,15 @@ public class DriverController {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(driverService.updateDriver(id, driver));
+    }
+
+    /** Staff-triggered action: grants this driver their own minimal app login. */
+    @PostMapping("/{id}/provision-login")
+    public ResponseEntity<GenericDataDTO> provisionLogin(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id) {
+        if (!ownedBy(driverRepository.findById(id).orElse(null), user)) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(driverProvisioningService.provisionLogin(id));
     }
 
     @DeleteMapping("/{id}")

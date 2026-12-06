@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
@@ -42,6 +43,12 @@ public class DriverVehicleAssignment {
 
     @NotNull(message = "Active status must be specified")
     private Boolean active = true; // Default to true for new assignments
+
+    // Lifecycle of the assignment itself, separate from Driver.status/Vehicle.status
+    // (which track employment/fleet condition, not assignment state).
+    @Pattern(regexp = "UNASSIGNED|ASSIGNED|ON_TRIP",
+            message = "Status must be UNASSIGNED, ASSIGNED, or ON_TRIP")
+    private String status = "ASSIGNED";
 
     @Size(max = 500, message = "Remarks cannot exceed 500 characters")
     private String remarks;
