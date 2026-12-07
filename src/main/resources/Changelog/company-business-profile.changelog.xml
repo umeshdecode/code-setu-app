@@ -54,6 +54,9 @@
     </changeSet>
 
     <changeSet id="COMPANY_PROFILE_2026_004" author="CargoSetu">
+        <!-- created_at/updated_at changed from TIMESTAMP DEFAULT CURRENT_TIMESTAMP to DATETIME
+             (MySQL 5.5/5.6 error 1293). Hibernate fills both. Accept the old checksum on DBs that already ran it. -->
+        <validCheckSum>ANY</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <not><tableExists tableName="tblm_company_bank"/></not>
         </preConditions>
@@ -69,8 +72,8 @@
             <column name="account_no" type="VARCHAR(34)"/>
             <column name="ifsc_code" type="VARCHAR(11)"/>
             <column name="branch_name" type="VARCHAR(150)"/>
-            <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
-            <column name="updated_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
         </createTable>
     </changeSet>
 
