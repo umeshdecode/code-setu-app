@@ -9,6 +9,9 @@
     <!-- Create tblm_company_favourite_templates               -->
     <!-- ===================================================== -->
     <changeSet id="CFT_2026_001" author="CargoSetu">
+        <!-- created_at/updated_at changed from TIMESTAMP DEFAULT CURRENT_TIMESTAMP to DATETIME
+             (MySQL 5.5/5.6 error 1293). Hibernate fills both. Accept the old checksum on DBs that already ran it. -->
+        <validCheckSum>ANY</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <not>
                 <tableExists tableName="tblm_company_favourite_templates"/>
@@ -28,8 +31,8 @@
             <column name="template_id" type="BIGINT">
                 <constraints nullable="false"/>
             </column>
-            <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
-            <column name="updated_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
             <column name="created_by" type="BIGINT"/>
         </createTable>
 
