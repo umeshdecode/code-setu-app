@@ -328,7 +328,7 @@ public class TemplateService {
         for (Map.Entry<String, Object> e : variables.entrySet()) {
             ctx.setVariable(e.getKey(), e.getValue());
         }
-        return pdfGenerator.generatePdf(buildStringEngine().process(htmlContent, ctx));
+        return pdfGenerator.generatePdf(renderTemplate(htmlContent, ctx));
     }
 
     /** Sends a quotation PDF to the customer's email. */
@@ -358,7 +358,7 @@ public class TemplateService {
         ctx.setVariable("extras", charges.getExtraCharges());
 
 
-        return buildStringEngine().process(htmlTemplate, ctx);
+        return renderTemplate(htmlTemplate, ctx);
     }
 
     private String renderHtml(String htmlTemplate, CompanyDTO company, Shifting shifting, Customer customer, Charges charges, QuotationDTO quotation, Map<String, Object> variableMap) {
@@ -384,7 +384,7 @@ public class TemplateService {
                 ctx.setVariable(entry.getKey(), entry.getValue());
             }
         }
-        return buildStringEngine().process(htmlTemplate, ctx);
+        return renderTemplate(htmlTemplate, ctx);
     }
 
     private static Map<String, Object> getChargesMap(Charges charges) {
@@ -427,6 +427,24 @@ public class TemplateService {
         customerMap.put("workEmail", customer.getWorkEmail());
         customerMap.put("uid", customer.getUuid());
         return customerMap;
+    }
+
+    /**
+     * {@code ${'data:image/png;base64,' + company.logoBase64}} makes SpEL join the strings, and SpEL
+     * refuses results over 100,000 characters, so a large logo, seal or signature broke the PDF.
+     * Templates (also ones saved in the database) are rewritten to let Thymeleaf join them instead.
+     */
+    static final java.util.regex.Pattern SPEL_DATA_URI = java.util.regex.Pattern.compile(
+            "\\$\\{\\s*'(data:[^']*)'\\s*\\+\\s*([A-Za-z_][\\w.]*)\\s*\\}");
+
+    static String safeDataUris(String html) {
+        if (html == null) return null;
+        return SPEL_DATA_URI.matcher(html).replaceAll(m ->
+                java.util.regex.Matcher.quoteReplacement("'" + m.group(1) + "' + ${" + m.group(2) + "}"));
+    }
+
+    private String renderTemplate(String html, Context ctx) {
+        return buildStringEngine().process(safeDataUris(html), ctx);
     }
 
     private SpringTemplateEngine buildStringEngine() {
@@ -595,7 +613,7 @@ public class TemplateService {
         ctx.setVariable("items", items);
         ctx.setVariable("totalItems", items.size());
 
-        String filledHtml = buildStringEngine().process(htmlContent, ctx);
+        String filledHtml = renderTemplate(htmlContent, ctx);
         return pdfGenerator.generatePdf(filledHtml);
     }
 

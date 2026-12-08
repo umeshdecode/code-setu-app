@@ -146,4 +146,38 @@ class QuotationTaxServiceTest {
         c.setGstNumber(null);
         assertFalse(tax.chargesTax(c));
     }
+
+    @Test
+    void commonGstPutsOneRateOnEveryCharge() {
+        Quotation q = quotation(line("TRANSPORT", "LUMP_SUM", "1", "10000", "18"), line("PACKING", "LUMP_SUM", "1", "5000", "5"));
+        q.setGstMode("COMMON");
+        q.setCommonGstRate(new BigDecimal("12"));
+        tax.calculate(q, tax.context(company("REGULAR", "27", null), customer(null), "27"));
+        eq("12", q.getLines().get(0).getGstRate());
+        eq("12", q.getLines().get(1).getGstRate());
+        eq("900", q.getCgst());
+        eq("900", q.getSgst());
+        eq("16800", q.getGrandTotal());
+    }
+
+    @Test
+    void chargeLeftOutOfGstCarriesNoTax() {
+        QuotationLine toll = line("OTHER", "LUMP_SUM", "1", "2000", "18");
+        toll.setGstApplicable(false);
+        Quotation q = quotation(line("PACKING", "LUMP_SUM", "1", "10000", "18"), toll);
+        tax.calculate(q, tax.context(company("REGULAR", "27", null), customer(null), "29"));
+        eq("12000", q.getTaxableTotal());
+        eq("1800", q.getIgst());
+        eq("0", toll.getIgst());
+        eq("13800", q.getGrandTotal());
+    }
+
+    @Test
+    void perChargeModeKeepsEachRate() {
+        Quotation q = quotation(line("TRANSPORT", "LUMP_SUM", "1", "10000", "5"), line("PACKING", "LUMP_SUM", "1", "5000", "18"));
+        q.setGstMode("PER_CHARGE");
+        q.setCommonGstRate(new BigDecimal("12"));
+        tax.calculate(q, tax.context(company("REGULAR", "27", null), customer(null), "29"));
+        eq("1400", q.getIgst());
+    }
 }

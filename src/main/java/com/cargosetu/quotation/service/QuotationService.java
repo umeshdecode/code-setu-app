@@ -175,6 +175,7 @@ public class QuotationService {
         q.setQuoteDate(LocalDate.now());
         q.setValidTill(LocalDate.now().plusDays(validityDays(company)));
         q.setTerms(company.getDefaultTerms());
+        q.setGstMode(options.defaultCode(OptionLists.GST_MODE));
         q.setLrPaymentTerm(customer.getDefaultLrPaymentTerm());
         if (shifting != null) {
             q.setShiftingId(shifting.getShiftingId());
@@ -337,6 +338,7 @@ public class QuotationService {
             c.setQuantity(l.getQuantity());
             c.setRate(l.getRate());
             c.setGstRate(l.getGstRate());
+            c.setGstApplicable(l.getGstApplicable());
             lines.add(c);
         }
         q.replaceLines(lines);
@@ -453,6 +455,7 @@ public class QuotationService {
             m.put("sacCode", l.getSacCode());
             m.put("rate", l.getRate());
             m.put("percentOfDeclared", Boolean.TRUE.equals(l.getPercentOfDeclared()));
+            m.put("gstApplicable", !Boolean.FALSE.equals(l.getGstApplicable()));
             m.put("amount", l.getAmount());
             m.put("gstRate", l.getGstRate() == null ? null : l.getGstRate().stripTrailingZeros().toPlainString() + "%");
             m.put("reverseCharge", Boolean.TRUE.equals(l.getReverseCharge()));
@@ -562,6 +565,7 @@ public class QuotationService {
         q.setTerms(trim(d.getTerms()));
         q.setNotes(trim(d.getNotes()));
         q.setTemplateId(d.getTemplateId());
+        applyGstMode(d, q);
 
         List<QuotationLineData> in = d.getLines() == null ? List.of() : d.getLines();
         if (in.isEmpty()) throw new IllegalArgumentException("Add at least one charge.");
@@ -572,6 +576,25 @@ public class QuotationService {
             lines.add(line(ld, ++order, company));
         }
         q.replaceLines(lines);
+    }
+
+    /** GST mode from the GST_MODE list; a common-rate mode needs an allowed GST_RATE. */
+    private void applyGstMode(QuotationData d, Quotation q) {
+        String mode = StringUtils.hasText(d.getGstMode()) ? d.getGstMode().trim() : options.defaultCode(OptionLists.GST_MODE);
+        if (mode != null && !options.isValid(OptionLists.GST_MODE, mode)) {
+            throw new IllegalArgumentException("Unknown GST option " + d.getGstMode());
+        }
+        q.setGstMode(mode);
+        if (!taxService.isCommonGst(mode)) {
+            q.setCommonGstRate(null);
+            return;
+        }
+        BigDecimal rate = d.getCommonGstRate();
+        if (rate == null) rate = new BigDecimal(Optional.ofNullable(options.defaultCode(OptionLists.GST_RATE)).orElse("0"));
+        if (!options.isValid(OptionLists.GST_RATE, rate.stripTrailingZeros().toPlainString())) {
+            throw new IllegalArgumentException("GST rate " + rate.stripTrailingZeros().toPlainString() + "% is not allowed.");
+        }
+        q.setCommonGstRate(rate);
     }
 
     private QuotationLine line(QuotationLineData d, int order, Company company) {
@@ -609,6 +632,7 @@ public class QuotationService {
             throw new IllegalArgumentException("GST rate " + gst.stripTrailingZeros().toPlainString() + "% on line " + order + " is not allowed.");
         }
         l.setGstRate(gst);
+        l.setGstApplicable(d.getGstApplicable() == null || d.getGstApplicable());
         return l;
     }
 
@@ -769,6 +793,8 @@ public class QuotationService {
         q.setTerms(s.getTerms());
         q.setNotes(s.getNotes());
         q.setTemplateId(s.getTemplateId());
+        q.setGstMode(s.getGstMode());
+        q.setCommonGstRate(s.getCommonGstRate());
     }
 
     QuotationData toData(Quotation q, Customer c) {
@@ -815,6 +841,8 @@ public class QuotationService {
         d.setPlaceOfSupply(q.getPlaceOfSupply());
         d.setPlaceOfSupplyName(q.getPlaceOfSupply() == null ? null : options.stateName(q.getPlaceOfSupply()));
         d.setTaxMode(q.getTaxMode());
+        d.setGstMode(StringUtils.hasText(q.getGstMode()) ? q.getGstMode() : options.defaultCode(OptionLists.GST_MODE));
+        d.setCommonGstRate(q.getCommonGstRate());
         d.setSubtotal(q.getSubtotal());
         d.setDiscountPercent(q.getDiscountPercent());
         d.setDiscountAmount(q.getDiscountAmount());
@@ -848,6 +876,7 @@ public class QuotationService {
             ld.setQuantity(l.getQuantity());
             ld.setRate(l.getRate());
             ld.setGstRate(l.getGstRate());
+            ld.setGstApplicable(!Boolean.FALSE.equals(l.getGstApplicable()));
             ld.setAmount(l.getAmount());
             ld.setDiscount(l.getDiscount());
             ld.setTaxableValue(l.getTaxableValue());

@@ -16,6 +16,8 @@ public class QuotationLineData {
     private BigDecimal quantity;
     private BigDecimal rate;
     private BigDecimal gstRate;
+    /** Null means true. */
+    private Boolean gstApplicable;
     // Filled by the server
     private BigDecimal amount;
     private BigDecimal discount;

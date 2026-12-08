@@ -39,7 +39,7 @@
   <table class="brand"><tr>
     <td style="width:58%">
       <table><tr>
-        <td th:if="${company.logoBase64 != null}" style="width:70px"><img th:src="${'data:image/png;base64,' + company.logoBase64}" style="height:52px; max-width:66px"/></td>
+        <td th:if="${company.logoBase64 != null}" style="width:70px"><img th:src="'data:image/png;base64,' + ${company.logoBase64}" style="height:52px; max-width:66px"/></td>
         <td>
           <div class="co-name" th:text="${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">Company</div>
           <div th:text="${company.address}"></div>
@@ -163,7 +163,7 @@
           <div th:text="${lr.deliveredAt}"></div>
           <div th:text="${lr.podConditionLabel}"></div>
           <div class="small" th:if="${lr.podRemarks != null}" th:text="${lr.podRemarks}"></div>
-          <img th:if="${podSignatureBase64 != null}" th:src="${'data:image/png;base64,' + podSignatureBase64}" style="height:36px"/>
+          <img th:if="${podSignatureBase64 != null}" th:src="'data:image/png;base64,' + ${podSignatureBase64}" style="height:36px"/>
         </th:block>
         <th:block th:unless="${lr.delivered}">
           <div class="small">Received the above goods in good condition.</div>
@@ -179,8 +179,8 @@
       <div>This is a computer generated consignment note.</div>
     </td>
     <td class="sign" style="width:50%">
-      <img th:if="${company.sealBase64 != null}" th:src="${'data:image/png;base64,' + company.sealBase64}" style="height:56px; margin-right:10px"/>
-      <img th:if="${company.signatureBase64 != null}" th:src="${'data:image/png;base64,' + company.signatureBase64}" style="height:40px"/>
+      <img th:if="${company.sealBase64 != null}" th:src="'data:image/png;base64,' + ${company.sealBase64}" style="height:56px; margin-right:10px"/>
+      <img th:if="${company.signatureBase64 != null}" th:src="'data:image/png;base64,' + ${company.signatureBase64}" style="height:40px"/>
       <div>For <b th:text="${company.companyName}"></b></div>
       <div class="muted" th:text="${company.signatoryName != null ? company.signatoryName : 'Authorised signatory'}"></div>
     </td>
