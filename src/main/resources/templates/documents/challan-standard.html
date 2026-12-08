@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<title>Truck hire challan</title>
+<style>
+  :root { --brand: #1f4e79; }
+  @page { size: A4; margin: 12mm 10mm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 10px; color: #222; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { vertical-align: top; }
+  .brand { border-bottom: 3px solid var(--brand); padding-bottom: 6px; }
+  .co-name { font-size: 17px; font-weight: bold; color: var(--brand); }
+  .muted { color: #666; }
+  .title { font-size: 14px; font-weight: bold; color: var(--brand); text-align: right; }
+  .meta td { padding: 2px 0 2px 8px; }
+  .meta td.v { text-align: right; font-weight: bold; }
+  .box { border: 1px solid #bbb; padding: 6px; }
+  .label { font-weight: bold; color: var(--brand); font-size: 9px; text-transform: uppercase; margin-bottom: 2px; }
+  .grid td { border: 1px solid #bbb; padding: 4px 5px; }
+  .grid th { background: var(--brand); color: #fff; padding: 4px 5px; font-size: 9px; text-align: left; border: 1px solid var(--brand); }
+  .num { text-align: right; }
+  .total td { font-weight: bold; background: #f3f5f8; }
+  .gap { height: 8px; }
+  .sign { text-align: right; }
+</style>
+</head>
+<body th:style="${company.brandColor != null ? '--brand:' + company.brandColor : ''}">
+<table class="brand"><tr>
+  <td style="width:58%">
+    <table><tr>
+      <td th:if="${company.logoBase64 != null}" style="width:70px"><img th:src="'data:image/png;base64,' + ${company.logoBase64}" style="height:52px; max-width:66px"/></td>
+      <td>
+        <div class="co-name" th:text="${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">Company</div>
+        <div th:text="${company.address}"></div>
+        <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
+        <div th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN: <b th:text="${company.gstNumber}"></b></div>
+        <div th:text="${company.contactNo1}"></div>
+      </td>
+    </tr></table>
+  </td>
+  <td style="width:42%">
+    <div class="title" th:text="${challan.hired ? 'LORRY HIRE CHALLAN' : 'DISPATCH CHALLAN'}">LORRY HIRE CHALLAN</div>
+    <table class="meta">
+      <tr><td class="muted">Challan no.</td><td class="v" th:text="${challan.displayNo}"></td></tr>
+      <tr><td class="muted">Date</td><td class="v" th:text="${challan.challanDate}"></td></tr>
+      <tr><td class="muted">From</td><td class="v" th:text="${challan.fromCity}"></td></tr>
+      <tr><td class="muted">To</td><td class="v" th:text="${challan.toCity}"></td></tr>
+    </table>
+  </td>
+</tr></table>
+
+<div class="gap"></div>
+<table><tr>
+  <td style="width:50%; padding-right:4px">
+    <div class="box">
+      <div class="label">Vehicle</div>
+      <div style="font-size:13px; font-weight:bold" th:text="${challan.vehicleNo}"></div>
+      <div class="muted" th:text="${challan.vehicleSourceLabel}"></div>
+      <th:block th:if="${challan.hired}">
+        <div th:if="${challan.ownerName != null}">Owner / broker: <b th:text="${challan.ownerName}"></b></div>
+        <div th:if="${challan.ownerPhone != null}">Phone: <span th:text="${challan.ownerPhone}"></span></div>
+        <div th:if="${challan.ownerPan != null}">PAN: <span th:text="${challan.ownerPan}"></span></div>
+      </th:block>
+    </div>
+  </td>
+  <td style="width:50%; padding-left:4px">
+    <div class="box">
+      <div class="label">Driver</div>
+      <div style="font-weight:bold" th:text="${challan.driverName != null ? challan.driverName : '-'}"></div>
+      <div th:if="${challan.driverPhone != null}">Phone: <span th:text="${challan.driverPhone}"></span></div>
+      <div th:if="${challan.driverLicenseNo != null}">Licence: <span th:text="${challan.driverLicenseNo}"></span></div>
+    </div>
+  </td>
+</tr></table>
+
+<div class="gap"></div>
+<table class="grid">
+  <tr><th>#</th><th>LR no.</th><th>Date</th><th>Consignor</th><th>Consignee</th><th>To</th><th class="num">Pkgs</th><th class="num">Wt (kg)</th><th>Freight</th><th>E-way bill</th></tr>
+  <tr th:each="r, s : ${lrs}">
+    <td th:text="${s.count}"></td>
+    <td th:text="${r.lrNo}"></td>
+    <td th:text="${r.lrDate}"></td>
+    <td th:text="${r.consignor}"></td>
+    <td th:text="${r.consignee}"></td>
+    <td th:text="${r.to}"></td>
+    <td class="num" th:text="${r.packages}"></td>
+    <td class="num" th:text="${r.weight}"></td>
+    <td th:text="${r.paymentTerm}"></td>
+    <td th:text="${r.ewayBillNo}"></td>
+  </tr>
+  <tr class="total"><td colspan="6">Total</td><td class="num" th:text="${challan.totalPackages}"></td><td class="num" th:text="${challan.totalWeight}"></td><td colspan="2"></td></tr>
+</table>
+
+<div class="gap"></div>
+<table><tr>
+  <td style="width:55%; padding-right:4px">
+    <div class="box" style="min-height:60px">
+      <div class="label">Remarks</div>
+      <div th:text="${challan.remarks}"></div>
+    </div>
+  </td>
+  <td style="width:45%; padding-left:4px">
+    <table class="grid" th:if="${challan.hired and challan.hireAmount != null}">
+      <tr><td>Lorry hire</td><td class="num" th:text="${'Rs ' + inr.format(challan.hireAmount)}"></td></tr>
+      <tr><td>Advance paid</td><td class="num" th:text="${'Rs ' + inr.format(challan.advanceAmount != null ? challan.advanceAmount : 0)}"></td></tr>
+      <tr class="total"><td>Balance payable</td><td class="num" th:text="${'Rs ' + inr.format(challan.balanceAmount)}"></td></tr>
+    </table>
+  </td>
+</tr></table>
+
+<table style="margin-top:30px"><tr>
+  <td style="width:50%; vertical-align:bottom">
+    <div style="border-top:1px solid #999; width:70%" class="muted">Driver / owner signature</div>
+  </td>
+  <td class="sign" style="width:50%">
+    <img th:if="${company.sealBase64 != null}" th:src="'data:image/png;base64,' + ${company.sealBase64}" style="height:56px; margin-right:10px"/>
+    <img th:if="${company.signatureBase64 != null}" th:src="'data:image/png;base64,' + ${company.signatureBase64}" style="height:40px"/>
+    <div>For <b th:text="${company.companyName}"></b></div>
+    <div class="muted" th:text="${company.signatoryName != null ? company.signatoryName : 'Authorised signatory'}"></div>
+  </td>
+</tr></table>
+</body>
+</html>

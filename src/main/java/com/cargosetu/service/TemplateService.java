@@ -14,6 +14,8 @@ import com.cargosetu.model.CompanyFavouriteTemplate;
 import com.cargosetu.model.Template;
 import com.cargosetu.repo.*;
 import com.cargosetu.utils.ApplicationUtils;
+import com.cargosetu.utils.IndianMoney;
+import com.cargosetu.utils.OptionLists;
 import com.cargosetu.utils.SecurityUtils;
 import com.cargosetu.utils.utillity.FileUtility;
 import com.cargosetu.utils.utillity.PdfGenerator;
@@ -58,6 +60,10 @@ public class TemplateService {
     private final com.cargosetu.notification.infrastructure.channel.EmailChannelSender emailChannelSender;
     private final CompanyFavouriteTemplateRepository companyFavouriteTemplateRepository;
     private final com.cargosetu.shifting.repository.ShiftInventoryItemRepository shiftInventoryItemRepository;
+    private final CompanyBankDetailsRepository bankDetailsRepository;
+    private final OptionListService optionListService;
+    private final com.cargosetu.quotation.repository.QuotationRepository quotationRepository;
+    private final com.cargosetu.lr.repository.LorryReceiptRepository lorryReceiptRepository;
 
     /** S3 config key — maps to bucket "cargosetu-uploads", folder prefix "documents/" */
     private static final String S3_CONFIG_KEY = "DOCUMENTS";
@@ -77,26 +83,32 @@ public class TemplateService {
         templateRepository.save(template);
     }
 
+    /**
+     * Templates of a type that the current company may use (built-in ones and its own uploads),
+     * its favourite first; without a favourite the built-in template in the default style is first.
+     */
     public Page<Template> getTemplatesByType(String type, int pageNumber, int pageSize) {
         Pageable pageable = PageRequest.of(pageNumber, pageSize);
-        Page<Template> page = templateRepository.findByTypeOrderByIsFavoriteTemplateDesc(type, pageable);
-
         Integer companyIdInt = ApplicationUtils.getCurrentCompanyId();
-        if (companyIdInt != null) {
-            Long companyId = companyIdInt.longValue();
-            Optional<CompanyFavouriteTemplate> favOpt =
-                    companyFavouriteTemplateRepository.findByCompanyIdAndTemplateType(companyId, type);
-            if (favOpt.isPresent()) {
-                Long favTemplateId = favOpt.get().getTemplateId();
-                List<Template> list = new ArrayList<>(page.getContent());
-                for (Template t : list) {
-                    t.setFavoriteTemplate(Objects.equals(t.getId(), favTemplateId));
-                }
-                list.sort((a, b) -> Boolean.compare(b.isFavoriteTemplate(), a.isFavoriteTemplate()));
-                return new PageImpl<>(list, pageable, page.getTotalElements());
+        Long companyId = companyIdInt == null ? null : companyIdInt.longValue();
+        List<Template> list = new ArrayList<>(templateRepository.findUsable(type, companyId == null ? -1L : companyId));
+        Long favTemplateId = companyId == null ? null : companyFavouriteTemplateRepository
+                .findByCompanyIdAndTemplateType(companyId, type).map(CompanyFavouriteTemplate::getTemplateId).orElse(null);
+        if (favTemplateId == null || list.stream().noneMatch(t -> Objects.equals(t.getId(), favTemplateId))) {
+            String style = optionListService.defaultCode(OptionLists.TEMPLATE_STYLE);
+            Long builtIn = list.stream().filter(t -> t.getCompanyId() == null && Objects.equals(style, t.getStyleCode()))
+                    .map(Template::getId).findFirst().orElse(null);
+            if (builtIn != null || favTemplateId != null) {
+                Long fav = builtIn;
+                list.forEach(t -> t.setFavoriteTemplate(Objects.equals(t.getId(), fav)));
             }
+        } else {
+            list.forEach(t -> t.setFavoriteTemplate(Objects.equals(t.getId(), favTemplateId)));
         }
-        return page;
+        list.sort((a, b) -> Boolean.compare(b.isFavoriteTemplate(), a.isFavoriteTemplate()));
+        int from = Math.min(list.size(), pageNumber * pageSize);
+        int to = Math.min(list.size(), from + pageSize);
+        return new PageImpl<>(list.subList(from, to), pageable, list.size());
     }
 
     public void setDefaultTemplate(Long templateId) {
@@ -161,10 +173,7 @@ public class TemplateService {
         Company company = companyRepository.findById(customer.getCompanyId())
                 .orElseThrow(() -> new RuntimeException("Company not found for customer"));
 
-        String logoB64 = companyService.getAssetAsBase64(company.getCompanyId(), "LOGO");
-        String sealB64 = companyService.getAssetAsBase64(company.getCompanyId(), "SEAL");
-
-        CompanyDTO companyDTO = CompanyDTO.from(company, logoB64, sealB64);
+        CompanyDTO companyDTO = documentCompany(company);
 
         double subTotal = computeSubTotal(charges);
         double gstAmount = nullSafe(charges.getGstCharge());
@@ -243,6 +252,31 @@ public class TemplateService {
         emailChannelSender.sendEmailWithAttachment(customer.getEmail(), subject, body, pdf, attachmentName);
     }
 
+    /** Default brand colour of the built-in document templates. */
+    private static final String DEFAULT_BRAND_COLOR = "#1f4e79";
+
+    /**
+     * Company details for printed documents: logo, seal (or an older STAMP upload), signature
+     * and bank details, which live in their own tables.
+     */
+    private CompanyDTO documentCompany(Company company) {
+        Integer id = company.getCompanyId();
+        String seal = companyService.getAssetAsBase64(id, "SEAL");
+        if (seal == null) seal = companyService.getAssetAsBase64(id, "STAMP");
+        CompanyDTO dto = CompanyDTO.from(company, companyService.getAssetAsBase64(id, "LOGO"), seal);
+        dto.setSignatureBase64(companyService.getAssetAsBase64(id, "SIGNATURE"));
+        bankDetailsRepository.findByCompanyId(id).ifPresent(b -> {
+            dto.setBankName(b.getBankName());
+            dto.setAccountHolder(b.getAccountHolder());
+            dto.setAccountNo(b.getAccountNo());
+            dto.setIfscCode(b.getIfscCode());
+            dto.setBankBranch(b.getBranchName());
+        });
+        String color = company.getBrandColor();
+        dto.setBrandColor(color != null && color.trim().matches("#[0-9A-Fa-f]{6}") ? color.trim() : DEFAULT_BRAND_COLOR);
+        return dto;
+    }
+
     /** Name of the built-in quotation template that renders saved quotations (lines and GST split). */
     public static final String STANDARD_QUOTATION_TEMPLATE = "Standard quotation (GST)";
 
@@ -253,29 +287,46 @@ public class TemplateService {
      * templates keep rendering.
      */
     public byte[] renderQuotationRecord(Integer companyId, Long templateId, Map<String, Object> variables) throws Exception {
+        return renderDocument(companyId, "QUOTATION", STANDARD_QUOTATION_TEMPLATE, templateId, variables);
+    }
+
+    /** Names of the built-in LR and challan templates (Phase D). */
+    public static final String STANDARD_LR_TEMPLATE = "Standard LR";
+    public static final String STANDARD_CHALLAN_TEMPLATE = "Standard truck hire challan";
+
+    /**
+     * Renders a saved document record to PDF with the company's branding. Template order: the one
+     * asked for, the company's favourite for {@code type}, the built-in {@code standardName}, then
+     * any global template of that type.
+     */
+    public byte[] renderDocument(Integer companyId, String type, String standardName, Long templateId,
+                                 Map<String, Object> variables) throws Exception {
         SecurityUtils.verifyCompanyAccess(companyId);
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new RuntimeException("Company not found"));
-        String logoB64 = companyService.getAssetAsBase64(company.getCompanyId(), "LOGO");
-        String sealB64 = companyService.getAssetAsBase64(company.getCompanyId(), "SEAL");
-        CompanyDTO companyDTO = CompanyDTO.from(company, logoB64, sealB64);
+        CompanyDTO companyDTO = documentCompany(company);
 
         Template tmpl = null;
         if (templateId != null) {
             tmpl = templateRepository.findById(templateId)
+                    .filter(t -> t.getCompanyId() == null || t.getCompanyId().equals(companyId.longValue()))
                     .orElseThrow(() -> new RuntimeException("Template not found: " + templateId));
         }
         if (tmpl == null) {
             tmpl = companyFavouriteTemplateRepository
-                    .findByCompanyIdAndTemplateType(companyId.longValue(), "QUOTATION")
+                    .findByCompanyIdAndTemplateType(companyId.longValue(), type)
                     .flatMap(f -> templateRepository.findById(f.getTemplateId()))
                     .orElse(null);
         }
+        String defaultStyle = optionListService.defaultCode(OptionLists.TEMPLATE_STYLE);
+        if (tmpl == null && defaultStyle != null) {
+            tmpl = templateRepository.findFirstByTypeAndStyleCodeAndCompanyIdIsNull(type, defaultStyle).orElse(null);
+        }
         if (tmpl == null) {
-            tmpl = templateRepository.findFirstByTypeAndNameAndCompanyIdIsNull("QUOTATION", STANDARD_QUOTATION_TEMPLATE)
-                    .or(() -> templateRepository.findByTypeAndIsFavoriteTemplateTrue("QUOTATION"))
-                    .or(() -> templateRepository.findFirstByTypeOrderByIdAsc("QUOTATION"))
-                    .orElseThrow(() -> new RuntimeException("No active QUOTATION template in DB"));
+            tmpl = (standardName == null ? Optional.<Template>empty() : templateRepository.findFirstByTypeAndNameAndCompanyIdIsNull(type, standardName))
+                    .or(() -> templateRepository.findByTypeAndIsFavoriteTemplateTrue(type))
+                    .or(() -> templateRepository.findFirstByTypeOrderByIdAsc(type))
+                    .orElseThrow(() -> new RuntimeException("No active " + type + " template in DB"));
         }
         String htmlContent;
         if (tmpl.getFilePath() != null && !tmpl.getFilePath().isEmpty()) {
@@ -285,12 +336,16 @@ public class TemplateService {
             htmlContent = tmpl.getHtmlContent();
         }
         Context ctx = new Context();
+        ctx.setVariable("inr", new IndianMoney());
         ctx.setVariable("company", companyDTO);
         ctx.setVariable("extras", java.util.Collections.emptyList());
+        // Built-in templates hold every style; the template row's style code picks one (s-classic, s-modern...).
+        String style = tmpl.getStyleCode() != null ? tmpl.getStyleCode() : (defaultStyle != null ? defaultStyle : "MODERN");
+        ctx.setVariable("docStyle", "s-" + style.toLowerCase(java.util.Locale.ROOT));
         for (Map.Entry<String, Object> e : variables.entrySet()) {
             ctx.setVariable(e.getKey(), e.getValue());
         }
-        return pdfGenerator.generatePdf(buildStringEngine().process(htmlContent, ctx));
+        return pdfGenerator.generatePdf(renderTemplate(htmlContent, ctx));
     }
 
     /** Sends a quotation PDF to the customer's email. */
@@ -304,6 +359,7 @@ public class TemplateService {
     private String renderHtml(String htmlTemplate, CompanyDTO company, Shifting shifting, Customer customer, Charges charges, QuotationDTO quotation) {
 
         Context ctx = new Context();
+        ctx.setVariable("inr", new IndianMoney());
 
         Map<String, Object> customerMap = getCustomerMap(customer);
 
@@ -319,12 +375,13 @@ public class TemplateService {
         ctx.setVariable("extras", charges.getExtraCharges());
 
 
-        return buildStringEngine().process(htmlTemplate, ctx);
+        return renderTemplate(htmlTemplate, ctx);
     }
 
     private String renderHtml(String htmlTemplate, CompanyDTO company, Shifting shifting, Customer customer, Charges charges, QuotationDTO quotation, Map<String, Object> variableMap) {
 
         Context ctx = new Context();
+        ctx.setVariable("inr", new IndianMoney());
 
         Map<String, Object> customerMap = getCustomerMap(customer);
 
@@ -344,7 +401,7 @@ public class TemplateService {
                 ctx.setVariable(entry.getKey(), entry.getValue());
             }
         }
-        return buildStringEngine().process(htmlTemplate, ctx);
+        return renderTemplate(htmlTemplate, ctx);
     }
 
     private static Map<String, Object> getChargesMap(Charges charges) {
@@ -387,6 +444,24 @@ public class TemplateService {
         customerMap.put("workEmail", customer.getWorkEmail());
         customerMap.put("uid", customer.getUuid());
         return customerMap;
+    }
+
+    /**
+     * {@code ${'data:image/png;base64,' + company.logoBase64}} makes SpEL join the strings, and SpEL
+     * refuses results over 100,000 characters, so a large logo, seal or signature broke the PDF.
+     * Templates (also ones saved in the database) are rewritten to let Thymeleaf join them instead.
+     */
+    static final java.util.regex.Pattern SPEL_DATA_URI = java.util.regex.Pattern.compile(
+            "\\$\\{\\s*'(data:[^']*)'\\s*\\+\\s*([A-Za-z_][\\w.]*)\\s*\\}");
+
+    static String safeDataUris(String html) {
+        if (html == null) return null;
+        return SPEL_DATA_URI.matcher(html).replaceAll(m ->
+                java.util.regex.Matcher.quoteReplacement("'" + m.group(1) + "' + ${" + m.group(2) + "}"));
+    }
+
+    private String renderTemplate(String html, Context ctx) {
+        return buildStringEngine().process(safeDataUris(html), ctx);
     }
 
     private SpringTemplateEngine buildStringEngine() {
@@ -455,10 +530,7 @@ public class TemplateService {
             Company company = companyRepository.findById(customer.getCompanyId())
                     .orElseThrow(() -> new RuntimeException("Company not found for customer"));
 
-            String logoB64 = companyService.getAssetAsBase64(company.getCompanyId(), "LOGO");
-            String sealB64 = companyService.getAssetAsBase64(company.getCompanyId(), "SEAL");
-
-            CompanyDTO companyDTO = CompanyDTO.from(company, logoB64, sealB64);
+            CompanyDTO companyDTO = documentCompany(company);
 
             double subTotal = computeSubTotal(charges);
             double gstAmount = nullSafe(charges.getGstCharge());
@@ -472,6 +544,7 @@ public class TemplateService {
                     .build();
 
             Context ctx = new Context();
+            ctx.setVariable("inr", new IndianMoney());
 
             Template tmpl = templateRepository.findFirstByTypeOrderByIdAsc("INVOICE").orElseThrow(() -> new RuntimeException("No active Invoice template "));
             String htmlContent;
@@ -503,64 +576,122 @@ public class TemplateService {
         return null;
     }
 
+    /**
+     * Packing list PDF of a shifting: one row per inventory item with its tag number, room,
+     * packing materials, condition (PACKING_CONDITION short code), value and a delivery tick box.
+     */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public byte[] generatePackingListPdf(Long shiftingId, Long templateId) throws Exception {
         Shifting shifting = shiftingRepository.findShiftingWithCustomerAndCharges(shiftingId)
                 .orElseThrow(() -> new RuntimeException("Shifting not found"));
-
         Customer customer = shifting.getCustomer();
-        Integer effectiveCompanyId = shifting.getCompanyId() != null ? shifting.getCompanyId() : customer.getCompanyId();
-        SecurityUtils.verifyCompanyAccess(effectiveCompanyId);
-        Company company = companyRepository.findById(effectiveCompanyId)
-                .orElseThrow(() -> new RuntimeException("Company not found for customer"));
+        Integer companyId = shifting.getCompanyId() != null ? shifting.getCompanyId() : customer.getCompanyId();
+        SecurityUtils.verifyCompanyAccess(companyId);
+        return renderDocument(companyId, "PACKING_LIST", null, templateId, packingListVariables(shifting));
+    }
 
-        String logoB64 = companyService.getAssetAsBase64(company.getCompanyId(), "LOGO");
-        String sealB64 = companyService.getAssetAsBase64(company.getCompanyId(), "SEAL");
+    Map<String, Object> packingListVariables(Shifting shifting) {
+        Customer customer = shifting.getCustomer();
+        List<com.cargosetu.shifting.entity.ShiftInventoryItem> items =
+                shiftInventoryItemRepository.findByShifting_ShiftingIdOrderByIdAsc(shifting.getShiftingId());
+        List<com.cargosetu.model.OptionItem> conditions = optionListService.list(OptionLists.PACKING_CONDITION);
 
-        CompanyDTO companyDTO = CompanyDTO.from(company, logoB64, sealB64);
-        List<com.cargosetu.shifting.entity.ShiftInventoryItem> items = shiftInventoryItemRepository.findByShifting_ShiftingIdOrderByIdAsc(shiftingId);
-
-        Template tmpl = null;
-        if (templateId != null) {
-            tmpl = templateRepository.findById(templateId).orElse(null);
-        } else {
-            Long compId = company.getCompanyId() != null ? company.getCompanyId().longValue() : null;
-            if (compId != null) {
-                Optional<CompanyFavouriteTemplate> fav = companyFavouriteTemplateRepository.findByCompanyIdAndTemplateType(compId, "PACKING_LIST");
-                if (fav.isPresent()) {
-                    tmpl = templateRepository.findById(fav.get().getTemplateId()).orElse(null);
-                }
-            }
-            if (tmpl == null) {
-                tmpl = templateRepository.findByTypeAndIsFavoriteTemplateTrue("PACKING_LIST")
-                        .orElseGet(() -> templateRepository.findFirstByTypeOrderByIdAsc("PACKING_LIST").orElse(null));
-            }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        int packages = 0;
+        double value = 0;
+        java.util.Set<String> rooms = new java.util.LinkedHashSet<>();
+        for (var it : items) {
+            Map<String, Object> r = new HashMap<>();
+            int qty = it.getQuantity() == null || it.getQuantity() < 1 ? 1 : it.getQuantity();
+            r.put("tagNo", it.getPackageNumber());
+            r.put("room", it.getRoomName());
+            r.put("itemName", it.getItemName());
+            r.put("category", it.getCategory());
+            r.put("quantity", qty);
+            String packing = it.getShiftInventoryPackagings() == null ? null : it.getShiftInventoryPackagings().stream()
+                    .map(pk -> pk.getPackagingMaterial() == null ? null : pk.getPackagingMaterial().getMaterialName())
+                    .filter(n -> n != null && !n.isBlank()).distinct().reduce((x, y) -> x + " + " + y).orElse(null);
+            r.put("packing", packing);
+            com.cargosetu.model.OptionItem cond = conditionOf(conditions, it.getConditionStatus());
+            r.put("conditionCode", cond != null ? OptionListService.parseMeta(cond).path("short").asText(cond.getCode())
+                    : (it.getConditionStatus() == null ? "" : it.getConditionStatus()));
+            r.put("conditionLabel", cond != null ? cond.getLabel() : it.getConditionStatus());
+            r.put("remarks", it.getRemarks());
+            r.put("value", it.getDeclaredValue());
+            r.put("unloaded", Boolean.TRUE.equals(it.getUnloaded()));
+            rows.add(r);
+            packages += qty;
+            if (it.getDeclaredValue() != null) value += it.getDeclaredValue();
+            if (it.getRoomName() != null) rooms.add(it.getRoomName());
+        }
+        List<Map<String, Object>> legend = new ArrayList<>();
+        for (var c : conditions) {
+            legend.add(Map.of("code", OptionListService.parseMeta(c).path("short").asText(c.getCode()), "label", c.getLabel()));
         }
 
-        String htmlContent;
-        if (tmpl != null) {
-            try {
-                if (tmpl.getFilePath() != null && !tmpl.getFilePath().isEmpty()) {
-                    byte[] fileBytes = s3StorageService.downloadFile(tmpl.getFilePath(), S3_CONFIG_KEY);
-                    htmlContent = new String(fileBytes, java.nio.charset.StandardCharsets.UTF_8);
-                } else {
-                    htmlContent = tmpl.getHtmlContent();
-                }
-            } catch (Exception e) {
-                throw new RuntimeException("Failed to read template file from S3: " + tmpl.getFilePath(), e);
-            }
-        } else {
-            htmlContent = getDefaultPackingListTemplateHtml();
-        }
+        Map<String, Object> list = new HashMap<>();
+        String name = customer.getDisplayName() != null && !customer.getDisplayName().isBlank() ? customer.getDisplayName()
+                : ((customer.getFirstName() == null ? "" : customer.getFirstName()) + " " + (customer.getLastName() == null ? "" : customer.getLastName())).trim();
+        list.put("customerName", name);
+        list.put("customerMobile", customer.getMobileNo());
+        list.put("fromAddress", joinAddress(shifting.getFromAddress(), shifting.getFromArea(), shifting.getShiftFromCity(), shifting.getFromPincode()));
+        list.put("toAddress", joinAddress(shifting.getToAddress(), shifting.getToArea(), shifting.getShiftToCity(), shifting.getToPincode()));
+        list.put("fromFloor", floorText(shifting.getFromFloor(), shifting.getFromLift()));
+        list.put("toFloor", floorText(shifting.getToFloor(), shifting.getToLift()));
+        list.put("fromCity", shifting.getShiftFromCity());
+        list.put("toCity", shifting.getShiftToCity());
+        list.put("moveDate", shifting.getShiftingStartDate() == null ? null
+                : shifting.getShiftingStartDate().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy")));
+        list.put("listNo", "PKL-" + shifting.getShiftingId());
+        com.cargosetu.quotation.entity.Quotation q = shifting.getAcceptedQuotationId() != null
+                ? quotationRepository.findById(shifting.getAcceptedQuotationId()).orElse(null)
+                : quotationRepository.findFirstByShiftingIdAndIsDeleteFalseOrderByCreatedAtDesc(shifting.getShiftingId()).orElse(null);
+        list.put("quotationNo", q == null ? null : q.getQuotationNo());
+        var lr = lorryReceiptRepository.findByShiftingIdAndIsDeleteFalseOrderByCreatedAtDesc(shifting.getShiftingId())
+                .stream().filter(l -> l.getLrNo() != null).findFirst().orElse(null);
+        list.put("lrNo", lr == null ? null : lr.getLrNo());
+        list.put("vehicleNo", lr == null ? null : lr.getVehicleNo());
+        list.put("itemCount", rows.size());
+        list.put("packageCount", packages);
+        list.put("roomCount", rooms.size());
+        list.put("declaredValue", java.math.BigDecimal.valueOf(value));
 
-        Context ctx = new Context();
-        ctx.setVariable("company", companyDTO);
-        ctx.setVariable("customer", getCustomerMap(customer));
-        ctx.setVariable("shifting", getShiftingMap(shifting));
-        ctx.setVariable("items", items);
-        ctx.setVariable("totalItems", items.size());
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("packingList", list);
+        vars.put("items", rows);
+        vars.put("conditions", legend);
+        // Older uploaded packing list templates read these.
+        vars.put("customer", getCustomerMap(customer));
+        vars.put("shifting", getShiftingMap(shifting));
+        vars.put("totalItems", rows.size());
+        return vars;
+    }
 
-        String filledHtml = buildStringEngine().process(htmlContent, ctx);
-        return pdfGenerator.generatePdf(filledHtml);
+    /** Matches a stored condition (a code, or a label typed by older app versions) to PACKING_CONDITION. */
+    static com.cargosetu.model.OptionItem conditionOf(List<com.cargosetu.model.OptionItem> conditions, String stored) {
+        if (stored == null || stored.isBlank()) return null;
+        String s = stored.trim();
+        return conditions.stream().filter(c -> c.getCode().equalsIgnoreCase(s) || c.getLabel().equalsIgnoreCase(s)
+                        || c.getCode().equalsIgnoreCase(s.replace(' ', '_')))
+                .findFirst().orElse(null);
+    }
+
+    private static String joinAddress(String... parts) {
+        String joined = String.join(", ", java.util.Arrays.stream(parts).filter(p -> p != null && !p.isBlank()).distinct().toList());
+        return joined.isEmpty() ? null : joined;
+    }
+
+    private static String floorText(Integer floor, Boolean lift) {
+        if (floor == null && lift == null) return null;
+        String f = floor == null ? "" : (floor == 0 ? "Ground floor" : ordinal(floor) + " floor");
+        String l = lift == null ? "" : (lift ? "lift" : "no lift");
+        return f.isEmpty() ? l : (l.isEmpty() ? f : f + ", " + l);
+    }
+
+    private static String ordinal(int n) {
+        int m = n % 100;
+        String suf = (m >= 11 && m <= 13) ? "th" : switch (n % 10) { case 1 -> "st"; case 2 -> "nd"; case 3 -> "rd"; default -> "th"; };
+        return n + suf;
     }
 
     public void generateAndSendPackingListPdf(Long shiftingId, Long templateId) throws Exception {
@@ -594,14 +725,5 @@ public class TemplateService {
         emailChannelSender.sendEmailWithAttachment(recipientEmail, subject, body, pdf, attachmentName);
     }
 
-    private String getDefaultPackingListTemplateHtml() {
-        try {
-            java.nio.file.Path defaultPath = java.nio.file.Paths.get("C:/Users/Dell/Desktop/Personal/Cargosetu/packing-list-templatev1.html");
-            if (java.nio.file.Files.exists(defaultPath)) {
-                return new String(java.nio.file.Files.readAllBytes(defaultPath), java.nio.charset.StandardCharsets.UTF_8);
-            }
-        } catch (Exception ignored) {}
-        return "<html><body><h1>Packaging Inventory List</h1></body></html>";
-    }
 
 }

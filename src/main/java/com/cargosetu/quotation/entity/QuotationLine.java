@@ -51,6 +51,9 @@ public class QuotationLine {
     private BigDecimal taxableValue;
     @Column(name = "gst_rate")
     private BigDecimal gstRate;
+    /** False leaves this charge out of GST (for example a pass-through cost). */
+    @Column(name = "gst_applicable")
+    private Boolean gstApplicable = true;
     @Column(name = "cgst")
     private BigDecimal cgst;
     @Column(name = "sgst")

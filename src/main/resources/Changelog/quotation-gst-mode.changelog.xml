@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Quotation GST choice: a rate per charge or one common rate, and charges left out of GST. -->
+    <changeSet id="QUOTATION_GST_MODE_01" author="Umesh Sharma">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><columnExists tableName="tbl_quotation" columnName="gst_mode"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_quotation">
+            <column name="gst_mode" type="VARCHAR(20)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="QUOTATION_GST_MODE_02" author="Umesh Sharma">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><columnExists tableName="tbl_quotation" columnName="common_gst_rate"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_quotation">
+            <column name="common_gst_rate" type="DECIMAL(5,2)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="QUOTATION_GST_MODE_03" author="Umesh Sharma">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><columnExists tableName="tbl_quotation_line" columnName="gst_applicable"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_quotation_line">
+            <column name="gst_applicable" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="QUOTATION_GST_MODE_04" author="Umesh Sharma">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'GST_MODE'</sqlCheck>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('GST_MODE', 'PER_CHARGE', 'Different GST for each charge', 'Pick the GST rate on every charge.', NULL, 1, TRUE, TRUE, '{"common":false}'),
+            ('GST_MODE', 'COMMON', 'Same GST on all charges', 'One GST rate for every charge that has GST.', NULL, 2, FALSE, TRUE, '{"common":true}');
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

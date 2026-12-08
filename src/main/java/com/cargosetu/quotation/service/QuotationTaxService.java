@@ -24,6 +24,8 @@ import java.util.List;
  *   <li>Same state as the company: CGST + SGST, half each; otherwise IGST.</li>
  *   <li>Lines of a GTA charge head (meta gta=true) are under reverse charge when the company's
  *       GTA_TAX_MODE meta has reverseCharge=true and the customer has a GSTIN.</li>
+ *   <li>GST_MODE with meta common=true puts the quotation's common GST rate on every line.
+ *       A line with gstApplicable=false carries no GST at all.</li>
  *   <li>Lines with RATE_BASIS meta percentOfDeclared are a percentage of the declared value.</li>
  *   <li>Lines round to paise; the grand total rounds to the rupee with a round-off.</li>
  * </ul>
@@ -105,7 +107,9 @@ public class QuotationTaxService {
         BigDecimal taxable = BigDecimal.ZERO, cgst = BigDecimal.ZERO, sgst = BigDecimal.ZERO,
                 igst = BigDecimal.ZERO, rcm = BigDecimal.ZERO;
         boolean intra = ctx.intraState();
+        boolean common = isCommonGst(q.getGstMode()) && q.getCommonGstRate() != null;
         for (QuotationLine l : lines) {
+            if (common) l.setGstRate(q.getCommonGstRate());
             BigDecimal value = l.getAmount().subtract(nz(l.getDiscount()));
             l.setTaxableValue(value);
             taxable = taxable.add(value);
@@ -115,6 +119,9 @@ public class QuotationTaxService {
             l.setReverseCharge(false);
             if (!ctx.chargesTax()) {
                 l.setGstRate(BigDecimal.ZERO);
+                continue;
+            }
+            if (Boolean.FALSE.equals(l.getGstApplicable())) {
                 continue;
             }
             BigDecimal tax = value.multiply(nz(l.getGstRate())).divide(HUNDRED, 2, RoundingMode.HALF_UP);
@@ -165,6 +172,11 @@ public class QuotationTaxService {
             l.setDiscount(share);
             left = left.subtract(share);
         }
+    }
+
+    /** True when the GST_MODE option puts one rate on every charge. */
+    public boolean isCommonGst(String gstMode) {
+        return StringUtils.hasText(gstMode) && options.meta(OptionLists.GST_MODE, gstMode).path("common").asBoolean(false);
     }
 
     public boolean isPercentOfDeclared(QuotationLine l) {

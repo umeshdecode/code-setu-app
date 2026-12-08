@@ -25,4 +25,4 @@ A quotation is a saved record (`tbl_quotation` + `tbl_quotation_line`). The PDF 
 The old `GET /templates/quotation/{shiftingId}/pdf` prints the shifting's accepted or latest saved quotation when one exists, otherwise the old charges.
 
 ## Templates
-Variables: `quotation` (all fields, `displayNo`, `placeOfSupplyName`, `rcmNote`), `lines` (`description`, `sacCode`, `quantityText`, `rate`, `amount`, `gstRate`, `reverseCharge`), `customer`, `shifting`, `company`, and a legacy `charges` map built from lines. The built-in "Standard quotation (GST)" template (`templates/documents/quotation-standard.html`) is installed at startup.
+Variables: `quotation` (all fields, `displayNo`, `placeOfSupplyName`, `rcmNote`), `lines` (`description`, `sacCode`, `quantityText`, `rate`, `amount`, `gstRate`, `reverseCharge`), `customer`, `shifting`, `company`, and a legacy `charges` map built from lines. Built-in templates come in styles (Classic, Modern, Minimal): see `docs/modules/document-templates.md`.

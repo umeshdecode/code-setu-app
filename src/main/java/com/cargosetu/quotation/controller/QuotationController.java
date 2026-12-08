@@ -189,7 +189,7 @@ public class QuotationController {
         } catch (Exception e) {
             log.error("Quotation PDF failed for {}: {}", uuid, e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).contentType(MediaType.APPLICATION_JSON)
-                    .body(fail(CommonStatusCode.INTERNAL_SERVER_ERROR, "Could not create the PDF."));
+                    .body(fail(CommonStatusCode.INTERNAL_SERVER_ERROR, "We couldn't create the PDF right now. Please try again in a minute."));
         }
     }
 
