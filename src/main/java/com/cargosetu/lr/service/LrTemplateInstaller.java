@@ -11,7 +11,10 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 
-/** Installs the built-in LR and challan templates, and refreshes them when the files in the app change. */
+/**
+ * Installs the built-in challan template, and refreshes it when the file in the app changes.
+ * LR, quotation and packing list templates come in styles: see DocumentTemplateInstaller.
+ */
 @Slf4j
 @Component
 public class LrTemplateInstaller {
@@ -24,7 +27,6 @@ public class LrTemplateInstaller {
 
     @EventListener(ApplicationReadyEvent.class)
     public void install() {
-        install("LR", TemplateService.STANDARD_LR_TEMPLATE, "templates/documents/lr-standard.html");
         install("CHALLAN", TemplateService.STANDARD_CHALLAN_TEMPLATE, "templates/documents/challan-standard.html");
     }
 

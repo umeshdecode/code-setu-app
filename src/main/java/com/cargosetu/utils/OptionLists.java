@@ -41,6 +41,8 @@ public final class OptionLists {
     public static final String CHALLAN_STATUS = "CHALLAN_STATUS";
     public static final String VEHICLE_SOURCE = "VEHICLE_SOURCE";
     public static final String LR_RULE = "LR_RULE";
+    public static final String TEMPLATE_STYLE = "TEMPLATE_STYLE";
+    public static final String PACKING_CONDITION = "PACKING_CONDITION";
 
     private OptionLists() {
     }

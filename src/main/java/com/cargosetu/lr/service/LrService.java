@@ -550,9 +550,10 @@ public class LrService {
             c.put("label", o.getLabel());
             c.put("color", meta.path("color").asText("#444444"));
             c.put("hideFreight", meta.path("hideFreight").asBoolean(false));
+            c.put("paper", meta.path("paper").asText("#ffffff"));
             copies.add(c);
         }
-        if (copies.isEmpty()) copies.add(Map.of("code", "ORIGINAL", "label", "Original", "color", "#444444", "hideFreight", false));
+        if (copies.isEmpty()) copies.add(Map.of("code", "ORIGINAL", "label", "Original", "color", "#444444", "hideFreight", false, "paper", "#ffffff"));
 
         Map<String, Object> vars = new HashMap<>();
         vars.put("lr", m);

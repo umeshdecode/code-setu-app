@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Built-in document templates come in styles (Classic, Modern, Minimal). -->
+    <changeSet id="DOC_TEMPLATES_01" author="Umesh Sharma">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="template"/>
+            <not><columnExists tableName="template" columnName="style_code"/></not>
+        </preConditions>
+        <addColumn tableName="template">
+            <column name="style_code" type="VARCHAR(30)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- Styles of the built-in templates. meta.file is not used; each document's HTML holds every style. -->
+    <changeSet id="DOC_TEMPLATES_02" author="Umesh Sharma">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'TEMPLATE_STYLE'</sqlCheck>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('TEMPLATE_STYLE', 'CLASSIC', 'Classic', 'Fully boxed, like a printed bilty or bill book. Survives poor photocopies.', NULL, 1, FALSE, TRUE, NULL),
+            ('TEMPLATE_STYLE', 'MODERN', 'Modern', 'A band in your brand colour across the top. Good for WhatsApp and email.', NULL, 2, TRUE, TRUE, NULL),
+            ('TEMPLATE_STYLE', 'MINIMAL', 'Minimal', 'Black text and thin rules. Uses the least toner on black-and-white printers.', NULL, 3, FALSE, TRUE, NULL);
+        </sql>
+    </changeSet>
+
+    <!-- Item condition on the packing list. meta.short is the code printed in the condition column. -->
+    <changeSet id="DOC_TEMPLATES_03" author="Umesh Sharma">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'PACKING_CONDITION'</sqlCheck>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('PACKING_CONDITION', 'GOOD', 'Good', NULL, NULL, 1, TRUE, TRUE, '{"short":"G"}'),
+            ('PACKING_CONDITION', 'NEW', 'New', NULL, NULL, 2, FALSE, TRUE, '{"short":"N"}'),
+            ('PACKING_CONDITION', 'MINOR_SCRATCH', 'Minor scratch', NULL, NULL, 3, FALSE, TRUE, '{"short":"SC"}'),
+            ('PACKING_CONDITION', 'MINOR_DENT', 'Minor dent', NULL, NULL, 4, FALSE, TRUE, '{"short":"D"}'),
+            ('PACKING_CONDITION', 'CHIPPED', 'Chipped', NULL, NULL, 5, FALSE, TRUE, '{"short":"CH"}'),
+            ('PACKING_CONDITION', 'WORN', 'Worn', NULL, NULL, 6, FALSE, TRUE, '{"short":"W"}'),
+            ('PACKING_CONDITION', 'STAINED', 'Stained', NULL, NULL, 7, FALSE, TRUE, '{"short":"ST"}'),
+            ('PACKING_CONDITION', 'DAMAGED', 'Damaged', NULL, NULL, 8, FALSE, TRUE, '{"short":"BR"}'),
+            ('PACKING_CONDITION', 'FRAGILE', 'Fragile', NULL, NULL, 9, FALSE, TRUE, '{"short":"FR"}'),
+            ('PACKING_CONDITION', 'OWNER_PACKED', 'Packed by owner', 'Contents not checked by the packers.', NULL, 10, FALSE, TRUE, '{"short":"PBO"}');
+        </sql>
+    </changeSet>
+
+    <!-- LR copies: the paper tint the Classic style prints each copy on, like a carbon bilty book. -->
+    <changeSet id="DOC_TEMPLATES_04" author="Umesh Sharma">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'LR_COPY' AND meta_json LIKE '%paper%'</sqlCheck>
+        </preConditions>
+        <sql>
+            UPDATE tblm_option_list SET meta_json = '{"color":"#1565c0","paper":"#ffffff"}' WHERE list_code = 'LR_COPY' AND code = 'CONSIGNOR';
+            UPDATE tblm_option_list SET meta_json = '{"color":"#2e7d32","paper":"#fbe4eb"}' WHERE list_code = 'LR_COPY' AND code = 'CONSIGNEE';
+            UPDATE tblm_option_list SET meta_json = '{"color":"#ef6c00","paper":"#fff5c8"}' WHERE list_code = 'LR_COPY' AND code = 'DRIVER';
+            UPDATE tblm_option_list SET meta_json = '{"color":"#6a1b9a","paper":"#e2f4e5"}' WHERE list_code = 'LR_COPY' AND code = 'OFFICE';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
