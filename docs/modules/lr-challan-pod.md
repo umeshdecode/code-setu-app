@@ -44,5 +44,7 @@ Permissions: `LR_VIEW`, `LR_CREATE`, `LR_UPDATE`, `LR_CANCEL` (challans use the 
 - No GST is charged on the LR. GST is worked out on the Phase E tax invoice.
 - The e-way bill number (12 digits) and validity are typed in; GSP generation is Phase E.
 - POD images are stored with S3 config `TRIP_DOCUMENTS` under `lr-pod/{companyId}/{lrUuid}/`.
-- Built-in templates `Standard LR` and `Standard truck hire challan` are installed or refreshed at startup
-  (`LrTemplateInstaller`) from `templates/documents/lr-standard.html` and `challan-standard.html`.
+- LR templates come in styles (Classic, Modern, Minimal): see `docs/modules/document-templates.md`.
+  The `Standard truck hire challan` template is installed or refreshed at startup by `LrTemplateInstaller`
+  from `templates/documents/challan-standard.html`. Each LR copy (LR_COPY option) has a paper tint in
+  `meta.paper` that the Classic style prints the copy on.

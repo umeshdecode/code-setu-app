@@ -1,0 +1,93 @@
+package com.cargosetu.template;
+
+import com.cargosetu.model.Template;
+import com.cargosetu.model.OptionItem;
+import com.cargosetu.service.OptionListService;
+import com.cargosetu.repo.TemplateRepository;
+import com.cargosetu.utils.OptionLists;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Installs the built-in document templates: one row per document type and TEMPLATE_STYLE option
+ * (Classic, Modern, Minimal...). All styles of a document share one HTML file; the row's style
+ * code picks the look when it is rendered. Rows are refreshed when the file in the app changes.
+ */
+@Slf4j
+@Component
+public class DocumentTemplateInstaller {
+
+    /** A document with built-in templates: its template type, HTML file and name used in the gallery. */
+    record Doc(String type, String file, String title, String legacyName) {}
+
+    static final List<Doc> DOCS = List.of(
+            new Doc("QUOTATION", "templates/documents/quotation.html", "quotation", "Standard quotation (GST)"),
+            new Doc("LR", "templates/documents/lr.html", "LR", "Standard LR"),
+            new Doc("PACKING_LIST", "templates/documents/packing-list.html", "packing list", null));
+
+    private final TemplateRepository templateRepository;
+    private final OptionListService options;
+
+    public DocumentTemplateInstaller(TemplateRepository templateRepository, OptionListService options) {
+        this.templateRepository = templateRepository;
+        this.options = options;
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void install() {
+        List<OptionItem> styles = options.list(OptionLists.TEMPLATE_STYLE);
+        if (styles.isEmpty()) {
+            log.warn("No TEMPLATE_STYLE options, built-in document templates not installed");
+            return;
+        }
+        String defaultStyle = options.defaultCode(OptionLists.TEMPLATE_STYLE);
+        for (Doc doc : DOCS) {
+            String html;
+            try {
+                html = new String(new ClassPathResource(doc.file()).getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                log.warn("Could not read the built-in {} template: {}", doc.type(), e.getMessage());
+                continue;
+            }
+            for (OptionItem style : styles) {
+                try {
+                    install(doc, style, html, style.getCode().equals(defaultStyle));
+                } catch (Exception e) {
+                    log.warn("Could not install the {} {} template: {}", style.getCode(), doc.type(), e.getMessage());
+                }
+            }
+        }
+    }
+
+    void install(Doc doc, OptionItem style, String html, boolean isDefault) {
+        String name = style.getLabel() + " " + doc.title();
+        Template t = templateRepository.findFirstByTypeAndStyleCodeAndCompanyIdIsNull(doc.type(), style.getCode()).orElse(null);
+        if (t == null && isDefault && doc.legacyName() != null) {
+            // The old single built-in template becomes the default style, so companies that picked it keep it.
+            t = templateRepository.findFirstByTypeAndNameAndCompanyIdIsNull(doc.type(), doc.legacyName()).orElse(null);
+        }
+        if (t != null && html.equals(t.getHtmlContent()) && name.equals(t.getName()) && style.getCode().equals(t.getStyleCode())
+                && !Boolean.FALSE.equals(t.getIsActive())) {
+            return;
+        }
+        boolean update = t != null;
+        if (t == null) {
+            t = new Template();
+            t.setType(doc.type());
+        }
+        t.setName(name);
+        t.setStyleCode(style.getCode());
+        t.setIsActive(true);
+        t.setFilePath(null);
+        t.setHtmlContent(html);
+        templateRepository.save(t);
+        log.info("{} the {} {} template", update ? "Updated" : "Installed", style.getCode().toLowerCase(Locale.ROOT), doc.type());
+    }
+}

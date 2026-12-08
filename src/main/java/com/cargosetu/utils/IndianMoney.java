@@ -40,6 +40,15 @@ public class IndianMoney {
         return (negative ? "-" : "") + out + fraction;
     }
 
+    /** A count or weight with Indian grouping and no needless decimals: 8200.00 → "8,200", 12.50 → "12.5". */
+    public String number(Object value) {
+        String f = format(value);
+        if (f.isEmpty()) return f;
+        if (f.endsWith(".00")) return f.substring(0, f.length() - 3);
+        if (f.endsWith("0")) return f.substring(0, f.length() - 1);
+        return f;
+    }
+
     /** 39235.5 → "Rupees Thirty Nine Thousand Two Hundred Thirty Five and Fifty Paise Only". */
     public String words(Object value) {
         BigDecimal v = toDecimal(value);
