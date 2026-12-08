@@ -14,6 +14,7 @@ import com.cargosetu.model.CompanyFavouriteTemplate;
 import com.cargosetu.model.Template;
 import com.cargosetu.repo.*;
 import com.cargosetu.utils.ApplicationUtils;
+import com.cargosetu.utils.IndianMoney;
 import com.cargosetu.utils.SecurityUtils;
 import com.cargosetu.utils.utillity.FileUtility;
 import com.cargosetu.utils.utillity.PdfGenerator;
@@ -58,6 +59,7 @@ public class TemplateService {
     private final com.cargosetu.notification.infrastructure.channel.EmailChannelSender emailChannelSender;
     private final CompanyFavouriteTemplateRepository companyFavouriteTemplateRepository;
     private final com.cargosetu.shifting.repository.ShiftInventoryItemRepository shiftInventoryItemRepository;
+    private final CompanyBankDetailsRepository bankDetailsRepository;
 
     /** S3 config key — maps to bucket "cargosetu-uploads", folder prefix "documents/" */
     private static final String S3_CONFIG_KEY = "DOCUMENTS";
@@ -161,10 +163,7 @@ public class TemplateService {
         Company company = companyRepository.findById(customer.getCompanyId())
                 .orElseThrow(() -> new RuntimeException("Company not found for customer"));
 
-        String logoB64 = companyService.getAssetAsBase64(company.getCompanyId(), "LOGO");
-        String sealB64 = companyService.getAssetAsBase64(company.getCompanyId(), "SEAL");
-
-        CompanyDTO companyDTO = CompanyDTO.from(company, logoB64, sealB64);
+        CompanyDTO companyDTO = documentCompany(company);
 
         double subTotal = computeSubTotal(charges);
         double gstAmount = nullSafe(charges.getGstCharge());
@@ -243,6 +242,31 @@ public class TemplateService {
         emailChannelSender.sendEmailWithAttachment(customer.getEmail(), subject, body, pdf, attachmentName);
     }
 
+    /** Default brand colour of the built-in document templates. */
+    private static final String DEFAULT_BRAND_COLOR = "#1f4e79";
+
+    /**
+     * Company details for printed documents: logo, seal (or an older STAMP upload), signature
+     * and bank details, which live in their own tables.
+     */
+    private CompanyDTO documentCompany(Company company) {
+        Integer id = company.getCompanyId();
+        String seal = companyService.getAssetAsBase64(id, "SEAL");
+        if (seal == null) seal = companyService.getAssetAsBase64(id, "STAMP");
+        CompanyDTO dto = CompanyDTO.from(company, companyService.getAssetAsBase64(id, "LOGO"), seal);
+        dto.setSignatureBase64(companyService.getAssetAsBase64(id, "SIGNATURE"));
+        bankDetailsRepository.findByCompanyId(id).ifPresent(b -> {
+            dto.setBankName(b.getBankName());
+            dto.setAccountHolder(b.getAccountHolder());
+            dto.setAccountNo(b.getAccountNo());
+            dto.setIfscCode(b.getIfscCode());
+            dto.setBankBranch(b.getBranchName());
+        });
+        String color = company.getBrandColor();
+        dto.setBrandColor(color != null && color.trim().matches("#[0-9A-Fa-f]{6}") ? color.trim() : DEFAULT_BRAND_COLOR);
+        return dto;
+    }
+
     /** Name of the built-in quotation template that renders saved quotations (lines and GST split). */
     public static final String STANDARD_QUOTATION_TEMPLATE = "Standard quotation (GST)";
 
@@ -256,9 +280,7 @@ public class TemplateService {
         SecurityUtils.verifyCompanyAccess(companyId);
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new RuntimeException("Company not found"));
-        String logoB64 = companyService.getAssetAsBase64(company.getCompanyId(), "LOGO");
-        String sealB64 = companyService.getAssetAsBase64(company.getCompanyId(), "SEAL");
-        CompanyDTO companyDTO = CompanyDTO.from(company, logoB64, sealB64);
+        CompanyDTO companyDTO = documentCompany(company);
 
         Template tmpl = null;
         if (templateId != null) {
@@ -285,6 +307,7 @@ public class TemplateService {
             htmlContent = tmpl.getHtmlContent();
         }
         Context ctx = new Context();
+        ctx.setVariable("inr", new IndianMoney());
         ctx.setVariable("company", companyDTO);
         ctx.setVariable("extras", java.util.Collections.emptyList());
         for (Map.Entry<String, Object> e : variables.entrySet()) {
@@ -304,6 +327,7 @@ public class TemplateService {
     private String renderHtml(String htmlTemplate, CompanyDTO company, Shifting shifting, Customer customer, Charges charges, QuotationDTO quotation) {
 
         Context ctx = new Context();
+        ctx.setVariable("inr", new IndianMoney());
 
         Map<String, Object> customerMap = getCustomerMap(customer);
 
@@ -325,6 +349,7 @@ public class TemplateService {
     private String renderHtml(String htmlTemplate, CompanyDTO company, Shifting shifting, Customer customer, Charges charges, QuotationDTO quotation, Map<String, Object> variableMap) {
 
         Context ctx = new Context();
+        ctx.setVariable("inr", new IndianMoney());
 
         Map<String, Object> customerMap = getCustomerMap(customer);
 
@@ -455,10 +480,7 @@ public class TemplateService {
             Company company = companyRepository.findById(customer.getCompanyId())
                     .orElseThrow(() -> new RuntimeException("Company not found for customer"));
 
-            String logoB64 = companyService.getAssetAsBase64(company.getCompanyId(), "LOGO");
-            String sealB64 = companyService.getAssetAsBase64(company.getCompanyId(), "SEAL");
-
-            CompanyDTO companyDTO = CompanyDTO.from(company, logoB64, sealB64);
+            CompanyDTO companyDTO = documentCompany(company);
 
             double subTotal = computeSubTotal(charges);
             double gstAmount = nullSafe(charges.getGstCharge());
@@ -472,6 +494,7 @@ public class TemplateService {
                     .build();
 
             Context ctx = new Context();
+            ctx.setVariable("inr", new IndianMoney());
 
             Template tmpl = templateRepository.findFirstByTypeOrderByIdAsc("INVOICE").orElseThrow(() -> new RuntimeException("No active Invoice template "));
             String htmlContent;
@@ -513,10 +536,7 @@ public class TemplateService {
         Company company = companyRepository.findById(effectiveCompanyId)
                 .orElseThrow(() -> new RuntimeException("Company not found for customer"));
 
-        String logoB64 = companyService.getAssetAsBase64(company.getCompanyId(), "LOGO");
-        String sealB64 = companyService.getAssetAsBase64(company.getCompanyId(), "SEAL");
-
-        CompanyDTO companyDTO = CompanyDTO.from(company, logoB64, sealB64);
+        CompanyDTO companyDTO = documentCompany(company);
         List<com.cargosetu.shifting.entity.ShiftInventoryItem> items = shiftInventoryItemRepository.findByShifting_ShiftingIdOrderByIdAsc(shiftingId);
 
         Template tmpl = null;
@@ -553,6 +573,7 @@ public class TemplateService {
         }
 
         Context ctx = new Context();
+        ctx.setVariable("inr", new IndianMoney());
         ctx.setVariable("company", companyDTO);
         ctx.setVariable("customer", getCustomerMap(customer));
         ctx.setVariable("shifting", getShiftingMap(shifting));
