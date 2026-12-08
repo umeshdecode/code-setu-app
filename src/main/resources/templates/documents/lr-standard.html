@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<title>Consignment note</title>
+<style>
+  :root { --brand: #1f4e79; }
+  @page { size: A4; margin: 10mm 10mm; }
+  body { font-family: Helvetica, Arial, sans-serif; font-size: 10px; color: #222; margin: 0; }
+  .page { position: relative; page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { vertical-align: top; }
+  .brand { border-bottom: 3px solid var(--brand); padding-bottom: 6px; }
+  .co-name { font-size: 17px; font-weight: bold; color: var(--brand); }
+  .muted { color: #666; }
+  .title { font-size: 14px; font-weight: bold; color: var(--brand); text-align: right; }
+  .copy { display: inline-block; color: #fff; font-weight: bold; padding: 3px 8px; border-radius: 3px; font-size: 10px; letter-spacing: .5px; text-transform: uppercase; }
+  .meta td { padding: 2px 0 2px 8px; }
+  .meta td.v { text-align: right; font-weight: bold; }
+  .box { border: 1px solid #bbb; padding: 6px; }
+  .label { font-weight: bold; color: var(--brand); font-size: 9px; text-transform: uppercase; margin-bottom: 2px; }
+  .party-name { font-weight: bold; font-size: 11px; }
+  .grid td { border: 1px solid #bbb; padding: 4px 6px; }
+  .grid th { background: var(--brand); color: #fff; padding: 4px 6px; font-size: 9px; text-align: left; border: 1px solid var(--brand); }
+  .num { text-align: right; }
+  .term { font-size: 13px; font-weight: bold; color: var(--brand); }
+  .gap { height: 6px; }
+  .small { font-size: 8.5px; }
+  .total td { font-weight: bold; background: #f3f5f8; }
+  .stamp { position: absolute; top: 260px; left: 120px; font-size: 70px; color: rgba(200,0,0,0.18); font-weight: bold; transform: rotate(-25deg); }
+  .sign { text-align: right; }
+</style>
+</head>
+<body th:style="${company.brandColor != null ? '--brand:' + company.brandColor : ''}">
+<div class="page" th:each="copy : ${copies}">
+  <div class="stamp" th:if="${lr.cancelled}">CANCELLED</div>
+
+  <table class="brand"><tr>
+    <td style="width:58%">
+      <table><tr>
+        <td th:if="${company.logoBase64 != null}" style="width:70px"><img th:src="${'data:image/png;base64,' + company.logoBase64}" style="height:52px; max-width:66px"/></td>
+        <td>
+          <div class="co-name" th:text="${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">Company</div>
+          <div th:text="${company.address}"></div>
+          <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
+          <div th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN: <b th:text="${company.gstNumber}"></b></div>
+          <div><span th:text="${company.contactNo1}"></span> <span th:if="${company.companyEmail != null}" th:text="${' | ' + company.companyEmail}"></span></div>
+        </td>
+      </tr></table>
+    </td>
+    <td style="width:42%">
+      <div class="title">CONSIGNMENT NOTE (LR)</div>
+      <div style="text-align:right; margin:3px 0"><span class="copy" th:style="${'background:' + copy.color}" th:text="${copy.label}">Consignor copy</span></div>
+      <table class="meta">
+        <tr><td class="muted">LR no.</td><td class="v" th:text="${lr.displayNo}"></td></tr>
+        <tr><td class="muted">Date</td><td class="v" th:text="${lr.lrDate}"></td></tr>
+        <tr><td class="muted">From</td><td class="v" th:text="${lr.fromCity}"></td></tr>
+        <tr><td class="muted">To</td><td class="v" th:text="${lr.toCity}"></td></tr>
+        <tr th:if="${lr.vehicleNo != null}"><td class="muted">Vehicle no.</td><td class="v" th:text="${lr.vehicleNo}"></td></tr>
+      </table>
+    </td>
+  </tr></table>
+
+  <div class="gap"></div>
+  <table><tr>
+    <td style="width:50%; padding-right:4px">
+      <div class="box">
+        <div class="label">Consignor</div>
+        <div class="party-name" th:text="${lr.consignor.name}"></div>
+        <div th:text="${lr.consignor.address}"></div>
+        <div><span th:text="${lr.consignor.city}"></span> <span th:text="${lr.consignor.stateName}"></span> <span th:text="${lr.consignor.pincode}"></span></div>
+        <div th:if="${lr.consignor.gstin != null}">GSTIN: <b th:text="${lr.consignor.gstin}"></b></div>
+        <div th:if="${lr.consignor.phone != null}">Phone: <span th:text="${lr.consignor.phone}"></span></div>
+      </div>
+    </td>
+    <td style="width:50%; padding-left:4px">
+      <div class="box">
+        <div class="label">Consignee</div>
+        <div class="party-name" th:text="${lr.consignee.name}"></div>
+        <div th:text="${lr.consignee.address}"></div>
+        <div><span th:text="${lr.consignee.city}"></span> <span th:text="${lr.consignee.stateName}"></span> <span th:text="${lr.consignee.pincode}"></span></div>
+        <div th:if="${lr.consignee.gstin != null}">GSTIN: <b th:text="${lr.consignee.gstin}"></b></div>
+        <div th:if="${lr.consignee.phone != null}">Phone: <span th:text="${lr.consignee.phone}"></span></div>
+      </div>
+    </td>
+  </tr></table>
+
+  <div class="gap"></div>
+  <table class="grid">
+    <tr>
+      <td style="width:25%"><div class="label">Freight</div><div class="term" th:text="${lr.paymentTermLabel}">Paid</div></td>
+      <td style="width:25%"><div class="label">Billing party</div><div th:text="${lr.payer.name}"></div><div class="muted small" th:if="${lr.payer.gstin != null}" th:text="${'GSTIN ' + lr.payer.gstin}"></div></td>
+      <td style="width:25%"><div class="label">GST payable by</div><div th:text="${lr.gstPayerLabel}"></div></td>
+      <td style="width:25%"><div class="label">Risk</div><div th:text="${lr.riskTypeLabel}"></div></td>
+    </tr>
+    <tr>
+      <td><div class="label">E-way bill</div><div th:text="${lr.ewayBillNo != null ? lr.ewayBillNo : '-'}"></div><div class="muted small" th:if="${lr.ewayBillValidTill != null}" th:text="${'Valid till ' + lr.ewayBillValidTill}"></div></td>
+      <td><div class="label">Goods invoice</div><div th:text="${lr.goodsInvoiceNo != null ? lr.goodsInvoiceNo : '-'}"></div><div class="muted small" th:if="${lr.goodsInvoiceDate != null}" th:text="${lr.goodsInvoiceDate}"></div></td>
+      <td><div class="label">Invoice / declared value</div>
+        <div th:if="${lr.goodsValue != null}" th:text="${'Rs ' + inr.format(lr.goodsValue)}"></div>
+        <div th:if="${lr.goodsValue == null and lr.declaredValue != null}" th:text="${'Rs ' + inr.format(lr.declaredValue)}"></div>
+        <div th:if="${lr.goodsValue == null and lr.declaredValue == null}">-</div></td>
+      <td><div class="label">Insurance</div>
+        <div th:if="${lr.insuranceCompany != null}" th:text="${lr.insuranceCompany}"></div>
+        <div class="small" th:if="${lr.insurancePolicyNo != null}" th:text="${'Policy ' + lr.insurancePolicyNo}"></div>
+        <div th:if="${lr.insuranceCompany == null and lr.insurancePolicyNo == null}">Not insured</div></td>
+    </tr>
+  </table>
+
+  <div class="gap"></div>
+  <table><tr>
+    <td style="width:64%; padding-right:4px">
+      <table class="grid">
+        <tr><th class="num">Pkgs</th><th>Packing</th><th>Said to contain</th><th>HSN</th><th class="num">Actual wt (kg)</th><th class="num">Charged wt (kg)</th></tr>
+        <tr th:each="p : ${packages}">
+          <td class="num" th:text="${p.packageCount}"></td>
+          <td th:text="${p.packingType}"></td>
+          <td th:text="${p.description}"></td>
+          <td th:text="${p.hsnCode}"></td>
+          <td class="num" th:text="${p.actualWeight}"></td>
+          <td class="num" th:text="${p.chargedWeight}"></td>
+        </tr>
+        <tr class="total">
+          <td class="num" th:text="${lr.totalPackages}"></td><td colspan="3">Total</td>
+          <td class="num" th:text="${lr.totalActualWeight}"></td>
+          <td class="num" th:text="${lr.totalChargedWeight}"></td>
+        </tr>
+      </table>
+    </td>
+    <td style="width:36%; padding-left:4px">
+      <table class="grid">
+        <tr><th>Charges</th><th class="num">Rs</th></tr>
+        <tr th:if="${copy.hideFreight}"><td colspan="2">As agreed</td></tr>
+        <th:block th:unless="${copy.hideFreight}">
+          <tr th:each="c : ${charges}">
+            <td><span th:text="${c.description}"></span><div class="muted small" th:if="${c.quantityText != ''}" th:text="${c.quantityText}"></div></td>
+            <td class="num" th:text="${inr.format(c.amount)}"></td>
+          </tr>
+          <tr class="total"><td>Total freight</td><td class="num" th:text="${inr.format(lr.freightTotal)}"></td></tr>
+          <tr th:if="${lr.advanceReceived != null and lr.advanceReceived.signum() > 0}"><td>Advance received</td><td class="num" th:text="${inr.format(lr.advanceReceived)}"></td></tr>
+          <tr th:if="${lr.advanceReceived != null and lr.advanceReceived.signum() > 0}" class="total"><td>Balance</td><td class="num" th:text="${inr.format(lr.balanceDue)}"></td></tr>
+        </th:block>
+      </table>
+      <div class="muted small" style="margin-top:3px">GST is charged on the tax invoice, not on this note.</div>
+    </td>
+  </tr></table>
+
+  <div class="gap"></div>
+  <table><tr>
+    <td style="width:50%; padding-right:4px">
+      <div class="box" style="min-height:70px">
+        <div class="label">Remarks and terms</div>
+        <div th:if="${lr.remarks != null}" th:text="${lr.remarks}" style="margin-bottom:3px"></div>
+        <div class="small" style="white-space: pre-line" th:text="${lr.terms}"></div>
+      </div>
+    </td>
+    <td style="width:50%; padding-left:4px">
+      <div class="box" style="min-height:70px">
+        <div class="label">Proof of delivery</div>
+        <th:block th:if="${lr.delivered}">
+          <div>Received by <b th:text="${lr.podReceivedBy}"></b><span th:if="${lr.podReceiverPhone != null}" th:text="${' (' + lr.podReceiverPhone + ')'}"></span></div>
+          <div th:text="${lr.deliveredAt}"></div>
+          <div th:text="${lr.podConditionLabel}"></div>
+          <div class="small" th:if="${lr.podRemarks != null}" th:text="${lr.podRemarks}"></div>
+          <img th:if="${podSignatureBase64 != null}" th:src="${'data:image/png;base64,' + podSignatureBase64}" style="height:36px"/>
+        </th:block>
+        <th:block th:unless="${lr.delivered}">
+          <div class="small">Received the above goods in good condition.</div>
+          <div style="margin-top:28px; border-top:1px solid #999; width:70%" class="small">Receiver's name, signature and stamp</div>
+        </th:block>
+      </div>
+    </td>
+  </tr></table>
+
+  <table style="margin-top:8px"><tr>
+    <td class="small muted" style="width:50%; vertical-align:bottom">
+      <div th:if="${lr.driverName != null}">Driver: <span th:text="${lr.driverName}"></span> <span th:text="${lr.driverPhone}"></span></div>
+      <div>This is a computer generated consignment note.</div>
+    </td>
+    <td class="sign" style="width:50%">
+      <img th:if="${company.sealBase64 != null}" th:src="${'data:image/png;base64,' + company.sealBase64}" style="height:56px; margin-right:10px"/>
+      <img th:if="${company.signatureBase64 != null}" th:src="${'data:image/png;base64,' + company.signatureBase64}" style="height:40px"/>
+      <div>For <b th:text="${company.companyName}"></b></div>
+      <div class="muted" th:text="${company.signatoryName != null ? company.signatoryName : 'Authorised signatory'}"></div>
+    </td>
+  </tr></table>
+</div>
+</body>
+</html>
