@@ -30,6 +30,8 @@ public final class TestOptionLists {
         add(lists, OptionLists.GST_REG_TYPE, "REGULAR", true, "{\"requiresGstin\":true,\"chargesTax\":true}");
         add(lists, OptionLists.GST_REG_TYPE, "COMPOSITION", false, "{\"requiresGstin\":true,\"chargesTax\":false}");
         add(lists, OptionLists.GST_REG_TYPE, "UNREGISTERED", false, "{\"requiresGstin\":false,\"chargesTax\":false}");
+        add(lists, OptionLists.GST_MODE, "PER_CHARGE", true, "{\"common\":false}");
+        add(lists, OptionLists.GST_MODE, "COMMON", false, "{\"common\":true}");
         add(lists, OptionLists.GTA_TAX_MODE, "RCM", true, "{\"ratePercent\":5,\"reverseCharge\":true}");
         add(lists, OptionLists.GTA_TAX_MODE, "FORWARD_18", false, "{\"ratePercent\":18,\"itc\":true}");
         add(lists, OptionLists.DOCUMENT_TYPE, "QUOTATION", false, "{\"prefix\":\"QTN\"}");

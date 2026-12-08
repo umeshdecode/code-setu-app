@@ -27,7 +27,7 @@
 <body th:style="${company.brandColor != null ? '--brand:' + company.brandColor : ''}">
 <table class="brand"><tr>
   <td style="width:60%">
-    <img th:if="${company.logoBase64 != null}" th:src="${'data:image/png;base64,' + company.logoBase64}" style="height:48px"/>
+    <img th:if="${company.logoBase64 != null}" th:src="'data:image/png;base64,' + ${company.logoBase64}" style="height:48px"/>
     <div class="co-name" th:text="${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">Company</div>
     <div class="muted" th:if="${company.legalName != null and company.legalName != '' and company.legalName != (company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName)}" th:text="${company.legalName}"></div>
     <div th:text="${company.address}"></div>
@@ -82,7 +82,7 @@
     <td class="num" th:text="${l.quantityText}"></td>
     <td class="num" th:text="${l.percentOfDeclared and l.rate != null ? l.rate.stripTrailingZeros().toPlainString() + '%' : inr.format(l.rate)}"></td>
     <td class="num" th:text="${inr.format(l.amount)}"></td>
-    <td class="num" th:if="${quotation.taxMode != 'NONE'}" th:text="${l.gstRate}"></td>
+    <td class="num" th:if="${quotation.taxMode != 'NONE'}" th:text="${l.gstApplicable == false ? 'No GST' : l.gstRate}"></td>
   </tr>
 </table>
 
@@ -119,8 +119,8 @@
 </div>
 
 <div class="sign">
-  <img th:if="${company.sealBase64 != null}" th:src="${'data:image/png;base64,' + company.sealBase64}" style="height:60px; margin-right:12px"/>
-  <img th:if="${company.signatureBase64 != null}" th:src="${'data:image/png;base64,' + company.signatureBase64}" style="height:45px"/>
+  <img th:if="${company.sealBase64 != null}" th:src="'data:image/png;base64,' + ${company.sealBase64}" style="height:60px; margin-right:12px"/>
+  <img th:if="${company.signatureBase64 != null}" th:src="'data:image/png;base64,' + ${company.signatureBase64}" style="height:45px"/>
   <div>For <span th:text="${company.companyName}"></span></div>
   <div th:if="${company.signatoryName != null}" th:text="${company.signatoryName}"></div>
   <div class="muted" th:text="${company.signatoryDesignation != null ? company.signatoryDesignation : 'Authorised signatory'}"></div>

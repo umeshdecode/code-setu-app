@@ -57,6 +57,8 @@ public class QuotationData {
     private String placeOfSupply;
     private String placeOfSupplyName;
     private String taxMode;
+    private String gstMode;
+    private BigDecimal commonGstRate;
     private BigDecimal subtotal;
     private BigDecimal discountPercent;
     private BigDecimal discountAmount;

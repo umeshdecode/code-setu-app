@@ -23,6 +23,8 @@ public final class OptionLists {
     public static final String QUOTATION_STATUS = "QUOTATION_STATUS";
     public static final String QUOTE_REJECT_REASON = "QUOTE_REJECT_REASON";
     public static final String GST_RATE = "GST_RATE";
+    /** How a quotation picks GST: each charge its own rate, or one rate for all (meta common=true). */
+    public static final String GST_MODE = "GST_MODE";
     public static final String QUOTATION_RULE = "QUOTATION_RULE";
     public static final String ITEM_VOLUME = "ITEM_VOLUME";
     public static final String TRUCK_SIZE = "TRUCK_SIZE";
