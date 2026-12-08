@@ -30,23 +30,23 @@
         </sql>
     </changeSet>
 
-    <!-- Item condition on the packing list. meta.short is the code printed in the condition column. -->
+    <!-- Item condition on the packing list. meta.short is the code printed in the condition column, meta.color the app's badge colour. -->
     <changeSet id="DOC_TEMPLATES_03" author="Umesh Sharma">
         <preConditions onFail="MARK_RAN" onError="MARK_RAN">
             <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'PACKING_CONDITION'</sqlCheck>
         </preConditions>
         <sql>
             INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
-            ('PACKING_CONDITION', 'GOOD', 'Good', NULL, NULL, 1, TRUE, TRUE, '{"short":"G"}'),
-            ('PACKING_CONDITION', 'NEW', 'New', NULL, NULL, 2, FALSE, TRUE, '{"short":"N"}'),
-            ('PACKING_CONDITION', 'MINOR_SCRATCH', 'Minor scratch', NULL, NULL, 3, FALSE, TRUE, '{"short":"SC"}'),
-            ('PACKING_CONDITION', 'MINOR_DENT', 'Minor dent', NULL, NULL, 4, FALSE, TRUE, '{"short":"D"}'),
-            ('PACKING_CONDITION', 'CHIPPED', 'Chipped', NULL, NULL, 5, FALSE, TRUE, '{"short":"CH"}'),
-            ('PACKING_CONDITION', 'WORN', 'Worn', NULL, NULL, 6, FALSE, TRUE, '{"short":"W"}'),
-            ('PACKING_CONDITION', 'STAINED', 'Stained', NULL, NULL, 7, FALSE, TRUE, '{"short":"ST"}'),
-            ('PACKING_CONDITION', 'DAMAGED', 'Damaged', NULL, NULL, 8, FALSE, TRUE, '{"short":"BR"}'),
-            ('PACKING_CONDITION', 'FRAGILE', 'Fragile', NULL, NULL, 9, FALSE, TRUE, '{"short":"FR"}'),
-            ('PACKING_CONDITION', 'OWNER_PACKED', 'Packed by owner', 'Contents not checked by the packers.', NULL, 10, FALSE, TRUE, '{"short":"PBO"}');
+            ('PACKING_CONDITION', 'GOOD', 'Good', NULL, NULL, 1, TRUE, TRUE, '{"short":"G","color":"#10B981"}'),
+            ('PACKING_CONDITION', 'NEW', 'New', NULL, NULL, 2, FALSE, TRUE, '{"short":"N","color":"#10B981"}'),
+            ('PACKING_CONDITION', 'MINOR_SCRATCH', 'Minor scratch', NULL, NULL, 3, FALSE, TRUE, '{"short":"SC","color":"#F59E0B"}'),
+            ('PACKING_CONDITION', 'MINOR_DENT', 'Minor dent', NULL, NULL, 4, FALSE, TRUE, '{"short":"D","color":"#F59E0B"}'),
+            ('PACKING_CONDITION', 'CHIPPED', 'Chipped', NULL, NULL, 5, FALSE, TRUE, '{"short":"CH","color":"#F59E0B"}'),
+            ('PACKING_CONDITION', 'WORN', 'Worn', NULL, NULL, 6, FALSE, TRUE, '{"short":"W","color":"#F59E0B"}'),
+            ('PACKING_CONDITION', 'STAINED', 'Stained', NULL, NULL, 7, FALSE, TRUE, '{"short":"ST","color":"#F59E0B"}'),
+            ('PACKING_CONDITION', 'DAMAGED', 'Damaged', NULL, NULL, 8, FALSE, TRUE, '{"short":"BR","color":"#EF4444"}'),
+            ('PACKING_CONDITION', 'FRAGILE', 'Fragile', NULL, NULL, 9, FALSE, TRUE, '{"short":"FR","color":"#8B5CF6"}'),
+            ('PACKING_CONDITION', 'OWNER_PACKED', 'Packed by owner', 'Contents not checked by the packers.', NULL, 10, FALSE, TRUE, '{"short":"PBO","color":"#64748B"}');
         </sql>
     </changeSet>
 
