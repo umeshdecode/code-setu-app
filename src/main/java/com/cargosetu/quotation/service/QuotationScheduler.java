@@ -31,22 +31,27 @@ public class QuotationScheduler {
         if (n > 0) log.info("Marked {} quotations as expired", n);
     }
 
+    /** Installs the built-in quotation template, and refreshes it when the file in the app changed. */
     @EventListener(ApplicationReadyEvent.class)
     public void installStandardTemplate() {
         try {
-            if (templateRepository.findFirstByTypeAndNameAndCompanyIdIsNull("QUOTATION",
-                    TemplateService.STANDARD_QUOTATION_TEMPLATE).isPresent()) {
-                return;
-            }
             String html = new String(new ClassPathResource("templates/documents/quotation-standard.html")
                     .getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            Template t = new Template();
-            t.setName(TemplateService.STANDARD_QUOTATION_TEMPLATE);
-            t.setType("QUOTATION");
+            Template t = templateRepository.findFirstByTypeAndNameAndCompanyIdIsNull("QUOTATION",
+                    TemplateService.STANDARD_QUOTATION_TEMPLATE).orElse(null);
+            if (t != null && html.equals(t.getHtmlContent())) {
+                return;
+            }
+            boolean update = t != null;
+            if (t == null) {
+                t = new Template();
+                t.setName(TemplateService.STANDARD_QUOTATION_TEMPLATE);
+                t.setType("QUOTATION");
+                t.setIsActive(true);
+            }
             t.setHtmlContent(html);
-            t.setIsActive(true);
             templateRepository.save(t);
-            log.info("Installed the built-in quotation template");
+            log.info(update ? "Updated the built-in quotation template" : "Installed the built-in quotation template");
         } catch (Exception e) {
             log.warn("Could not install the built-in quotation template: {}", e.getMessage());
         }

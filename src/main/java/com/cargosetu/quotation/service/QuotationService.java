@@ -452,6 +452,7 @@ public class QuotationService {
             m.put("description", l.getDescription());
             m.put("sacCode", l.getSacCode());
             m.put("rate", l.getRate());
+            m.put("percentOfDeclared", Boolean.TRUE.equals(l.getPercentOfDeclared()));
             m.put("amount", l.getAmount());
             m.put("gstRate", l.getGstRate() == null ? null : l.getGstRate().stripTrailingZeros().toPlainString() + "%");
             m.put("reverseCharge", Boolean.TRUE.equals(l.getReverseCharge()));

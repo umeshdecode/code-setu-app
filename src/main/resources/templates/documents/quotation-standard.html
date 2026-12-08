@@ -4,31 +4,32 @@
 <meta charset="UTF-8"/>
 <title>Quotation</title>
 <style>
+  :root { --brand: #1f4e79; }
   @page { size: A4; margin: 14mm 12mm; }
   body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5px; color: #222; }
-  .brand { border-bottom: 3px solid #1f4e79; padding-bottom: 8px; margin-bottom: 10px; }
+  .brand { border-bottom: 3px solid var(--brand); padding-bottom: 8px; margin-bottom: 10px; }
   .brand td { vertical-align: top; }
-  .co-name { font-size: 18px; font-weight: bold; color: #1f4e79; }
+  .co-name { font-size: 18px; font-weight: bold; color: var(--brand); }
   .muted { color: #666; }
-  h1 { font-size: 15px; margin: 0 0 4px 0; text-align: right; color: #1f4e79; }
+  h1 { font-size: 15px; margin: 0 0 4px 0; text-align: right; color: var(--brand); }
   table { width: 100%; border-collapse: collapse; }
   .box td { padding: 4px 6px; vertical-align: top; }
-  .lines th { background: #1f4e79; color: #fff; padding: 5px; font-size: 9.5px; text-align: left; }
+  .lines th { background: var(--brand); color: #fff; padding: 5px; font-size: 9.5px; text-align: left; }
   .lines td { border-bottom: 1px solid #ddd; padding: 5px; }
   .num { text-align: right; }
   .totals td { padding: 3px 6px; }
-  .grand td { font-weight: bold; font-size: 12px; border-top: 2px solid #1f4e79; }
+  .grand td { font-weight: bold; font-size: 12px; border-top: 2px solid var(--brand); }
   .section { margin-top: 10px; }
-  .label { font-weight: bold; color: #1f4e79; font-size: 10px; text-transform: uppercase; }
+  .label { font-weight: bold; color: var(--brand); font-size: 10px; text-transform: uppercase; }
   .sign { margin-top: 30px; text-align: right; }
 </style>
 </head>
-<body>
+<body th:style="${company.brandColor != null ? '--brand:' + company.brandColor : ''}">
 <table class="brand"><tr>
   <td style="width:60%">
     <img th:if="${company.logoBase64 != null}" th:src="${'data:image/png;base64,' + company.logoBase64}" style="height:48px"/>
     <div class="co-name" th:text="${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">Company</div>
-    <div class="muted" th:if="${company.legalName != null and company.legalName != ''}" th:text="${company.legalName}"></div>
+    <div class="muted" th:if="${company.legalName != null and company.legalName != '' and company.legalName != (company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName)}" th:text="${company.legalName}"></div>
     <div th:text="${company.address}"></div>
     <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
     <div th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN: <span th:text="${company.gstNumber}"></span></div>
@@ -65,7 +66,7 @@
     <div th:if="${quotation.weightKg != null}"><b>Weight:</b> <span th:text="${quotation.weightKg + ' kg'}"></span></div>
     <div th:if="${quotation.itemCount != null}"><b>Survey:</b> <span th:text="${quotation.itemCount + ' items'}"></span><span th:if="${quotation.roomCount != null}" th:text="${', ' + quotation.roomCount + ' rooms'}"></span><span th:if="${quotation.totalCft != null}" th:text="${', about ' + quotation.totalCft + ' cft'}"></span></div>
     <div th:if="${quotation.suggestedTruckLabel != null}"><b>Truck:</b> <span th:text="${quotation.suggestedTruckLabel}"></span><span th:if="${quotation.truckTrips != null and quotation.truckTrips > 1}" th:text="${', ' + quotation.truckTrips + ' trips'}"></span></div>
-    <div th:if="${quotation.declaredValue != null}"><b>Declared value:</b> <span th:text="${'Rs ' + quotation.declaredValue}"></span></div>
+    <div th:if="${quotation.declaredValue != null}"><b>Declared value:</b> <span th:text="${'Rs ' + inr.format(quotation.declaredValue)}"></span></div>
   </td>
 </tr></table>
 
@@ -79,8 +80,8 @@
     <td><span th:text="${l.description}"></span><span th:if="${l.reverseCharge}" class="muted"> (reverse charge)</span></td>
     <td th:text="${l.sacCode}"></td>
     <td class="num" th:text="${l.quantityText}"></td>
-    <td class="num" th:text="${l.rate}"></td>
-    <td class="num" th:text="${l.amount}"></td>
+    <td class="num" th:text="${l.percentOfDeclared and l.rate != null ? l.rate.stripTrailingZeros().toPlainString() + '%' : inr.format(l.rate)}"></td>
+    <td class="num" th:text="${inr.format(l.amount)}"></td>
     <td class="num" th:if="${quotation.taxMode != 'NONE'}" th:text="${l.gstRate}"></td>
   </tr>
 </table>
@@ -96,15 +97,16 @@
   </td>
   <td style="width:45%; vertical-align:top">
     <table class="totals">
-      <tr><td>Subtotal</td><td class="num" th:text="${quotation.subtotal}"></td></tr>
-      <tr th:if="${quotation.discountAmount != null and quotation.discountAmount.signum() > 0}"><td>Discount</td><td class="num" th:text="${'- ' + quotation.discountAmount}"></td></tr>
-      <tr><td>Taxable value</td><td class="num" th:text="${quotation.taxableTotal}"></td></tr>
-      <tr th:if="${quotation.taxMode == 'INTRA'}"><td>CGST</td><td class="num" th:text="${quotation.cgst}"></td></tr>
-      <tr th:if="${quotation.taxMode == 'INTRA'}"><td>SGST</td><td class="num" th:text="${quotation.sgst}"></td></tr>
-      <tr th:if="${quotation.taxMode == 'INTER'}"><td>IGST</td><td class="num" th:text="${quotation.igst}"></td></tr>
-      <tr th:if="${quotation.roundOff != null and quotation.roundOff.signum() != 0}"><td>Round off</td><td class="num" th:text="${quotation.roundOff}"></td></tr>
-      <tr class="grand"><td>Total</td><td class="num" th:text="${'Rs ' + quotation.grandTotal}"></td></tr>
-      <tr th:if="${quotation.advanceAmount != null and quotation.advanceAmount.signum() > 0}"><td>Advance to confirm</td><td class="num" th:text="${'Rs ' + quotation.advanceAmount}"></td></tr>
+      <tr><td>Subtotal</td><td class="num" th:text="${inr.format(quotation.subtotal)}"></td></tr>
+      <tr th:if="${quotation.discountAmount != null and quotation.discountAmount.signum() > 0}"><td>Discount</td><td class="num" th:text="${'- ' + inr.format(quotation.discountAmount)}"></td></tr>
+      <tr><td>Taxable value</td><td class="num" th:text="${inr.format(quotation.taxableTotal)}"></td></tr>
+      <tr th:if="${quotation.taxMode == 'INTRA'}"><td>CGST</td><td class="num" th:text="${inr.format(quotation.cgst)}"></td></tr>
+      <tr th:if="${quotation.taxMode == 'INTRA'}"><td>SGST</td><td class="num" th:text="${inr.format(quotation.sgst)}"></td></tr>
+      <tr th:if="${quotation.taxMode == 'INTER'}"><td>IGST</td><td class="num" th:text="${inr.format(quotation.igst)}"></td></tr>
+      <tr th:if="${quotation.roundOff != null and quotation.roundOff.signum() != 0}"><td>Round off</td><td class="num" th:text="${inr.format(quotation.roundOff)}"></td></tr>
+      <tr class="grand"><td>Total</td><td class="num" th:text="${'Rs ' + inr.format(quotation.grandTotal)}"></td></tr>
+      <tr><td colspan="2" class="muted" style="font-size:9.5px" th:text="${inr.words(quotation.grandTotal)}"></td></tr>
+      <tr th:if="${quotation.advanceAmount != null and quotation.advanceAmount.signum() > 0}"><td>Advance to confirm</td><td class="num" th:text="${'Rs ' + inr.format(quotation.advanceAmount)}"></td></tr>
     </table>
   </td>
 </tr></table>
@@ -112,11 +114,13 @@
 <div class="section" th:if="${company.bankName != null and company.bankName != ''}">
   <div class="label">Bank details</div>
   <div><span th:text="${company.bankName}"></span>, A/c <span th:text="${company.accountNo}"></span>, IFSC <span th:text="${company.ifscCode}"></span></div>
+  <div th:if="${company.accountHolder != null and company.accountHolder != ''}">Account name: <span th:text="${company.accountHolder}"></span></div>
   <div th:if="${company.upiId != null and company.upiId != ''}">UPI: <span th:text="${company.upiId}"></span></div>
 </div>
 
 <div class="sign">
-  <img th:if="${company.sealBase64 != null}" th:src="${'data:image/png;base64,' + company.sealBase64}" style="height:60px"/>
+  <img th:if="${company.sealBase64 != null}" th:src="${'data:image/png;base64,' + company.sealBase64}" style="height:60px; margin-right:12px"/>
+  <img th:if="${company.signatureBase64 != null}" th:src="${'data:image/png;base64,' + company.signatureBase64}" style="height:45px"/>
   <div>For <span th:text="${company.companyName}"></span></div>
   <div th:if="${company.signatoryName != null}" th:text="${company.signatoryName}"></div>
   <div class="muted" th:text="${company.signatoryDesignation != null ? company.signatoryDesignation : 'Authorised signatory'}"></div>
