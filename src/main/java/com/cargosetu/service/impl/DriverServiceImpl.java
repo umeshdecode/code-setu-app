@@ -72,6 +72,7 @@ public class DriverServiceImpl implements DriverService {
 
             Driver driver = new Driver(driverdto);
             driver.setLicenseNumber(blankToNull(driver.getLicenseNumber()));
+            driver.setEmail(blankToNull(driver.getEmail()));
             normalizePhone(driver);
             driver.setCreatedAt(LocalDateTime.now());
             driver.setUpdatedAt(LocalDateTime.now());
@@ -140,7 +141,7 @@ public class DriverServiceImpl implements DriverService {
             driver.setPhoneNumber(updated.getPhoneNumber());
             driver.setPhoneCountryCode(updated.getPhoneCountryCode());
             normalizePhone(driver);
-            driver.setEmail(updated.getEmail());
+            driver.setEmail(blankToNull(updated.getEmail())); // optional: blank is stored as NULL
             driver.setStatus(updated.getStatus());
             driver.setLicenseExpiryDate(updated.getLicenseExpiryDate());
             driver.setUpdatedAt(LocalDateTime.now());
