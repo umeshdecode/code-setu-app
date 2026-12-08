@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!--
+      Phase D: LR (lorry receipt / bilty / consignment note), truck hire challan and POD.
+      Audit columns are DATETIME without defaults: the hosted MySQL allows only one
+      CURRENT_TIMESTAMP column per table (error 1293).
+    -->
+
+    <changeSet id="LR_2026_001" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_lr"/></not>
+        </preConditions>
+        <createTable tableName="tbl_lr">
+            <column name="lr_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="branch_id" type="BIGINT"/>
+            <column name="lr_no" type="VARCHAR(50)"/>
+            <column name="lr_date" type="DATE"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="quotation_id" type="BIGINT"/>
+            <column name="shifting_id" type="BIGINT"/>
+            <column name="trip_id" type="BIGINT"/>
+            <column name="challan_id" type="BIGINT"/>
+            <column name="customer_id" type="BIGINT"/>
+
+            <column name="consignor_customer_id" type="BIGINT"/>
+            <column name="consignor_name" type="VARCHAR(200)"/>
+            <column name="consignor_address" type="VARCHAR(500)"/>
+            <column name="consignor_city" type="VARCHAR(100)"/>
+            <column name="consignor_state_code" type="VARCHAR(2)"/>
+            <column name="consignor_pincode" type="VARCHAR(10)"/>
+            <column name="consignor_gstin" type="VARCHAR(15)"/>
+            <column name="consignor_phone" type="VARCHAR(20)"/>
+
+            <column name="consignee_customer_id" type="BIGINT"/>
+            <column name="consignee_name" type="VARCHAR(200)"/>
+            <column name="consignee_address" type="VARCHAR(500)"/>
+            <column name="consignee_city" type="VARCHAR(100)"/>
+            <column name="consignee_state_code" type="VARCHAR(2)"/>
+            <column name="consignee_pincode" type="VARCHAR(10)"/>
+            <column name="consignee_gstin" type="VARCHAR(15)"/>
+            <column name="consignee_phone" type="VARCHAR(20)"/>
+
+            <column name="billing_party" type="VARCHAR(20)"/>
+            <column name="billing_customer_id" type="BIGINT"/>
+            <column name="billing_name" type="VARCHAR(200)"/>
+            <column name="billing_address" type="VARCHAR(500)"/>
+            <column name="billing_city" type="VARCHAR(100)"/>
+            <column name="billing_state_code" type="VARCHAR(2)"/>
+            <column name="billing_pincode" type="VARCHAR(10)"/>
+            <column name="billing_gstin" type="VARCHAR(15)"/>
+            <column name="billing_phone" type="VARCHAR(20)"/>
+
+            <column name="from_city" type="VARCHAR(100)"/>
+            <column name="from_state_code" type="VARCHAR(2)"/>
+            <column name="to_city" type="VARCHAR(100)"/>
+            <column name="to_state_code" type="VARCHAR(2)"/>
+
+            <column name="vehicle_id" type="BIGINT"/>
+            <column name="vehicle_no" type="VARCHAR(20)"/>
+            <column name="driver_id" type="BIGINT"/>
+            <column name="driver_name" type="VARCHAR(150)"/>
+            <column name="driver_phone" type="VARCHAR(20)"/>
+
+            <column name="goods_invoice_no" type="VARCHAR(50)"/>
+            <column name="goods_invoice_date" type="DATE"/>
+            <column name="goods_value" type="DECIMAL(14,2)"/>
+            <column name="eway_bill_no" type="VARCHAR(20)"/>
+            <column name="eway_bill_valid_till" type="DATE"/>
+            <column name="declared_value" type="DECIMAL(14,2)"/>
+
+            <column name="payment_term" type="VARCHAR(30)"/>
+            <column name="gst_payer" type="VARCHAR(30)"/>
+            <column name="risk_type" type="VARCHAR(30)"/>
+            <column name="insurance_company" type="VARCHAR(150)"/>
+            <column name="insurance_policy_no" type="VARCHAR(60)"/>
+            <column name="insurance_amount" type="DECIMAL(14,2)"/>
+
+            <column name="total_packages" type="INT"/>
+            <column name="total_actual_weight" type="DECIMAL(12,2)"/>
+            <column name="total_charged_weight" type="DECIMAL(12,2)"/>
+            <column name="freight_total" type="DECIMAL(14,2)"/>
+            <column name="advance_received" type="DECIMAL(14,2)"/>
+            <column name="remarks" type="VARCHAR(1000)"/>
+            <column name="terms" type="TEXT"/>
+            <column name="template_id" type="BIGINT"/>
+            <column name="company_snapshot" type="TEXT"/>
+
+            <column name="booked_at" type="DATETIME"/>
+            <column name="dispatched_at" type="DATETIME"/>
+            <column name="delivered_at" type="DATETIME"/>
+            <column name="cancelled_at" type="DATETIME"/>
+            <column name="cancel_reason" type="VARCHAR(30)"/>
+            <column name="cancel_note" type="VARCHAR(500)"/>
+
+            <column name="pod_received_by" type="VARCHAR(150)"/>
+            <column name="pod_receiver_phone" type="VARCHAR(20)"/>
+            <column name="pod_condition" type="VARCHAR(30)"/>
+            <column name="pod_remarks" type="VARCHAR(500)"/>
+            <column name="pod_photo_key" type="VARCHAR(500)"/>
+            <column name="pod_signature_key" type="VARCHAR(500)"/>
+            <column name="pod_recorded_by" type="BIGINT"/>
+
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+            <column name="is_delete" type="BOOLEAN" defaultValueBoolean="false"/>
+        </createTable>
+        <createIndex tableName="tbl_lr" indexName="idx_lr_company_status">
+            <column name="company_id"/>
+            <column name="status"/>
+        </createIndex>
+        <createIndex tableName="tbl_lr" indexName="idx_lr_quotation">
+            <column name="quotation_id"/>
+        </createIndex>
+        <createIndex tableName="tbl_lr" indexName="idx_lr_shifting">
+            <column name="shifting_id"/>
+        </createIndex>
+        <createIndex tableName="tbl_lr" indexName="idx_lr_challan">
+            <column name="challan_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="LR_2026_002" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_lr_package"/></not>
+        </preConditions>
+        <createTable tableName="tbl_lr_package">
+            <column name="package_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="lr_id" type="BIGINT">
+                <constraints nullable="false" foreignKeyName="fk_lr_package_lr"
+                             references="tbl_lr(lr_id)" deleteCascade="true"/>
+            </column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"/>
+            <column name="package_count" type="INT"/>
+            <column name="packing_type" type="VARCHAR(30)"/>
+            <column name="description" type="VARCHAR(300)"/>
+            <column name="hsn_code" type="VARCHAR(10)"/>
+            <column name="actual_weight" type="DECIMAL(12,2)"/>
+            <column name="charged_weight" type="DECIMAL(12,2)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="LR_2026_003" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_lr_charge"/></not>
+        </preConditions>
+        <createTable tableName="tbl_lr_charge">
+            <column name="charge_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="lr_id" type="BIGINT">
+                <constraints nullable="false" foreignKeyName="fk_lr_charge_lr"
+                             references="tbl_lr(lr_id)" deleteCascade="true"/>
+            </column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"/>
+            <column name="charge_code" type="VARCHAR(50)"/>
+            <column name="description" type="VARCHAR(300)"/>
+            <column name="rate_basis" type="VARCHAR(30)"/>
+            <column name="quantity" type="DECIMAL(12,3)"/>
+            <column name="rate" type="DECIMAL(14,2)"/>
+            <column name="amount" type="DECIMAL(14,2)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="LR_2026_004" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_challan"/></not>
+        </preConditions>
+        <createTable tableName="tbl_challan">
+            <column name="challan_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="challan_no" type="VARCHAR(50)"/>
+            <column name="challan_date" type="DATE"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="vehicle_source" type="VARCHAR(20)"/>
+            <column name="vehicle_id" type="BIGINT"/>
+            <column name="vehicle_no" type="VARCHAR(20)"/>
+            <column name="owner_name" type="VARCHAR(150)"/>
+            <column name="owner_phone" type="VARCHAR(20)"/>
+            <column name="owner_pan" type="VARCHAR(10)"/>
+            <column name="driver_id" type="BIGINT"/>
+            <column name="driver_name" type="VARCHAR(150)"/>
+            <column name="driver_phone" type="VARCHAR(20)"/>
+            <column name="driver_license_no" type="VARCHAR(30)"/>
+            <column name="from_city" type="VARCHAR(100)"/>
+            <column name="to_city" type="VARCHAR(100)"/>
+            <column name="hire_amount" type="DECIMAL(14,2)"/>
+            <column name="advance_amount" type="DECIMAL(14,2)"/>
+            <column name="balance_amount" type="DECIMAL(14,2)"/>
+            <column name="remarks" type="VARCHAR(1000)"/>
+            <column name="company_snapshot" type="TEXT"/>
+            <column name="dispatched_at" type="DATETIME"/>
+            <column name="arrived_at" type="DATETIME"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+            <column name="is_delete" type="BOOLEAN" defaultValueBoolean="false"/>
+        </createTable>
+        <createIndex tableName="tbl_challan" indexName="idx_challan_company_status">
+            <column name="company_id"/>
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="LR_2026_005" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_challan_lr"/></not>
+        </preConditions>
+        <createTable tableName="tbl_challan_lr">
+            <column name="challan_id" type="BIGINT">
+                <constraints nullable="false" foreignKeyName="fk_challan_lr_challan"
+                             references="tbl_challan(challan_id)" deleteCascade="true"/>
+            </column>
+            <column name="lr_id" type="BIGINT"><constraints nullable="false"/></column>
+        </createTable>
+        <addPrimaryKey tableName="tbl_challan_lr" columnNames="challan_id, lr_id" constraintName="pk_challan_lr"/>
+    </changeSet>
+
+    <!-- Every dropdown on the LR, challan and POD screens. -->
+    <changeSet id="LR_2026_006_SEED" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'LR_STATUS'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('LR_STATUS', 'DRAFT', 'Draft', NULL, NULL, 1, TRUE, TRUE, '{"editable":true,"color":"grey"}'),
+            ('LR_STATUS', 'BOOKED', 'Booked', NULL, NULL, 2, FALSE, TRUE, '{"editable":true,"color":"blue"}'),
+            ('LR_STATUS', 'IN_TRANSIT', 'In transit', NULL, NULL, 3, FALSE, TRUE, '{"color":"orange"}'),
+            ('LR_STATUS', 'DELIVERED', 'Delivered', NULL, NULL, 4, FALSE, TRUE, '{"color":"green"}'),
+            ('LR_STATUS', 'CANCELLED', 'Cancelled', NULL, NULL, 5, FALSE, TRUE, '{"color":"red"}'),
+
+            ('PACKING_TYPE', 'BOX', 'Box', NULL, NULL, 1, FALSE, TRUE, NULL),
+            ('PACKING_TYPE', 'CARTON', 'Carton', NULL, NULL, 2, TRUE, TRUE, NULL),
+            ('PACKING_TYPE', 'BAG', 'Bag', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('PACKING_TYPE', 'BUNDLE', 'Bundle', NULL, NULL, 4, FALSE, TRUE, NULL),
+            ('PACKING_TYPE', 'DRUM', 'Drum', NULL, NULL, 5, FALSE, TRUE, NULL),
+            ('PACKING_TYPE', 'CRATE', 'Crate', NULL, NULL, 6, FALSE, TRUE, NULL),
+            ('PACKING_TYPE', 'PALLET', 'Pallet', NULL, NULL, 7, FALSE, TRUE, NULL),
+            ('PACKING_TYPE', 'ROLL', 'Roll', NULL, NULL, 8, FALSE, TRUE, NULL),
+            ('PACKING_TYPE', 'LOOSE', 'Loose', NULL, NULL, 9, FALSE, TRUE, NULL),
+            ('PACKING_TYPE', 'HOUSEHOLD', 'Household packages', 'Packed household goods.', NULL, 10, FALSE, TRUE, '{"move":true}'),
+            ('PACKING_TYPE', 'OTHER', 'Other', NULL, NULL, 11, FALSE, TRUE, NULL),
+
+            ('GST_PAYER', 'CONSIGNOR', 'Consignor', NULL, NULL, 1, FALSE, TRUE, NULL),
+            ('GST_PAYER', 'CONSIGNEE', 'Consignee', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('GST_PAYER', 'TRANSPORTER', 'Transporter', NULL, NULL, 3, TRUE, TRUE, NULL),
+
+            ('RISK_TYPE', 'OWNER', 'At owner''s risk', NULL, NULL, 1, TRUE, TRUE, NULL),
+            ('RISK_TYPE', 'CARRIER', 'At carrier''s risk', NULL, NULL, 2, FALSE, TRUE, NULL),
+
+            ('LR_COPY', 'CONSIGNOR', 'Consignor copy', NULL, NULL, 1, TRUE, TRUE, '{"color":"#1565c0"}'),
+            ('LR_COPY', 'CONSIGNEE', 'Consignee copy', NULL, NULL, 2, TRUE, TRUE, '{"color":"#2e7d32"}'),
+            ('LR_COPY', 'DRIVER', 'Driver copy', NULL, NULL, 3, TRUE, TRUE, '{"color":"#ef6c00"}'),
+            ('LR_COPY', 'OFFICE', 'Office copy', NULL, NULL, 4, TRUE, TRUE, '{"color":"#6a1b9a"}'),
+
+            ('POD_CONDITION', 'OK', 'Delivered in good condition', NULL, NULL, 1, TRUE, TRUE, '{"color":"green"}'),
+            ('POD_CONDITION', 'SHORT', 'Short delivery', NULL, NULL, 2, FALSE, TRUE, '{"color":"orange","needsRemarks":true}'),
+            ('POD_CONDITION', 'DAMAGED', 'Damaged', NULL, NULL, 3, FALSE, TRUE, '{"color":"red","needsRemarks":true}'),
+
+            ('LR_CANCEL_REASON', 'BOOKING_CANCELLED', 'Booking cancelled', NULL, NULL, 1, FALSE, TRUE, NULL),
+            ('LR_CANCEL_REASON', 'WRONG_DETAILS', 'Wrong details', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('LR_CANCEL_REASON', 'DUPLICATE', 'Duplicate LR', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('LR_CANCEL_REASON', 'OTHER', 'Other', NULL, NULL, 4, TRUE, TRUE, NULL),
+
+            ('LR_BILLING_PARTY', 'CONSIGNOR', 'Consignor', NULL, NULL, 1, TRUE, TRUE, NULL),
+            ('LR_BILLING_PARTY', 'CONSIGNEE', 'Consignee', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('LR_BILLING_PARTY', 'OTHER', 'Someone else', NULL, NULL, 3, FALSE, TRUE, NULL),
+
+            ('LR_CHARGE', 'FREIGHT', 'Freight', NULL, NULL, 1, TRUE, TRUE, '{"basis":"PER_TRIP"}'),
+            ('LR_CHARGE', 'HAMALI', 'Hamali (loading/unloading)', NULL, NULL, 2, FALSE, TRUE, '{"basis":"LUMP_SUM"}'),
+            ('LR_CHARGE', 'DOOR_COLLECTION', 'Door collection', NULL, NULL, 3, FALSE, TRUE, '{"basis":"LUMP_SUM"}'),
+            ('LR_CHARGE', 'DOOR_DELIVERY', 'Door delivery', NULL, NULL, 4, FALSE, TRUE, '{"basis":"LUMP_SUM"}'),
+            ('LR_CHARGE', 'LR_CHARGE', 'LR / bilty charge', NULL, NULL, 5, FALSE, TRUE, '{"basis":"LUMP_SUM"}'),
+            ('LR_CHARGE', 'DETENTION', 'Detention', NULL, NULL, 6, FALSE, TRUE, '{"basis":"PER_DAY"}'),
+            ('LR_CHARGE', 'INSURANCE', 'Insurance', NULL, NULL, 7, FALSE, TRUE, '{"basis":"LUMP_SUM"}'),
+            ('LR_CHARGE', 'OTHER', 'Other charges', NULL, NULL, 8, FALSE, TRUE, '{"basis":"LUMP_SUM"}'),
+
+            ('CHALLAN_STATUS', 'DRAFT', 'Draft', NULL, NULL, 1, TRUE, TRUE, '{"editable":true,"color":"grey"}'),
+            ('CHALLAN_STATUS', 'DISPATCHED', 'Dispatched', NULL, NULL, 2, FALSE, TRUE, '{"color":"orange"}'),
+            ('CHALLAN_STATUS', 'ARRIVED', 'Arrived', NULL, NULL, 3, FALSE, TRUE, '{"color":"green"}'),
+
+            ('VEHICLE_SOURCE', 'OWN', 'Own vehicle', 'A vehicle from your fleet.', NULL, 1, TRUE, TRUE, NULL),
+            ('VEHICLE_SOURCE', 'HIRED', 'Hired / market vehicle', 'A truck hired from an owner or broker.', NULL, 2, FALSE, TRUE, '{"hire":true}'),
+
+            ('LR_RULE', 'DEFAULT_TERMS', 'Terms printed on the LR', 'Used when the company has not written its own.', NULL, 1, FALSE, TRUE,
+             '{"value":"1. Goods are carried at owner''s risk unless insured.\\n2. The company is not responsible for leakage, breakage or damage caused by poor packing.\\n3. Delivery will be made against this consignment note only.\\n4. Subject to local jurisdiction."}');
+        ]]></sql>
+    </changeSet>
+
+    <!-- Permissions for LRs and challans. Company owners get them through DefaultRolePermissionService. -->
+    <changeSet id="LR_2026_007_PERMISSIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <columnExists tableName="tblm_permissions" columnName="superadmin_only"/>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'LR_VIEW', 'LR View', 'View LRs, challans and POD', 'LR Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'LR_VIEW');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'LR_CREATE', 'LR Create', 'Create LRs and challans', 'LR Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'LR_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'LR_UPDATE', 'LR Update', 'Edit, book and dispatch LRs and challans, record POD', 'LR Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'LR_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'LR_CANCEL', 'LR Cancel', 'Cancel LRs', 'LR Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'LR_CANCEL');
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

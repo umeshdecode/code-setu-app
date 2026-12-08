@@ -277,6 +277,20 @@ public class TemplateService {
      * templates keep rendering.
      */
     public byte[] renderQuotationRecord(Integer companyId, Long templateId, Map<String, Object> variables) throws Exception {
+        return renderDocument(companyId, "QUOTATION", STANDARD_QUOTATION_TEMPLATE, templateId, variables);
+    }
+
+    /** Names of the built-in LR and challan templates (Phase D). */
+    public static final String STANDARD_LR_TEMPLATE = "Standard LR";
+    public static final String STANDARD_CHALLAN_TEMPLATE = "Standard truck hire challan";
+
+    /**
+     * Renders a saved document record to PDF with the company's branding. Template order: the one
+     * asked for, the company's favourite for {@code type}, the built-in {@code standardName}, then
+     * any global template of that type.
+     */
+    public byte[] renderDocument(Integer companyId, String type, String standardName, Long templateId,
+                                 Map<String, Object> variables) throws Exception {
         SecurityUtils.verifyCompanyAccess(companyId);
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new RuntimeException("Company not found"));
@@ -285,19 +299,20 @@ public class TemplateService {
         Template tmpl = null;
         if (templateId != null) {
             tmpl = templateRepository.findById(templateId)
+                    .filter(t -> t.getCompanyId() == null || t.getCompanyId().equals(companyId.longValue()))
                     .orElseThrow(() -> new RuntimeException("Template not found: " + templateId));
         }
         if (tmpl == null) {
             tmpl = companyFavouriteTemplateRepository
-                    .findByCompanyIdAndTemplateType(companyId.longValue(), "QUOTATION")
+                    .findByCompanyIdAndTemplateType(companyId.longValue(), type)
                     .flatMap(f -> templateRepository.findById(f.getTemplateId()))
                     .orElse(null);
         }
         if (tmpl == null) {
-            tmpl = templateRepository.findFirstByTypeAndNameAndCompanyIdIsNull("QUOTATION", STANDARD_QUOTATION_TEMPLATE)
-                    .or(() -> templateRepository.findByTypeAndIsFavoriteTemplateTrue("QUOTATION"))
-                    .or(() -> templateRepository.findFirstByTypeOrderByIdAsc("QUOTATION"))
-                    .orElseThrow(() -> new RuntimeException("No active QUOTATION template in DB"));
+            tmpl = templateRepository.findFirstByTypeAndNameAndCompanyIdIsNull(type, standardName)
+                    .or(() -> templateRepository.findByTypeAndIsFavoriteTemplateTrue(type))
+                    .or(() -> templateRepository.findFirstByTypeOrderByIdAsc(type))
+                    .orElseThrow(() -> new RuntimeException("No active " + type + " template in DB"));
         }
         String htmlContent;
         if (tmpl.getFilePath() != null && !tmpl.getFilePath().isEmpty()) {

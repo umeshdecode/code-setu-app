@@ -26,6 +26,19 @@ public final class OptionLists {
     public static final String QUOTATION_RULE = "QUOTATION_RULE";
     public static final String ITEM_VOLUME = "ITEM_VOLUME";
     public static final String TRUCK_SIZE = "TRUCK_SIZE";
+    // Phase D: LR, challan and POD
+    public static final String LR_STATUS = "LR_STATUS";
+    public static final String PACKING_TYPE = "PACKING_TYPE";
+    public static final String GST_PAYER = "GST_PAYER";
+    public static final String RISK_TYPE = "RISK_TYPE";
+    public static final String LR_COPY = "LR_COPY";
+    public static final String POD_CONDITION = "POD_CONDITION";
+    public static final String LR_CANCEL_REASON = "LR_CANCEL_REASON";
+    public static final String LR_BILLING_PARTY = "LR_BILLING_PARTY";
+    public static final String LR_CHARGE = "LR_CHARGE";
+    public static final String CHALLAN_STATUS = "CHALLAN_STATUS";
+    public static final String VEHICLE_SOURCE = "VEHICLE_SOURCE";
+    public static final String LR_RULE = "LR_RULE";
 
     private OptionLists() {
     }

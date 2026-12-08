@@ -45,6 +45,10 @@ public class PermissionConstants {
 
     // customer permissions
     public static final String CUSTOMER_CREATE = PERM_PREFIX + "CUSTOMER_CREATE";
+    public static final String LR_VIEW = PERM_PREFIX + "LR_VIEW";
+    public static final String LR_CREATE = PERM_PREFIX + "LR_CREATE";
+    public static final String LR_UPDATE = PERM_PREFIX + "LR_UPDATE";
+    public static final String LR_CANCEL = PERM_PREFIX + "LR_CANCEL";
     public static final String CUSTOMER_DELETE = PERM_PREFIX + "CUSTOMER_DELETE";
     public static final String CUSTOMER_UPDATE = PERM_PREFIX + "CUSTOMER_UPDATE";
     public static final String CUSTOMER_VIEW = PERM_PREFIX + "CUSTOMER_VIEW";
