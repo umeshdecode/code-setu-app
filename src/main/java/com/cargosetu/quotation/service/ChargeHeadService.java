@@ -42,42 +42,61 @@ public class ChargeHeadService {
                                    BigDecimal defaultRate, Integer sortOrder, Boolean isActive) {
     }
 
-    /** Adds any CHARGE_HEAD option the company does not have yet, with defaults from its meta. */
-    @Transactional
-    public List<CompanyChargeHead> ensureSeeded(Company company) {
-        Integer companyId = company.getCompanyId();
+    /**
+     * The company's charge heads: its saved rows, plus an unsaved default row for any CHARGE_HEAD
+     * option it has no row for yet. Read only, so many requests can read at once without locking:
+     * rows are written only when the company changes its heads (see {@link #seedMissing}).
+     */
+    public List<CompanyChargeHead> heads(Company company) {
         Map<String, CompanyChargeHead> existing = new LinkedHashMap<>();
-        for (CompanyChargeHead h : repository.findByCompanyIdOrderBySortOrderAsc(companyId)) {
+        for (CompanyChargeHead h : repository.findByCompanyIdOrderBySortOrderAsc(company.getCompanyId())) {
             existing.put(h.getChargeCode(), h);
         }
         BigDecimal gtaRate = gtaRate(company);
         for (OptionItem o : options.list(OptionLists.CHARGE_HEAD)) {
-            if (existing.containsKey(o.getCode())) continue;
-            JsonNode meta = OptionListService.parseMeta(o);
-            CompanyChargeHead h = new CompanyChargeHead();
-            h.setCompanyId(companyId);
-            h.setChargeCode(o.getCode());
-            h.setSacCode(meta.path("sac").asText(null));
-            boolean gta = meta.path("gta").asBoolean(false);
-            BigDecimal gst = meta.has("gst") ? new BigDecimal(meta.path("gst").asText()) : null;
-            // Freight heads follow the company's GTA tax mode (5% or 18%) when it has one.
-            h.setGstRate(gta && gtaRate != null && meta.path("types").toString().contains("FREIGHT") ? gtaRate : gst);
-            h.setRateBasis(meta.path("basis").asText(null));
-            h.setDefaultRate(meta.has("defaultRate") ? new BigDecimal(meta.path("defaultRate").asText()) : null);
-            h.setSortOrder(o.getSortOrder());
-            h.setIsActive(true);
-            h.setUpdatedAt(LocalDateTime.now());
-            existing.put(o.getCode(), repository.save(h));
+            if (!existing.containsKey(o.getCode())) existing.put(o.getCode(), defaults(company.getCompanyId(), o, gtaRate));
         }
         List<CompanyChargeHead> all = new ArrayList<>(existing.values());
         all.sort(Comparator.comparing(h -> h.getSortOrder() == null ? 0 : h.getSortOrder()));
         return all;
     }
 
+    /**
+     * Saves a row for every head the company does not have yet. Uses INSERT IGNORE on the
+     * (company_id, charge_code) unique key, so two requests seeding the same company at once
+     * skip each other's rows instead of failing.
+     */
     @Transactional
+    public void seedMissing(Company company) {
+        for (CompanyChargeHead h : heads(company)) {
+            if (h.getId() != null) continue;
+            repository.insertIgnore(h.getCompanyId(), h.getChargeCode(), h.getLabel(), h.getSacCode(), h.getGstRate(),
+                    h.getRateBasis(), h.getDefaultRate(), h.getSortOrder(), h.getIsActive(), LocalDateTime.now());
+        }
+    }
+
+    /** A new row for one CHARGE_HEAD option, with defaults from its meta. */
+    private CompanyChargeHead defaults(Integer companyId, OptionItem o, BigDecimal gtaRate) {
+        JsonNode meta = OptionListService.parseMeta(o);
+        CompanyChargeHead h = new CompanyChargeHead();
+        h.setCompanyId(companyId);
+        h.setChargeCode(o.getCode());
+        h.setSacCode(meta.path("sac").asText(null));
+        boolean gta = meta.path("gta").asBoolean(false);
+        BigDecimal gst = meta.has("gst") ? new BigDecimal(meta.path("gst").asText()) : null;
+        // Freight heads follow the company's GTA tax mode (5% or 18%) when it has one.
+        h.setGstRate(gta && gtaRate != null && meta.path("types").toString().contains("FREIGHT") ? gtaRate : gst);
+        h.setRateBasis(meta.path("basis").asText(null));
+        h.setDefaultRate(meta.has("defaultRate") ? new BigDecimal(meta.path("defaultRate").asText()) : null);
+        h.setSortOrder(o.getSortOrder());
+        h.setIsActive(true);
+        return h;
+    }
+
+    @Transactional(readOnly = true)
     public List<ChargeHeadView> list(Company company) {
         List<ChargeHeadView> views = new ArrayList<>();
-        for (CompanyChargeHead h : ensureSeeded(company)) {
+        for (CompanyChargeHead h : heads(company)) {
             Optional<OptionItem> option = options.find(OptionLists.CHARGE_HEAD, h.getChargeCode());
             if (option.isEmpty()) continue; // option was deactivated
             views.add(view(h, option.get()));
@@ -87,7 +106,7 @@ public class ChargeHeadService {
 
     @Transactional
     public List<ChargeHeadView> update(Company company, List<ChargeHeadUpdate> updates) {
-        ensureSeeded(company);
+        seedMissing(company);
         for (ChargeHeadUpdate u : updates) {
             CompanyChargeHead h = repository.findByCompanyIdAndChargeCode(company.getCompanyId(), u.code())
                     .orElseThrow(() -> new IllegalArgumentException("Unknown charge head " + u.code()));

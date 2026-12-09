@@ -34,6 +34,7 @@ class QuotationServiceTest {
     private final Map<Long, Quotation> store = new LinkedHashMap<>();
     private final List<CompanyChargeHead> heads = new ArrayList<>();
     private QuotationService service;
+    private CompanyChargeHeadRepository headRepo;
     private Shifting shifting;
     private final LoggedInUser user = new LoggedInUser();
     private int numbers = 11;
@@ -93,7 +94,7 @@ class QuotationServiceTest {
         ShiftingRepository shiftings = mock(ShiftingRepository.class);
         when(shiftings.findById(3L)).thenReturn(Optional.of(shifting));
 
-        CompanyChargeHeadRepository headRepo = mock(CompanyChargeHeadRepository.class);
+        headRepo = mock(CompanyChargeHeadRepository.class);
         when(headRepo.findByCompanyIdOrderBySortOrderAsc(5)).thenAnswer(inv -> new ArrayList<>(heads));
         when(headRepo.save(any())).thenAnswer(inv -> {
             CompanyChargeHead h = inv.getArgument(0);
@@ -117,6 +118,24 @@ class QuotationServiceTest {
     private QuotationData draft() {
         QuotationData d = service.prefill(user, 3L, null, null);
         return service.create(user, d);
+    }
+
+    @Test
+    void listingChargeHeadsNeverWrites() {
+        // Listing used to insert missing heads, and parallel requests deadlocked on the unique key.
+        List<ChargeHeadService.ChargeHeadView> views = service.chargeHeads(user);
+        assertFalse(views.isEmpty());
+        service.prefill(user, 3L, null, null);
+        verify(headRepo, never()).save(any());
+        verify(headRepo, never()).insertIgnore(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void updatingChargeHeadsSeedsMissingRowsWithInsertIgnore() {
+        int options = service.chargeHeads(user).size();
+        when(headRepo.findByCompanyIdAndChargeCode(eq(5), anyString())).thenAnswer(inv -> Optional.of(new CompanyChargeHead()));
+        service.updateChargeHeads(user, List.of());
+        verify(headRepo, times(options)).insertIgnore(eq(5), anyString(), any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
