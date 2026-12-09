@@ -605,7 +605,7 @@ public class QuotationService {
         if (code != null) {
             OptionItem option = options.find(OptionLists.CHARGE_HEAD, code)
                     .orElseThrow(() -> new IllegalArgumentException("Unknown charge " + d.getChargeCode()));
-            head = chargeHeadService.ensureSeeded(company).stream()
+            head = chargeHeadService.heads(company).stream()
                     .filter(h -> h.getChargeCode().equals(option.getCode())).findFirst().orElse(null);
             if (!StringUtils.hasText(d.getDescription())) {
                 l.setDescription(head != null && StringUtils.hasText(head.getLabel()) ? head.getLabel() : option.getLabel());
@@ -640,7 +640,7 @@ public class QuotationService {
     List<QuotationLine> defaultLines(Company company, String type, Charges legacy) {
         List<QuotationLine> lines = new ArrayList<>();
         Map<String, Double> legacyAmounts = legacyAmounts(legacy);
-        for (CompanyChargeHead h : chargeHeadService.ensureSeeded(company)) {
+        for (CompanyChargeHead h : chargeHeadService.heads(company)) {
             if (!Boolean.TRUE.equals(h.getIsActive())) continue;
             Optional<OptionItem> option = options.find(OptionLists.CHARGE_HEAD, h.getChargeCode());
             if (option.isEmpty()) continue;
@@ -668,7 +668,7 @@ public class QuotationService {
             lines.add(l);
         }
         // Old extra charges and anything without a matching head become "Other" lines.
-        Optional<CompanyChargeHead> otherHead = chargeHeadService.ensureSeeded(company).stream()
+        Optional<CompanyChargeHead> otherHead = chargeHeadService.heads(company).stream()
                 .filter(h -> "OTHER".equals(h.getChargeCode())).findFirst();
         for (Map.Entry<String, Double> e : legacyAmounts.entrySet()) {
             if (e.getValue() == null || e.getValue() <= 0) continue;
@@ -1094,7 +1094,7 @@ public class QuotationService {
         return load(user, uuid);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public List<ChargeHeadService.ChargeHeadView> chargeHeads(LoggedInUser user) {
         return chargeHeadService.list(company(user));
     }
