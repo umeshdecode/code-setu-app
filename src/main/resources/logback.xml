@@ -37,6 +37,8 @@
             <allowedLogger>liquibase.lockservice</allowedLogger>
             <!-- Duplicate mobile number report at startup -->
             <allowedLogger>com.cargosetu.service.MobileKeyBackfill</allowedLogger>
+            <!-- SMS provider in use, daily cap warnings; the "log" provider prints OTP texts (local/testing) -->
+            <allowedLogger>com.cargosetu.sms</allowedLogger>
         </filter>
         <encoder>
             <pattern>${LOG_PATTERN}</pattern>

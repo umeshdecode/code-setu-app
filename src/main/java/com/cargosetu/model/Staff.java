@@ -45,6 +45,10 @@ public class Staff extends AbstractModel {
     @Column(name = "mobile_needs_update")
     private Boolean mobileNeedsUpdate = false;
 
+    /** True once the user proved this mobile with an OTP; reset when the number changes. */
+    @Column(name = "mobile_verified")
+    private Boolean mobileVerified = false;
+
     private String email;
 
     private String password;

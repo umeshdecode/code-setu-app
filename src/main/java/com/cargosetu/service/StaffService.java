@@ -145,6 +145,7 @@ public class StaffService {
                     : currentUser.getCompanyId());
         }
         staff.setMobileNeedsUpdate(false);
+        staff.setMobileVerified(false);
         mobileOwnershipService.applyStaffMobile(staff, staffDTO.getMobileCode(), staffDTO.getMobileNumber());
         Staff savedStaff = staffRepository.save(staff);
         staffDTO = withProfileImage(staffMapper.toDto(savedStaff));

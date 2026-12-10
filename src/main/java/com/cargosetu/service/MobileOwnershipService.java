@@ -104,6 +104,7 @@ public class MobileOwnershipService {
         }
         staff.setMobileCode(r.phone().countryCode());
         staff.setMobileNumber(r.phone().number());
+        if (!Objects.equals(oldKey, r.phone().full())) staff.setMobileVerified(false);
         staff.setMobileNeedsUpdate(false);
         staff.setMobileE164(r.phone().full());
     }
