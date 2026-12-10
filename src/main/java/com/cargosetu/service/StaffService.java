@@ -180,6 +180,29 @@ public class StaffService {
 
 
 
+    /**
+     * New company owner from a verified Google account. Same defaults as /auth/user/register
+     * (owner role, active, uuid/username) but no mobile yet: the app asks for one and verifies
+     * it by OTP. The password is random; the owner can log in with Google or OTP, or reset it.
+     */
+    @Transactional
+    public Staff createOwnerFromGoogle(String email, String firstName, String lastName, String googleSub) {
+        Staff staff = new Staff();
+        staff.setUuid(UUIDGenerator.generate());
+        String prefix = email.contains("@") ? email.substring(0, email.indexOf("@")) : email;
+        staff.setUserName(prefix + staff.getUuid().substring(4));
+        staff.setEmail(email);
+        staff.setFirstName(firstName != null && !firstName.isBlank() ? firstName : prefix);
+        staff.setLastName(lastName != null ? lastName : "");
+        staff.setGoogleSub(googleSub);
+        staff.setRoles(new HashSet<>(Set.of(rolesService.createCompanyAdminDefaultRole())));
+        staff.setIsActive(true);
+        staff.setMobileNeedsUpdate(false);
+        staff.setMobileVerified(false);
+        staff.setPassword(new BCryptPasswordEncoder().encode(ApplicationUtils.generateRandomPassword(16)));
+        return staffRepository.save(staff);
+    }
+
     public StaffDTO getStaffById(Long staffId) {
         Optional<Staff> staff = staffRepository.findById(staffId);
         if(staff.isPresent()){

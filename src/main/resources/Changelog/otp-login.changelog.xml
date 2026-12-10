@@ -82,4 +82,25 @@
         </addColumn>
     </changeSet>
 
+    <!-- Google sign-in: the Google account id linked to a user (GoogleAuthService). -->
+    <changeSet id="OTP_LOGIN_2026_006" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="google_sub"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff">
+            <column name="google_sub" type="VARCHAR(64)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="OTP_LOGIN_2026_007" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <columnExists tableName="tblm_staff" columnName="google_sub"/>
+            <not><indexExists tableName="tblm_staff" indexName="uk_staff_google_sub"/></not>
+        </preConditions>
+        <createIndex tableName="tblm_staff" indexName="uk_staff_google_sub" unique="true">
+            <column name="google_sub"/>
+        </createIndex>
+    </changeSet>
+
 </databaseChangeLog>

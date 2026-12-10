@@ -45,6 +45,10 @@ public class Staff extends AbstractModel {
     @Column(name = "mobile_needs_update")
     private Boolean mobileNeedsUpdate = false;
 
+    /** Google account id ("sub" claim) linked to this user; unique. */
+    @Column(name = "google_sub", length = 64)
+    private String googleSub;
+
     /** True once the user proved this mobile with an OTP; reset when the number changes. */
     @Column(name = "mobile_verified")
     private Boolean mobileVerified = false;
