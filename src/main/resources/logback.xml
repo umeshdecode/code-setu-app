@@ -35,6 +35,8 @@
             <allowedLogger>liquibase.ui</allowedLogger>
             <allowedLogger>liquibase.command</allowedLogger>
             <allowedLogger>liquibase.lockservice</allowedLogger>
+            <!-- Duplicate mobile number report at startup -->
+            <allowedLogger>com.cargosetu.service.MobileKeyBackfill</allowedLogger>
         </filter>
         <encoder>
             <pattern>${LOG_PATTERN}</pattern>

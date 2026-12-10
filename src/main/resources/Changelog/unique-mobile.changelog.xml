@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!--
+        One mobile number belongs to one user and one company (MobileOwnershipService).
+        Numbers are compared in a normalized column (+<dial code><number>) that is NULL for
+        deleted rows and flagged duplicates, so a plain unique index works on old MySQL
+        (no generated columns / partial indexes needed; MySQL allows many NULLs).
+        The columns are filled at startup by MobileKeyBackfill, which also resolves duplicates:
+        the most recently updated row keeps the number, the others get *_needs_update = 1.
+        One guard per column.
+    -->
+    <changeSet id="UNIQUE_MOBILE_2026_001" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="mobile_e164"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff">
+            <column name="mobile_e164" type="VARCHAR(20)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="UNIQUE_MOBILE_2026_002" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="mobile_needs_update"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff">
+            <column name="mobile_needs_update" type="BOOLEAN" defaultValueBoolean="false"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="UNIQUE_MOBILE_2026_003" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+            <not><columnExists tableName="tblmcompany" columnName="contact_e164"/></not>
+        </preConditions>
+        <addColumn tableName="tblmcompany">
+            <column name="contact_e164" type="VARCHAR(20)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="UNIQUE_MOBILE_2026_004" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+            <not><columnExists tableName="tblmcompany" columnName="contact_needs_update"/></not>
+        </preConditions>
+        <addColumn tableName="tblmcompany">
+            <column name="contact_needs_update" type="BOOLEAN" defaultValueBoolean="false"/>
+        </addColumn>
+    </changeSet>
+
+    <!--
+        Unique indexes. Created only while the column holds no duplicates; otherwise skipped
+        (CONTINUE) and tried again on the next start, after MobileKeyBackfill has cleaned up.
+    -->
+    <changeSet id="UNIQUE_MOBILE_2026_005" author="CargoSetu">
+        <preConditions onFail="CONTINUE" onError="CONTINUE">
+            <columnExists tableName="tblm_staff" columnName="mobile_e164"/>
+            <not><indexExists tableName="tblm_staff" indexName="uk_staff_mobile_e164"/></not>
+            <sqlCheck expectedResult="0">
+                SELECT COUNT(*) FROM (SELECT mobile_e164 FROM tblm_staff WHERE mobile_e164 IS NOT NULL
+                GROUP BY mobile_e164 HAVING COUNT(*) &gt; 1) d
+            </sqlCheck>
+        </preConditions>
+        <createIndex tableName="tblm_staff" indexName="uk_staff_mobile_e164" unique="true">
+            <column name="mobile_e164"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="UNIQUE_MOBILE_2026_006" author="CargoSetu">
+        <preConditions onFail="CONTINUE" onError="CONTINUE">
+            <columnExists tableName="tblmcompany" columnName="contact_e164"/>
+            <not><indexExists tableName="tblmcompany" indexName="uk_company_contact_e164"/></not>
+            <sqlCheck expectedResult="0">
+                SELECT COUNT(*) FROM (SELECT contact_e164 FROM tblmcompany WHERE contact_e164 IS NOT NULL
+                GROUP BY contact_e164 HAVING COUNT(*) &gt; 1) d
+            </sqlCheck>
+        </preConditions>
+        <createIndex tableName="tblmcompany" indexName="uk_company_contact_e164" unique="true">
+            <column name="contact_e164"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

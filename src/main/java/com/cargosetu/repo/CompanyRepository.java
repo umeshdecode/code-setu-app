@@ -13,6 +13,9 @@ import java.util.Optional;
 public interface CompanyRepository extends JpaRepository<Company,Integer> {
     boolean existsByCompanyEmail(String companyEmail);
 
+    /** Companies holding a normalized primary mobile (deleted and flagged ones hold none). */
+    List<Company> findByContactE164(String contactE164);
+
     Optional<Company> findByCompanyUUIDAndIsDeleted(String companyUUID, Boolean isDeleted);
 
     List<Company> findAllByCityIgnoreCaseAndCompanyIdNotAndIsDeletedFalse(String city, Integer excludedCompanyId);

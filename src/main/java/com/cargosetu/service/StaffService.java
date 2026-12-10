@@ -59,8 +59,10 @@ public class StaffService {
     private final PermissionMapper permissionMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final S3StorageService s3StorageService;
+    private final MobileOwnershipService mobileOwnershipService;
 
-    public StaffService(StaffRepository staffRepository, RolesRepo rolesRepo, DepartmentRepo departmentRepo, RolesImpl rolesService, StaffMapper staffMapper, PermissionMapper permissionMapper, ApplicationEventPublisher eventPublisher, S3StorageService s3StorageService) {
+    public StaffService(StaffRepository staffRepository, RolesRepo rolesRepo, DepartmentRepo departmentRepo, RolesImpl rolesService, StaffMapper staffMapper, PermissionMapper permissionMapper, ApplicationEventPublisher eventPublisher, S3StorageService s3StorageService, MobileOwnershipService mobileOwnershipService) {
+        this.mobileOwnershipService = mobileOwnershipService;
         this.staffRepository = staffRepository;
         this.rolesRepo = rolesRepo;
         this.departmentRepo = departmentRepo;
@@ -142,6 +144,8 @@ public class StaffService {
                     ? staffDTO.getCompanyId()
                     : currentUser.getCompanyId());
         }
+        staff.setMobileNeedsUpdate(false);
+        mobileOwnershipService.applyStaffMobile(staff, staffDTO.getMobileCode(), staffDTO.getMobileNumber());
         Staff savedStaff = staffRepository.save(staff);
         staffDTO = withProfileImage(staffMapper.toDto(savedStaff));
 
@@ -385,8 +389,13 @@ public class StaffService {
 
         applyIfPresent(staffDTO.getFirstName(), staff::setFirstName);
         applyIfPresent(staffDTO.getLastName(), staff::setLastName);
-        applyIfPresent(staffDTO.getMobileCode(), staff::setMobileCode);
-        applyIfPresent(staffDTO.getMobileNumber(), staff::setMobileNumber);
+        boolean codeSent = staffDTO.getMobileCode() != null && !staffDTO.getMobileCode().isBlank();
+        boolean numberSent = staffDTO.getMobileNumber() != null && !staffDTO.getMobileNumber().isBlank();
+        if (codeSent || numberSent) {
+            mobileOwnershipService.applyStaffMobile(staff,
+                    codeSent ? staffDTO.getMobileCode().trim() : staff.getMobileCode(),
+                    numberSent ? staffDTO.getMobileNumber().trim() : staff.getMobileNumber());
+        }
         applyIfPresent(staffDTO.getAlternateMobile(), staff::setAlternateMobile);
         applyIfPresent(staffDTO.getAddress(), staff::setAddress);
         applyIfPresent(staffDTO.getCity(), staff::setCity);
@@ -513,8 +522,6 @@ public class StaffService {
 
         dbStaff.setFirstName(staffDTO.getFirstName());
         dbStaff.setLastName(staffDTO.getLastName());
-        dbStaff.setMobileCode(staffDTO.getMobileCode());
-        dbStaff.setMobileNumber(staffDTO.getMobileNumber());
         dbStaff.setEmail(staffDTO.getEmail());
         dbStaff.setStaffType(staffDTO.getStaffType());
         // The profile photo is owned by the dedicated upload/remove endpoints. A read hands
@@ -539,6 +546,7 @@ public class StaffService {
         dbStaff.setIsActive(staffDTO.getIsActive());
         dbStaff.setCompanyId(staffDTO.getCompanyId());
         dbStaff.setSalary(staffDTO.getSalary());
+        mobileOwnershipService.applyStaffMobile(dbStaff, staffDTO.getMobileCode(), staffDTO.getMobileNumber());
 
         if (staffDTO.getDepartment() != null && staffDTO.getDepartment().getDepartmentId() != null) {
             Optional<Department> department = departmentRepo.findById(staffDTO.getDepartment().getDepartmentId());

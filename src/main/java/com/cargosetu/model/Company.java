@@ -34,6 +34,17 @@ public class Company extends AbstractModel {
     @Column(name = "contact_no_1", nullable = false)
     private Long contactNo1;
 
+    /**
+     * contact_no_1 in one comparable form (e.g. +919876543210); unique across companies.
+     * NULL for deleted companies and flagged duplicates. Set by MobileOwnershipService.
+     */
+    @Column(name = "contact_e164", length = 20)
+    private String contactE164;
+
+    /** True when contact_no_1 was a duplicate of another company's number and must be changed. */
+    @Column(name = "contact_needs_update")
+    private Boolean contactNeedsUpdate = false;
+
     @Column(name = "contact_no_2")
     private Long contactNo2;
 
@@ -131,6 +142,15 @@ public class Company extends AbstractModel {
     private Integer quotationValidityDays;
 
     public Company() {
+    }
+
+    /** A deleted or flagged company never holds a number, so it can be used again. */
+    @PrePersist
+    @PreUpdate
+    private void releaseContactKey() {
+        if (Boolean.TRUE.equals(getIsDeleted()) || Boolean.TRUE.equals(contactNeedsUpdate)) {
+            contactE164 = null;
+        }
     }
     public Company(CompanyDTO companyDto) {
         if (companyDto == null) return;
