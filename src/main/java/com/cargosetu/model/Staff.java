@@ -33,6 +33,26 @@ public class Staff extends AbstractModel {
 
     private String mobileCode;
 
+    /**
+     * Mobile in one comparable form (e.g. +919876543210); unique across users.
+     * NULL for deleted users and for users whose number was a duplicate (see
+     * {@link #mobileNeedsUpdate}), so the unique index allows them. Set by MobileOwnershipService.
+     */
+    @Column(name = "mobile_e164", length = 20)
+    private String mobileE164;
+
+    /** True when this user's number was taken by another account and they must enter a new one. */
+    @Column(name = "mobile_needs_update")
+    private Boolean mobileNeedsUpdate = false;
+
+    /** Google account id ("sub" claim) linked to this user; unique. */
+    @Column(name = "google_sub", length = 64)
+    private String googleSub;
+
+    /** True once the user proved this mobile with an OTP; reset when the number changes. */
+    @Column(name = "mobile_verified")
+    private Boolean mobileVerified = false;
+
     private String email;
 
     private String password;
@@ -95,6 +115,15 @@ public class Staff extends AbstractModel {
     private Integer salary;
 
     public Staff(){
+    }
+
+    /** A deleted or flagged user never holds a number, so it can be used again. */
+    @PrePersist
+    @PreUpdate
+    private void releaseMobileKey() {
+        if (Boolean.TRUE.equals(getIsDeleted()) || Boolean.TRUE.equals(mobileNeedsUpdate)) {
+            mobileE164 = null;
+        }
     }
 
     public Staff(String uuid, String userName, String firstName, String lastName, String mobileCode, String mobileNumber, String email, String password, HashSet<Role> roles) {

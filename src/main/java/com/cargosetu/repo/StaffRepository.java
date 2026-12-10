@@ -14,8 +14,12 @@ public interface StaffRepository extends JpaRepository<Staff, Long> {
     Optional<Staff> findByUserName(String superAdmin);
 
     Optional<Staff> findByEmail(String email);
+    Optional<Staff> findByGoogleSub(String googleSub);
     Optional<Staff> findByEmailOrUserName(String email,String username);
     Optional<Staff> findByMobileNumberAndIsDeleted(String mobileNumber, boolean isDeleted);
+    /** Users holding a normalized mobile (deleted and flagged users hold none). */
+    java.util.List<Staff> findByMobileE164(String mobileE164);
+
     Optional<Staff> findByStaffIdAndIsDeleted(Long staffId, boolean isDeleted);
     Page<Staff> findAllByCompanyIdOrderByStaffIdDesc(Integer companyId, Pageable pageable);
 

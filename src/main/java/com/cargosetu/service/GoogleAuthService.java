@@ -1,11 +1,7 @@
 package com.cargosetu.service;
 
-import com.cargosetu.config.JwtUtils;
-import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.config.dto.TokenResponse;
-import com.cargosetu.dto.StaffDTO;
 import com.cargosetu.handler.CustomValidationException;
-import com.cargosetu.model.Permission;
 import com.cargosetu.model.Staff;
 import com.cargosetu.repo.StaffRepository;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
@@ -18,126 +14,142 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.GeneralSecurityException;
-import java.io.IOException;
-import java.util.Collections;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
- * Verifies "Sign in with Google" ID tokens and issues our own JWT so the
- * frontend keeps a single token format regardless of login method.
- *
- * Google is a Staff-only auth method here, mirroring email/password:
- * loginWithGoogle only authenticates an existing Staff, signupWithGoogle
- * only creates a new one (via the same StaffService.saveStaff used by the
- * manual /auth/register flow, so defaults - COMPANY_ADMIN role, uuid,
- * username, hashed password - stay identical).
+ * "Continue with Google": verifies the Google ID token from the app and logs the user in,
+ * creating a company owner account the first time.
+ * <ol>
+ *   <li>A user already linked to this Google account (google_sub) logs in.</li>
+ *   <li>Else a user with the same (Google-verified) email is linked and logs in.</li>
+ *   <li>Else a new owner is created without a mobile.</li>
+ * </ol>
+ * The response says what the app shows next: ADD_MOBILE (verify a mobile by OTP),
+ * COMPANY_SETUP or HOME.
  */
 @Slf4j
 @Service
 public class GoogleAuthService {
 
+    public static final String ADD_MOBILE = "ADD_MOBILE";
+    public static final String COMPANY_SETUP = "COMPANY_SETUP";
+    public static final String HOME = "HOME";
+
+    /** The fields of a verified Google ID token that we use. */
+    public record GoogleUser(String sub, String email, String givenName, String familyName) {
+    }
+
+    /** Checks a Google ID token; returns null when it is not valid for our client IDs. */
+    public interface TokenVerifier {
+        GoogleUser verify(String idToken) throws Exception;
+    }
+
     private final StaffRepository staffRepository;
     private final StaffService staffService;
-    private final JwtUtils jwtUtils;
-    private final GoogleIdTokenVerifier verifier;
+    private final AuthService authService;
+    private final TokenVerifier verifier;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public GoogleAuthService(StaffRepository staffRepository,
-                              StaffService staffService,
-                              JwtUtils jwtUtils,
-                              @Value("${app.auth.google.client-id:}") String googleClientId) throws GeneralSecurityException, IOException {
+                             StaffService staffService,
+                             AuthService authService,
+                             @Value("${app.auth.google.client-ids:${app.auth.google.client-id:}}") String clientIds) {
+        this(staffRepository, staffService, authService, googleVerifier(clientIds));
+    }
+
+    GoogleAuthService(StaffRepository staffRepository, StaffService staffService, AuthService authService,
+                      TokenVerifier verifier) {
         this.staffRepository = staffRepository;
         this.staffService = staffService;
-        this.jwtUtils = jwtUtils;
-        this.verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
-                .setAudience(Collections.singletonList(googleClientId))
+        this.authService = authService;
+        this.verifier = verifier;
+    }
+
+    /** Google's verifier: signature, expiry, issuer and audience (any of our client IDs). */
+    static TokenVerifier googleVerifier(String clientIds) {
+        List<String> audience = Arrays.stream(clientIds.split(","))
+                .map(String::trim).filter(s -> !s.isEmpty()).toList();
+        if (audience.isEmpty()) {
+            log.warn("GOOGLE_CLIENT_IDS is not set; Google sign-in will be refused");
+        }
+        GoogleIdTokenVerifier v = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
+                .setAudience(audience)
                 .build();
+        return idToken -> {
+            if (audience.isEmpty()) return null;
+            GoogleIdToken token = v.verify(idToken);
+            if (token == null) return null;
+            GoogleIdToken.Payload p = token.getPayload();
+            if (!Boolean.TRUE.equals(p.getEmailVerified())) {
+                throw new CustomValidationException(HttpStatus.UNAUTHORIZED.value(), "Your Google email is not verified.");
+            }
+            return new GoogleUser(p.getSubject(), p.getEmail(),
+                    (String) p.get("given_name"), (String) p.get("family_name"));
+        };
     }
 
+    /** Logs in or signs up with Google. */
     @Transactional
-    public TokenResponse loginWithGoogle(String idTokenString) {
-        GoogleIdToken.Payload payload = verifyToken(idTokenString);
-        String email = payload.getEmail();
+    public TokenResponse continueWithGoogle(String idToken) {
+        GoogleUser g = verify(idToken);
 
-        Staff staff = staffRepository.findByEmail(email)
-                .orElseThrow(() -> new CustomValidationException(HttpStatus.UNAUTHORIZED.value(),
-                        "No account found for this Google email. Please sign up first."));
+        Staff staff = staffRepository.findByGoogleSub(g.sub()).orElse(null);
+        if (staff == null) {
+            Optional<Staff> byEmail = staffRepository.findByEmail(g.email());
+            if (byEmail.isPresent()) {
+                staff = byEmail.get();
+                if (staff.getGoogleSub() != null && !staff.getGoogleSub().equals(g.sub())) {
+                    throw new CustomValidationException(HttpStatus.CONFLICT.value(),
+                            "This email is linked to a different Google account.");
+                }
+                checkActive(staff);
+                staff.setGoogleSub(g.sub());
+            } else {
+                staff = staffService.createOwnerFromGoogle(g.email(), g.givenName(), g.familyName(), g.sub());
+                log.info("New owner {} signed up with Google", staff.getStaffId());
+            }
+        }
+        checkActive(staff);
+        staff.setLastLoginAt(LocalDateTime.now());
+        staffRepository.save(staff);
 
-        return issueStaffToken(staff);
+        TokenResponse token = authService.issueToken(staff, "google");
+        token.setNextStep(nextStep(staff));
+        return token;
     }
 
-    @Transactional
-    public TokenResponse signupWithGoogle(String idTokenString) {
-        GoogleIdToken.Payload payload = verifyToken(idTokenString);
-        String email = payload.getEmail();
-
-        if (staffRepository.findByEmail(email).isPresent()) {
-            throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(),
-                    "An account with this email already exists. Please log in instead.");
-        }
-
-        StaffDTO staffDTO = new StaffDTO();
-        staffDTO.setFirstName((String) payload.get("given_name"));
-        staffDTO.setLastName((String) payload.get("family_name"));
-        staffDTO.setEmail(email);
-        staffDTO.setPassword(UUID.randomUUID().toString());
-
-        staffService.saveStaff(staffDTO, true);
-
-        Staff staff = staffRepository.findByEmail(email)
-                .orElseThrow(() -> new CustomValidationException(HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                        "Failed to create account: record disappeared!"));
-
-        return issueStaffToken(staff);
+    static String nextStep(Staff staff) {
+        if (staff.getMobileE164() == null) return ADD_MOBILE;
+        if (staff.getCompanyId() == null) return COMPANY_SETUP;
+        return HOME;
     }
 
-    private GoogleIdToken.Payload verifyToken(String idTokenString) {
-        if (idTokenString == null || idTokenString.isBlank()) {
-            throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(), "Google ID token is required!");
+    private GoogleUser verify(String idToken) {
+        if (idToken == null || idToken.isBlank()) {
+            throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(), "Google ID token is required.");
         }
-
-        GoogleIdToken idToken;
+        GoogleUser g;
         try {
-            idToken = verifier.verify(idTokenString);
-        } catch (GeneralSecurityException | IOException e) {
-            log.error("Failed to verify Google ID token", e);
-            throw new CustomValidationException(HttpStatus.UNAUTHORIZED.value(), "Failed to verify Google token!");
+            g = verifier.verify(idToken);
+        } catch (CustomValidationException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Failed to verify Google ID token: {}", e.getMessage());
+            throw new CustomValidationException(HttpStatus.UNAUTHORIZED.value(), "Could not verify your Google sign-in. Please try again.");
         }
-
-        if (idToken == null) {
-            throw new CustomValidationException(HttpStatus.UNAUTHORIZED.value(), "Invalid or expired Google token!");
+        if (g == null || g.email() == null || g.sub() == null) {
+            throw new CustomValidationException(HttpStatus.UNAUTHORIZED.value(), "Google sign-in is invalid or expired. Please try again.");
         }
-
-        GoogleIdToken.Payload payload = idToken.getPayload();
-        if (!Boolean.TRUE.equals(payload.getEmailVerified())) {
-            throw new CustomValidationException(HttpStatus.UNAUTHORIZED.value(), "Google account email is not verified!");
-        }
-
-        return payload;
+        return g;
     }
 
-    private TokenResponse issueStaffToken(Staff staff) {
-        Set<String> roles = staff.getRoles().stream().map(role -> role.getCode()).collect(Collectors.toSet());
-        Set<String> permissions = staff.getRoles().stream()
-                .flatMap(r -> r.getPermissions().stream())
-                .map(Permission::getCode)
-                .collect(Collectors.toSet());
-
-        LoggedInUser loggedInUser = new LoggedInUser();
-        loggedInUser.setStaffId(staff.getStaffId());
-        loggedInUser.setUuid(staff.getUuid());
-        loggedInUser.setUserName(staff.getUserName());
-        loggedInUser.setFirstName(staff.getFirstName());
-        loggedInUser.setLastName(staff.getLastName());
-        loggedInUser.setEmail(staff.getEmail());
-        loggedInUser.setCompanyId(staff.getCompanyId());
-        loggedInUser.setRoles(roles);
-        loggedInUser.setPermissions(permissions);
-
-        String token = jwtUtils.generateToken(loggedInUser);
-        return new TokenResponse(token, jwtUtils.getTokenExpirationTime());
+    private static void checkActive(Staff staff) {
+        if (Boolean.TRUE.equals(staff.getIsDeleted()) || Boolean.FALSE.equals(staff.getIsActive())) {
+            throw new CustomValidationException(HttpStatus.FORBIDDEN.value(),
+                    "Your account is disabled. Please contact your company admin.");
+        }
     }
 }

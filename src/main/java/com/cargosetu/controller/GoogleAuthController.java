@@ -4,14 +4,16 @@ import com.cargosetu.config.dto.TokenResponse;
 import com.cargosetu.service.GoogleAuthService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Slf4j
+/**
+ * "Continue with Google". POST /auth/google logs in or signs up and returns our JWT plus
+ * nextStep. /login and /signup are kept for older app builds and behave the same.
+ */
 @RestController
 @RequestMapping("/auth/google")
 @RequiredArgsConstructor
@@ -19,18 +21,19 @@ public class GoogleAuthController {
 
     private final GoogleAuthService googleAuthService;
 
+    @PostMapping
+    public ResponseEntity<TokenResponse> continueWithGoogle(@RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(googleAuthService.continueWithGoogle(request.getIdToken()));
+    }
+
     @PostMapping("/login")
     public ResponseEntity<TokenResponse> login(@RequestBody GoogleLoginRequest request) {
-        log.info("REST request to log in with Google ID token");
-        TokenResponse response = googleAuthService.loginWithGoogle(request.getIdToken());
-        return ResponseEntity.ok(response);
+        return continueWithGoogle(request);
     }
 
     @PostMapping("/signup")
     public ResponseEntity<TokenResponse> signup(@RequestBody GoogleLoginRequest request) {
-        log.info("REST request to sign up with Google ID token");
-        TokenResponse response = googleAuthService.signupWithGoogle(request.getIdToken());
-        return ResponseEntity.ok(response);
+        return continueWithGoogle(request);
     }
 
     @Data

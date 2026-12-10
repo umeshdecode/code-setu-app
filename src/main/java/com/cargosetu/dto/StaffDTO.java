@@ -19,6 +19,10 @@ public class StaffDTO {
     private String lastName;
     private String mobileCode;
     private String mobileNumber;
+    /** Read-only: the user's mobile was a duplicate of another account and must be changed. */
+    private Boolean mobileNeedsUpdate;
+    /** Read-only: the mobile was proved with an OTP. */
+    private Boolean mobileVerified;
     private String email;
     private String password;
     private Set<RolesDTO> roles = new HashSet<>();

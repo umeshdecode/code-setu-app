@@ -1,279 +1,321 @@
 package com.cargosetu.service;
 
-import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.config.dto.TokenResponse;
-import com.cargosetu.config.JwtUtils;
-import com.cargosetu.customer.entity.Customer;
-import com.cargosetu.customer.repository.CustomerRepository;
+import com.cargosetu.dto.StaffDTO;
 import com.cargosetu.handler.CustomValidationException;
-import com.cargosetu.model.Permission;
 import com.cargosetu.model.Staff;
-import com.cargosetu.model.OtpVerification;
-import com.cargosetu.notification.event.GenericNotificationEvent;
-import com.cargosetu.notification.model.NotificationChannel;
-import com.cargosetu.notification.model.NotificationEventType;
+import com.cargosetu.otp.OtpChallenge;
+import com.cargosetu.otp.OtpChallengeRepository;
+import com.cargosetu.otp.OtpProperties;
+import com.cargosetu.otp.OtpPurpose;
+import com.cargosetu.ratelimit.RateLimiter;
 import com.cargosetu.repo.StaffRepository;
-import com.cargosetu.repo.OtpVerificationRepository;
-import lombok.RequiredArgsConstructor;
+import com.cargosetu.sms.SmsCapReachedException;
+import com.cargosetu.sms.SmsSendException;
+import com.cargosetu.sms.SmsService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
+/**
+ * Mobile OTP for company users (owners and staff; customers never log in).
+ * <ul>
+ *   <li>LOGIN: a registered, active user's mobile gets a code; the right code logs them in.</li>
+ *   <li>VERIFY_MOBILE: a signed-in user proves a new number, which then becomes their mobile.</li>
+ * </ul>
+ * Codes are random, stored only as HMAC-SHA256, expire, allow a few wrong tries, and sends are
+ * limited per number, per IP and by the SIM's daily cap (SmsService). Limits: {@link OtpProperties}.
+ */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class OtpService {
 
+    private final OtpChallengeRepository challengeRepository;
     private final StaffRepository staffRepository;
-    private final CustomerRepository customerRepository;
-    private final OtpVerificationRepository otpRepository;
-    private final ApplicationEventPublisher eventPublisher;
-    private final JwtUtils jwtUtils;
     private final PhoneNumberService phoneNumberService;
-
-    @Value("${app.auth.otp.mock:true}")
-    private boolean mockOtpEnabled;
-
+    private final MobileOwnershipService mobileOwnershipService;
+    private final SmsService smsService;
+    private final AuthService authService;
+    private final StaffService staffService;
+    private final RateLimiter rateLimiter;
+    private final OtpProperties props;
+    private final byte[] hmacKey;
     private final SecureRandom random = new SecureRandom();
+    Clock clock = Clock.systemDefaultZone();
 
-    /**
-     * Sends a mock/real OTP to the registered mobile number if it exists.
-     *
-     * @param mobileNumber the recipient's phone number
-     * @return a map with status and optionally the mock code
-     */
-    @Transactional
-    public Map<String, Object> sendOtp(String mobileNumber) {
-        return sendOtp(mobileNumber, null);
+    public OtpService(OtpChallengeRepository challengeRepository,
+                      StaffRepository staffRepository,
+                      PhoneNumberService phoneNumberService,
+                      MobileOwnershipService mobileOwnershipService,
+                      SmsService smsService,
+                      AuthService authService,
+                      StaffService staffService,
+                      RateLimiter rateLimiter,
+                      OtpProperties props,
+                      @Value("${app.jwt.secret:}") String jwtSecret) {
+        this.challengeRepository = challengeRepository;
+        this.staffRepository = staffRepository;
+        this.phoneNumberService = phoneNumberService;
+        this.mobileOwnershipService = mobileOwnershipService;
+        this.smsService = smsService;
+        this.authService = authService;
+        this.staffService = staffService;
+        this.rateLimiter = rateLimiter;
+        this.props = props;
+        String secret = !props.getSecret().isBlank() ? props.getSecret() : jwtSecret;
+        if (secret == null || secret.isBlank()) {
+            log.warn("No OTP_SECRET or JWT secret set; OTPs use a per-start random key");
+            byte[] k = new byte[32];
+            random.nextBytes(k);
+            this.hmacKey = k;
+        } else {
+            this.hmacKey = ("otp:" + secret).getBytes(StandardCharsets.UTF_8);
+        }
+        if (!props.getTestNumbers().isEmpty()) {
+            log.warn("OTP test numbers are enabled ({}); remove app.auth.otp.test-numbers for real users",
+                    props.getTestNumbers().size());
+        }
     }
 
-    /**
-     * Sends a mock/real OTP to the registered mobile number if it exists.
-     *
-     * @param mobileNumber      the recipient's phone number
-     * @param mobileCountryCode optional dial code the client picked (e.g. "+91"); recorded on the
-     *                          OTP entry for future use, the existing lookup/matching below is unchanged
-     * @return a map with status and optionally the mock code
-     */
-    @Transactional
-    public Map<String, Object> sendOtp(String mobileNumber, String mobileCountryCode) {
-        log.info("Request to send OTP for mobile: {}", mobileNumber);
+    // ── LOGIN ────────────────────────────────────────────────────────────
 
-        // 1. Sanitize & validate format
-        if (mobileNumber == null || mobileNumber.isBlank()) {
-            throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(), "Mobile number is required!");
+    /** Sends a login OTP to a registered user's mobile. */
+    public Map<String, Object> sendLoginOtp(String code, String number, String ip) {
+        String phone = normalize(code, number);
+        Staff staff = findLoginUser(phone);
+        checkActive(staff);
+        return send(phone, OtpPurpose.LOGIN, null, ip);
+    }
+
+    /** Checks the code and logs the user in. */
+    public TokenResponse verifyLoginOtp(String code, String number, String otp) {
+        String phone = normalize(code, number);
+        checkCode(phone, OtpPurpose.LOGIN, otp, null);
+        Staff staff = findLoginUser(phone);
+        checkActive(staff);
+        staff.setMobileVerified(true);
+        staff.setLastLoginAt(LocalDateTime.now(clock));
+        staffRepository.save(staff);
+        return authService.issueToken(staff, "mobile-otp");
+    }
+
+    // ── VERIFY A NEW NUMBER (signed in) ─────────────────────────────────
+
+    /** Sends an OTP to the number a signed-in user wants as their mobile. */
+    public Map<String, Object> sendVerifyOtp(Long staffId, String code, String number, String ip) {
+        Staff staff = currentStaff(staffId);
+        String phone = normalize(code, number);
+        String conflict = mobileOwnershipService.staffConflict(phone, staff.getStaffId(), staff.getCompanyId());
+        if (conflict != null) throw new CustomValidationException(HttpStatus.CONFLICT.value(), conflict);
+        return send(phone, OtpPurpose.VERIFY_MOBILE, staffId, ip);
+    }
+
+    /** Checks the code and saves the number as the user's verified mobile. */
+    public StaffDTO verifyMobile(Long staffId, String code, String number, String otp) {
+        Staff staff = currentStaff(staffId);
+        String phone = normalize(code, number);
+        checkCode(phone, OtpPurpose.VERIFY_MOBILE, otp, staffId);
+        PhoneNumberService.Phone p = phoneNumberService.split(code, number);
+        mobileOwnershipService.applyStaffMobile(staff, p.countryCode(), p.number());
+        staff.setMobileVerified(true);
+        staffRepository.save(staff);
+        return staffService.getMyProfile(staffId);
+    }
+
+    // ── shared ───────────────────────────────────────────────────────────
+
+    Map<String, Object> send(String phone, OtpPurpose purpose, Long staffId, String ip) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        checkNotLocked(phone, now);
+        checkSendLimits(phone, now, ip);
+
+        boolean testNumber = props.getTestNumbers().contains(phone) && !props.getTestCode().isBlank();
+        String otp = testNumber ? props.getTestCode() : newCode();
+
+        challengeRepository.consumeOpen(phone, purpose, now);
+        OtpChallenge c = new OtpChallenge();
+        c.setPhoneE164(phone);
+        c.setPurpose(purpose);
+        c.setStaffId(staffId);
+        c.setCodeHash(hash(purpose, phone, otp));
+        c.setExpiresAt(now.plusMinutes(props.getExpiryMinutes()));
+        c.setRequestIp(ip);
+        c.setCreatedAt(now);
+        challengeRepository.save(c);
+
+        if (!testNumber) {
+            try {
+                smsService.send(phone, smsText(otp), "OTP_" + purpose.name());
+            } catch (SmsCapReachedException e) {
+                kill(c, now);
+                throw new CustomValidationException(HttpStatus.SERVICE_UNAVAILABLE.value(),
+                        "OTP service is busy today. Please log in with email or Google.");
+            } catch (SmsSendException e) {
+                kill(c, now);
+                throw new CustomValidationException(HttpStatus.BAD_GATEWAY.value(),
+                        "Could not send the OTP right now. Please try again in a minute.");
+            }
         }
-        
-        String cleanNumber = mobileNumber.replaceAll("[^0-9+]", "");
-        if (cleanNumber.length() < 10) {
-            throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(), "Invalid mobile number format!");
-        }
 
-        // 2. Check existence in tblm_staff / tblm_customers
-        boolean exists = false;
-        
-        // Strip plus sign for looking up in database in case it doesn't store '+'
-        String searchNumber = cleanNumber.startsWith("+") ? cleanNumber.substring(1) : cleanNumber;
-        
-        Optional<Staff> staffOpt = staffRepository.findByMobileNumberAndIsDeleted(searchNumber, false);
-        if (staffOpt.isEmpty() && cleanNumber.startsWith("+")) {
-            // Try with original cleanNumber containing '+'
-            staffOpt = staffRepository.findByMobileNumberAndIsDeleted(cleanNumber, false);
-        }
-        if (staffOpt.isEmpty() && searchNumber.length() > 10) {
-            // Try with last 10 digits
-            String last10 = searchNumber.substring(searchNumber.length() - 10);
-            staffOpt = staffRepository.findByMobileNumberAndIsDeleted(last10, false);
-        }
-
-        Optional<Customer> customerOpt = customerRepository.findByMobileNoAndIsDelete(searchNumber, false);
-        if (customerOpt.isEmpty() && cleanNumber.startsWith("+")) {
-            // Try with original cleanNumber containing '+'
-            customerOpt = customerRepository.findByMobileNoAndIsDelete(cleanNumber, false);
-        }
-        if (customerOpt.isEmpty() && searchNumber.length() > 10) {
-            // Try with last 10 digits
-            String last10 = searchNumber.substring(searchNumber.length() - 10);
-            customerOpt = customerRepository.findByMobileNoAndIsDelete(last10, false);
-        }
-
-        if (staffOpt.isPresent() || customerOpt.isPresent()) {
-            exists = true;
-        }
-
-        if (!exists) {
-            throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(), "Mobile number is not registered in the system!");
-        }
-
-        // 3. Generate 6-digit OTP code
-        String otpCode = String.valueOf(100000 + random.nextInt(900000));
-
-        // 4. Delete existing OTP entries for this number to clean up
-        otpRepository.deleteByMobileNumber(cleanNumber);
-        otpRepository.deleteByMobileNumber(searchNumber);
-
-        // 5. Save new OTP verification entry
-        OtpVerification verification = new OtpVerification();
-        verification.setMobileNumber(cleanNumber);
-        verification.setMobileCountryCode(mobileCountryCode != null && !mobileCountryCode.isBlank()
-                ? mobileCountryCode : phoneNumberService.defaultCode());
-        verification.setOtpCode(otpCode);
-        verification.setExpiryTime(LocalDateTime.now().plusMinutes(5));
-        verification.setVerified(false);
-        otpRepository.save(verification);
-
-        // 6. Send OTP via the generic notification framework (SMS channel)
-        Map<String, Object> variables = Map.of(
-                "otpCode", otpCode
-        );
-        
-        eventPublisher.publishEvent(new GenericNotificationEvent(
-                NotificationEventType.OTP_SMS,
-                List.of(cleanNumber),
-                NotificationChannel.SMS,
-                variables
-        ));
-
-        // 7. Return response map
-        Map<String, Object> response = new HashMap<>();
+        Map<String, Object> response = new LinkedHashMap<>();
         response.put("status", "SUCCESS");
-        response.put("message", "OTP sent successfully.");
-        if (mockOtpEnabled) {
-            response.put("mockOtp", otpCode);
-        }
+        response.put("message", "OTP sent to " + masked(phone) + ".");
+        response.put("expiresInSeconds", props.getExpiryMinutes() * 60);
+        response.put("resendAfterSeconds", props.getResendSeconds());
+        if (props.isMock()) response.put("mockOtp", otp);
         return response;
     }
 
-    /**
-     * Verifies the OTP code for the mobile number and logs the user in (issuing JWT).
-     *
-     * @param mobileNumber the recipient's phone number
-     * @param otpCode      the OTP code submitted
-     * @return TokenResponse containing the JWT token
-     */
-    @Transactional
-    public TokenResponse verifyOtpAndLogin(String mobileNumber, String otpCode) {
-        log.info("Request to verify OTP for mobile: {}", mobileNumber);
-
-        if (mobileNumber == null || mobileNumber.isBlank() || otpCode == null || otpCode.isBlank()) {
-            throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(), "Mobile number and OTP code are required!");
+    void checkCode(String phone, OtpPurpose purpose, String otp, Long staffId) {
+        if (otp == null || !otp.trim().matches("\\d{4,8}")) {
+            throw bad("Please enter the " + props.getLength() + "-digit OTP.");
         }
-
-        String cleanNumber = mobileNumber.replaceAll("[^0-9+]", "");
-        String searchNumber = cleanNumber.startsWith("+") ? cleanNumber.substring(1) : cleanNumber;
-
-        // 1. Fetch OTP record
-        Optional<OtpVerification> verificationOpt = otpRepository.findTopByMobileNumberOrderByCreatedAtDesc(cleanNumber);
-        if (verificationOpt.isEmpty()) {
-            verificationOpt = otpRepository.findTopByMobileNumberOrderByCreatedAtDesc(searchNumber);
+        LocalDateTime now = LocalDateTime.now(clock);
+        checkNotLocked(phone, now);
+        OtpChallenge c = challengeRepository
+                .findFirstByPhoneE164AndPurposeAndConsumedAtIsNullOrderByIdDesc(phone, purpose)
+                .orElseThrow(() -> bad("No active OTP. Please request a new one."));
+        if (staffId != null && !staffId.equals(c.getStaffId())) {
+            throw bad("No active OTP. Please request a new one.");
         }
-
-        if (verificationOpt.isEmpty()) {
-            throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(), "OTP not sent or invalid!");
+        if (!c.getExpiresAt().isAfter(now)) {
+            kill(c, now);
+            throw bad("This OTP has expired. Please request a new one.");
         }
-
-        OtpVerification verification = verificationOpt.get();
-
-        // 2. Validate OTP expiry & matching
-        if (verification.isVerified()) {
-            throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(), "OTP already verified and used!");
+        boolean match = MessageDigest.isEqual(
+                hash(purpose, phone, otp.trim()).getBytes(StandardCharsets.US_ASCII),
+                c.getCodeHash().getBytes(StandardCharsets.US_ASCII));
+        if (!match) {
+            c.setAttempts(c.getAttempts() + 1);
+            c.setLastAttemptAt(now);
+            int left = props.getMaxAttempts() - c.getAttempts();
+            if (left <= 0) c.setConsumedAt(now);
+            challengeRepository.save(c);
+            throw bad(left > 0
+                    ? "Incorrect OTP. " + left + (left == 1 ? " try" : " tries") + " left."
+                    : "Too many wrong tries. Please request a new OTP.");
         }
-
-        if (verification.getExpiryTime().isBefore(LocalDateTime.now())) {
-            throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(), "OTP has expired! Please request a new one.");
-        }
-
-        if (!verification.getOtpCode().equals(otpCode)) {
-            throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(), "Incorrect OTP code. Please try again!");
-        }
-
-        // 3. Mark as verified and clean up
-        verification.setVerified(true);
-        otpRepository.delete(verification);
-
-        // 4. Look up user by mobile number to issue token
-        Optional<Staff> staffOpt = staffRepository.findByMobileNumberAndIsDeleted(searchNumber, false);
-        if (staffOpt.isEmpty() && cleanNumber.startsWith("+")) {
-            staffOpt = staffRepository.findByMobileNumberAndIsDeleted(cleanNumber, false);
-        }
-        if (staffOpt.isEmpty() && searchNumber.length() > 10) {
-            String last10 = searchNumber.substring(searchNumber.length() - 10);
-            staffOpt = staffRepository.findByMobileNumberAndIsDeleted(last10, false);
-        }
-
-        if (staffOpt.isPresent()) {
-            Staff staff = staffOpt.get();
-            Set<String> roles = staff.getRoles().stream().map(role -> role.getCode()).collect(Collectors.toSet());
-            Set<String> permissions = staff.getRoles().stream()
-                    .flatMap(r -> r.getPermissions().stream())
-                    .map(Permission::getCode)
-                    .collect(Collectors.toSet());
-
-            LoggedInUser loggedInUser = new LoggedInUser();
-            loggedInUser.setStaffId(staff.getStaffId());
-            loggedInUser.setUuid(staff.getUuid());
-            loggedInUser.setUserName(staff.getUserName());
-            loggedInUser.setFirstName(staff.getFirstName());
-            loggedInUser.setLastName(staff.getLastName());
-            loggedInUser.setEmail(staff.getEmail());
-            loggedInUser.setCompanyId(staff.getCompanyId());
-            loggedInUser.setRoles(roles);
-            loggedInUser.setPermissions(permissions);
-
-            String token = jwtUtils.generateToken(loggedInUser);
-            publishLoginNotification("STAFF:" + staff.getStaffId(), staff.getFirstName() != null ? staff.getFirstName() : staff.getUserName());
-            return new TokenResponse(token, jwtUtils.getTokenExpirationTime());
-        }
-
-        Optional<Customer> customerOpt = customerRepository.findByMobileNoAndIsDelete(searchNumber, false);
-        if (customerOpt.isEmpty() && cleanNumber.startsWith("+")) {
-            customerOpt = customerRepository.findByMobileNoAndIsDelete(cleanNumber, false);
-        }
-        if (customerOpt.isEmpty() && searchNumber.length() > 10) {
-            String last10 = searchNumber.substring(searchNumber.length() - 10);
-            customerOpt = customerRepository.findByMobileNoAndIsDelete(last10, false);
-        }
-
-        if (customerOpt.isPresent()) {
-            Customer customer = customerOpt.get();
-            LoggedInUser loggedInUser = new LoggedInUser();
-            loggedInUser.setStaffId(customer.getCustomerId()); // maps to JWT subject
-            loggedInUser.setUuid(customer.getUuid());
-            loggedInUser.setUserName(customer.getEmail() != null ? customer.getEmail() : customer.getMobileNo());
-            loggedInUser.setFirstName(customer.getFirstName());
-            loggedInUser.setLastName(customer.getLastName());
-            loggedInUser.setEmail(customer.getEmail());
-            loggedInUser.setCompanyId(customer.getCompanyId());
-            loggedInUser.setRoles(Set.of("CUSTOMER"));
-            loggedInUser.setPermissions(new HashSet<>());
-
-            String token = jwtUtils.generateToken(loggedInUser);
-            publishLoginNotification("CUSTOMER:" + customer.getCustomerId(), customer.getFirstName());
-            return new TokenResponse(token, jwtUtils.getTokenExpirationTime());
-        }
-
-        throw new CustomValidationException(HttpStatus.INTERNAL_SERVER_ERROR.value(), "Failed to log in: user record disappeared!");
+        c.setConsumedAt(now);
+        challengeRepository.save(c);
     }
 
-    private void publishLoginNotification(String recipient, String name) {
-        Map<String, Object> variables = new HashMap<>();
-        variables.put("name", name != null ? name : "");
-        variables.put("loginTime", LocalDateTime.now().toString());
-        variables.put("device", "mobile-otp");
+    private void checkSendLimits(String phone, LocalDateTime now, String ip) {
+        challengeRepository.findFirstByPhoneE164OrderByIdDesc(phone).ifPresent(last -> {
+            long wait = props.getResendSeconds() - Duration.between(last.getCreatedAt(), now).getSeconds();
+            if (wait > 0) {
+                throw new CustomValidationException(HttpStatus.TOO_MANY_REQUESTS.value(),
+                        "Please wait " + wait + " seconds before asking for a new OTP.");
+            }
+        });
+        if (challengeRepository.countByPhoneE164AndCreatedAtGreaterThanEqual(phone, now.minusMinutes(15)) >= props.getMaxPer15Minutes()) {
+            throw new CustomValidationException(HttpStatus.TOO_MANY_REQUESTS.value(),
+                    "Too many OTP requests. Please try again in 15 minutes.");
+        }
+        if (challengeRepository.countByPhoneE164AndCreatedAtGreaterThanEqual(phone, now.minusDays(1)) >= props.getMaxPerDay()) {
+            throw new CustomValidationException(HttpStatus.TOO_MANY_REQUESTS.value(),
+                    "OTP limit for this number is reached for today. Please log in with email or Google.");
+        }
+        if (ip != null && !rateLimiter.tryAcquire("otp-send:" + ip, props.getMaxPerIpPerHour(), Duration.ofHours(1))) {
+            throw new CustomValidationException(HttpStatus.TOO_MANY_REQUESTS.value(),
+                    "Too many OTP requests from this network. Please try again later.");
+        }
+    }
 
-        eventPublisher.publishEvent(new GenericNotificationEvent(
-                NotificationEventType.LOGIN,
-                List.of(recipient),
-                NotificationChannel.PUSH,
-                variables
-        ));
+    /** Locked when too many wrong codes were entered for this number in the last day. */
+    private void checkNotLocked(String phone, LocalDateTime now) {
+        List<OtpChallenge> recent = challengeRepository.findByPhoneE164AndCreatedAtGreaterThanEqual(phone, now.minusDays(1));
+        int wrong = recent.stream().mapToInt(OtpChallenge::getAttempts).sum();
+        if (wrong < props.getLockAfterWrong()) return;
+        LocalDateTime lastWrong = recent.stream().map(OtpChallenge::getLastAttemptAt)
+                .filter(java.util.Objects::nonNull).max(LocalDateTime::compareTo).orElse(null);
+        if (lastWrong != null && lastWrong.plusMinutes(props.getLockMinutes()).isAfter(now)) {
+            long minutes = Math.max(1, Duration.between(now, lastWrong.plusMinutes(props.getLockMinutes())).toMinutes());
+            throw new CustomValidationException(HttpStatus.TOO_MANY_REQUESTS.value(),
+                    "Too many wrong OTPs. OTP login for this number is locked for " + minutes + " more minutes.");
+        }
+    }
+
+    private Staff findLoginUser(String phone) {
+        List<Staff> users = staffRepository.findByMobileE164(phone);
+        if (users.isEmpty()) {
+            throw bad("No account with this mobile number. Sign up first.");
+        }
+        return users.get(0);
+    }
+
+    private void checkActive(Staff staff) {
+        if (Boolean.TRUE.equals(staff.getIsDeleted()) || Boolean.FALSE.equals(staff.getIsActive())) {
+            throw new CustomValidationException(HttpStatus.FORBIDDEN.value(),
+                    "Your account is disabled. Please contact your company admin.");
+        }
+    }
+
+    private Staff currentStaff(Long staffId) {
+        if (staffId == null) throw new CustomValidationException(HttpStatus.UNAUTHORIZED.value(), "Please log in again.");
+        return staffRepository.findByStaffIdAndIsDeleted(staffId, false)
+                .orElseThrow(() -> new CustomValidationException(HttpStatus.UNAUTHORIZED.value(), "Please log in again."));
+    }
+
+    private String normalize(String code, String number) {
+        PhoneNumberService.Result r = phoneNumberService.normalize(code, number);
+        if (r.error() != null) throw bad(r.error());
+        if (r.phone() == null) throw bad("Mobile number is required.");
+        return r.phone().full();
+    }
+
+    private void kill(OtpChallenge c, LocalDateTime now) {
+        c.setConsumedAt(now);
+        challengeRepository.save(c);
+    }
+
+    private String newCode() {
+        int bound = (int) Math.pow(10, props.getLength());
+        return String.format("%0" + props.getLength() + "d", random.nextInt(bound));
+    }
+
+    String smsText(String otp) {
+        return otp + " is your CargoSetu verification code. It expires in "
+                + props.getExpiryMinutes() + " minutes. Do not share it with anyone.";
+    }
+
+    String hash(OtpPurpose purpose, String phone, String otp) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(hmacKey, "HmacSHA256"));
+            byte[] h = mac.doFinal((purpose.name() + ":" + phone + ":" + otp).getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(h);
+        } catch (Exception e) {
+            throw new IllegalStateException("HMAC not available", e);
+        }
+    }
+
+    static String masked(String phone) {
+        return phone.length() <= 4 ? phone : "******" + phone.substring(phone.length() - 4);
+    }
+
+    private static CustomValidationException bad(String message) {
+        return new CustomValidationException(HttpStatus.BAD_REQUEST.value(), message);
+    }
+
+    /** OTP rows older than a week are no longer needed for limits. */
+    @Scheduled(cron = "0 30 3 * * *")
+    public void purgeOld() {
+        int n = challengeRepository.deleteOlderThan(LocalDateTime.now(clock).minusDays(7));
+        if (n > 0) log.info("Deleted {} old OTP rows", n);
     }
 }
