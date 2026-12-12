@@ -33,26 +33,32 @@ public class BaseApiController {
 
 
 
+    /**
+     * Swaps a (possibly expired) access token for a new one, while it is within the refresh window.
+     * Every failure is a 401 JSON body ({@code errorCode} REFRESH_FAILED), never plain text, so the
+     * app can parse it and send the user to login.
+     */
     @GetMapping(value = "/refreshtoken")
     public ResponseEntity<?> refreshtoken(HttpServletRequest request) {
-        HashMap<String, Object> response = new HashMap<>();
+        String message = "Your session has expired. Please log in again.";
         try {
             String bearerToken = request.getHeader("Authorization");
             if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
                 String oldToken = bearerToken.substring(7);
-
-                // 2. Delegate to service to generate a new token
                 TokenResponse newToken = authService.refreshToken(oldToken);
-
                 return ResponseEntity.ok(newToken);
             }
-            log.info("Refresh token successful; Response : {message:{}, code:{}}", HttpStatus.OK, APIConstants.SUCCESS);
+        } catch (com.cargosetu.handler.CustomValidationException ex) {
+            log.info("Token refresh refused: {}", ex.getMessage());
+            if (ex.getMessage() != null && !ex.getMessage().isBlank()) {
+                message = ex.getMessage();
+            }
         } catch (Exception ex) {
-            ex.printStackTrace();
-            response.put(CommonConstants.ERROR_TAG, HttpStatus.EXPECTATION_FAILED.getReasonPhrase());
-            log.error("Unable to refresh token request;  Exception:{}", ex.getStackTrace());
+            log.error("Unable to refresh token", ex);
         }
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid Refresh Request");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(com.cargosetu.config.RestAuthErrorHandlers.body(HttpStatus.UNAUTHORIZED, "REFRESH_FAILED", message));
     }
 
 

@@ -164,8 +164,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 SecurityContextHolder.getContext().setAuthentication(auth);
 
+            } catch (io.jsonwebtoken.ExpiredJwtException e) {
+                SecurityContextHolder.clearContext();
+                request.setAttribute(RestAuthErrorHandlers.JWT_ERROR_ATTR, RestAuthErrorHandlers.TOKEN_EXPIRED);
             } catch (Exception e) {
                 SecurityContextHolder.clearContext();
+                request.setAttribute(RestAuthErrorHandlers.JWT_ERROR_ATTR, RestAuthErrorHandlers.TOKEN_INVALID);
                 System.out.println("Invalid JWT: " + e.getMessage());
             }
         }
