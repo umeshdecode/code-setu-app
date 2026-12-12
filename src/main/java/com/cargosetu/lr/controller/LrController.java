@@ -55,13 +55,14 @@ public class LrController {
                                @RequestParam(required = false) Long shiftingId,
                                @RequestParam(required = false) Long quotationId,
                                @RequestParam(required = false) Boolean forChallan,
+                               @RequestParam(required = false) Boolean forInvoice,
                                @RequestParam(required = false) String q,
                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                                @RequestParam(defaultValue = "0") int page,
                                @RequestParam(defaultValue = "20") int size) {
         return page("LRs fetched", () -> service.list(user, status, customerId, shiftingId, quotationId, forChallan,
-                q, from, to, page, size));
+                forInvoice, q, from, to, page, size));
     }
 
     @PreAuthorize(VIEW)

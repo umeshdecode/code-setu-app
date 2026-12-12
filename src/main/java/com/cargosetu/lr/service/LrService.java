@@ -108,11 +108,19 @@ public class LrService {
 
     /**
      * List with filters. {@code forChallan=true} returns booked LRs that are not on a challan yet,
-     * for the challan's LR picker. Cancelled LRs show only when that status is asked for.
+     * for the challan's LR picker. {@code forInvoice=true} returns booked, in-transit and delivered
+     * LRs that are on no invoice (except cancelled ones), for the invoice's LR picker. Cancelled LRs
+     * show only when that status is asked for.
      */
     @Transactional(readOnly = true)
     public Page<LrData> list(LoggedInUser user, String status, Long customerId, Long shiftingId, Long quotationId,
                              Boolean forChallan, String q, LocalDate from, LocalDate to, int page, int size) {
+        return list(user, status, customerId, shiftingId, quotationId, forChallan, false, q, from, to, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<LrData> list(LoggedInUser user, String status, Long customerId, Long shiftingId, Long quotationId,
+                             Boolean forChallan, Boolean forInvoice, String q, LocalDate from, LocalDate to, int page, int size) {
         Integer companyId = user.getCompanyId();
         Specification<LorryReceipt> spec = (root, query, cb) -> {
             List<Predicate> p = new ArrayList<>();
@@ -121,6 +129,16 @@ public class LrService {
             if (Boolean.TRUE.equals(forChallan)) {
                 p.add(cb.equal(root.get("status"), LrStatus.BOOKED));
                 p.add(cb.isNull(root.get("challanId")));
+            } else if (Boolean.TRUE.equals(forInvoice)) {
+                p.add(root.get("status").in(LrStatus.BOOKED, LrStatus.IN_TRANSIT, LrStatus.DELIVERED));
+                var billed = query.subquery(Long.class);
+                var inv = billed.from(com.cargosetu.invoice.entity.Invoice.class);
+                var lrId = inv.join("lrIds");
+                billed.select(inv.get("invoiceId")).where(
+                        cb.equal(lrId, root.get("lrId")),
+                        cb.isFalse(inv.get("isDelete")),
+                        cb.notEqual(inv.get("status"), "CANCELLED"));
+                p.add(cb.not(cb.exists(billed)));
             } else if (StringUtils.hasText(status)) {
                 p.add(root.get("status").in(Arrays.asList(status.split(","))));
             } else {
