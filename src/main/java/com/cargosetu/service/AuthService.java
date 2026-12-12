@@ -4,6 +4,7 @@ import com.cargosetu.config.dto.LoggedInUser;
 import com.cargosetu.config.dto.LoginRequest;
 import com.cargosetu.config.dto.TokenResponse;
 import com.cargosetu.config.JwtUtils;
+import com.cargosetu.customer.entity.Customer;
 import com.cargosetu.handler.CustomValidationException;
 import com.cargosetu.model.Permission;
 import com.cargosetu.model.Staff;
@@ -135,6 +136,58 @@ public class AuthService {
         publishLoginNotification(staff, device);
 
         return tokenResponse;
+    }
+
+    /**
+     * Our JWT for a customer who logged in with mobile OTP (no password; see
+     * OtpService#verifyLoginOtp). Customers get only the fixed CUSTOMER role, no permissions;
+     * the JWT subject field is staffId, reused here to carry the customer's own id.
+     */
+    public TokenResponse issueCustomerToken(Customer customer, String device) {
+        Set<String> roles = Set.of("CUSTOMER");
+        Set<String> permissions = new HashSet<>();
+        String userName = customer.getEmail() != null ? customer.getEmail() : customer.getMobileNo();
+
+        LoggedInUser loggedInUser = new LoggedInUser();
+        loggedInUser.setUserName(userName);
+        loggedInUser.setEmail(customer.getEmail());
+        loggedInUser.setRoles(roles);
+        loggedInUser.setPermissions(permissions);
+        loggedInUser.setUuid(customer.getUuid());
+        loggedInUser.setStaffId(customer.getCustomerId());
+        loggedInUser.setFirstName(customer.getFirstName());
+        loggedInUser.setLastName(customer.getLastName());
+        loggedInUser.setCompanyId(customer.getCompanyId());
+
+        String jwtToken = jwtUtils.generateToken(loggedInUser);
+
+        TokenResponse tokenResponse = new TokenResponse(jwtToken, jwtUtils.getTokenExpirationTime());
+        tokenResponse.setStaffId(customer.getCustomerId());
+        tokenResponse.setUserName(userName);
+        tokenResponse.setEmail(customer.getEmail());
+        if (customer.getCompanyId() != null) {
+            tokenResponse.setCompanyId(customer.getCompanyId());
+        }
+        tokenResponse.setRoles(roles);
+        tokenResponse.setPermissions(permissions);
+
+        publishCustomerLoginNotification(customer, device);
+
+        return tokenResponse;
+    }
+
+    private void publishCustomerLoginNotification(Customer customer, String device) {
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("name", customer.getFirstName() != null ? customer.getFirstName() : customer.getDisplayName());
+        variables.put("loginTime", LocalDateTime.now().toString());
+        variables.put("device", device);
+
+        eventPublisher.publishEvent(new GenericNotificationEvent(
+                NotificationEventType.LOGIN,
+                List.of("CUSTOMER:" + customer.getCustomerId()),
+                NotificationChannel.PUSH,
+                variables
+        ));
     }
 
     private void publishLoginNotification(Staff staff, String device) {

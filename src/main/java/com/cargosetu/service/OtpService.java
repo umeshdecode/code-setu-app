@@ -1,6 +1,8 @@
 package com.cargosetu.service;
 
 import com.cargosetu.config.dto.TokenResponse;
+import com.cargosetu.customer.entity.Customer;
+import com.cargosetu.customer.repository.CustomerRepository;
 import com.cargosetu.dto.StaffDTO;
 import com.cargosetu.handler.CustomValidationException;
 import com.cargosetu.model.Staff;
@@ -33,10 +35,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Mobile OTP for company users (owners and staff; customers never log in).
+ * Mobile OTP for company users (owners and staff) and customers.
  * <ul>
- *   <li>LOGIN: a registered, active user's mobile gets a code; the right code logs them in.</li>
- *   <li>VERIFY_MOBILE: a signed-in user proves a new number, which then becomes their mobile.</li>
+ *   <li>LOGIN: a registered mobile (staff, checked active; otherwise a customer) gets a code;
+ *       the right code logs the matching account in. Staff is matched first.</li>
+ *   <li>VERIFY_MOBILE: a signed-in staff member proves a new number, which then becomes their
+ *       mobile (customers don't use this; they have no mobile-change flow yet).</li>
  * </ul>
  * Codes are random, stored only as HMAC-SHA256, expire, allow a few wrong tries, and sends are
  * limited per number, per IP and by the SIM's daily cap (SmsService). Limits: {@link OtpProperties}.
@@ -47,6 +51,7 @@ public class OtpService {
 
     private final OtpChallengeRepository challengeRepository;
     private final StaffRepository staffRepository;
+    private final CustomerRepository customerRepository;
     private final PhoneNumberService phoneNumberService;
     private final MobileOwnershipService mobileOwnershipService;
     private final SmsService smsService;
@@ -60,6 +65,7 @@ public class OtpService {
 
     public OtpService(OtpChallengeRepository challengeRepository,
                       StaffRepository staffRepository,
+                      CustomerRepository customerRepository,
                       PhoneNumberService phoneNumberService,
                       MobileOwnershipService mobileOwnershipService,
                       SmsService smsService,
@@ -70,6 +76,7 @@ public class OtpService {
                       @Value("${app.jwt.secret:}") String jwtSecret) {
         this.challengeRepository = challengeRepository;
         this.staffRepository = staffRepository;
+        this.customerRepository = customerRepository;
         this.phoneNumberService = phoneNumberService;
         this.mobileOwnershipService = mobileOwnershipService;
         this.smsService = smsService;
@@ -94,24 +101,35 @@ public class OtpService {
 
     // ── LOGIN ────────────────────────────────────────────────────────────
 
-    /** Sends a login OTP to a registered user's mobile. */
+    /** Sends a login OTP to a registered mobile: a staff member's, or else a customer's. */
     public Map<String, Object> sendLoginOtp(String code, String number, String ip) {
         String phone = normalize(code, number);
-        Staff staff = findLoginUser(phone);
-        checkActive(staff);
+        Staff staff = findStaffByPhone(phone);
+        if (staff != null) {
+            checkActive(staff);
+        } else if (findCustomerByPhone(code, number) == null) {
+            throw bad("No account with this mobile number. Sign up first.");
+        }
         return send(phone, OtpPurpose.LOGIN, null, ip);
     }
 
-    /** Checks the code and logs the user in. */
+    /** Checks the code and logs the matching account in: staff is matched first, then customer. */
     public TokenResponse verifyLoginOtp(String code, String number, String otp) {
         String phone = normalize(code, number);
         checkCode(phone, OtpPurpose.LOGIN, otp, null);
-        Staff staff = findLoginUser(phone);
-        checkActive(staff);
-        staff.setMobileVerified(true);
-        staff.setLastLoginAt(LocalDateTime.now(clock));
-        staffRepository.save(staff);
-        return authService.issueToken(staff, "mobile-otp");
+        Staff staff = findStaffByPhone(phone);
+        if (staff != null) {
+            checkActive(staff);
+            staff.setMobileVerified(true);
+            staff.setLastLoginAt(LocalDateTime.now(clock));
+            staffRepository.save(staff);
+            return authService.issueToken(staff, "mobile-otp");
+        }
+        Customer customer = findCustomerByPhone(code, number);
+        if (customer != null) {
+            return authService.issueCustomerToken(customer, "mobile-otp");
+        }
+        throw bad("No account with this mobile number. Sign up first.");
     }
 
     // ── VERIFY A NEW NUMBER (signed in) ─────────────────────────────────
@@ -250,12 +268,22 @@ public class OtpService {
         }
     }
 
-    private Staff findLoginUser(String phone) {
+    private Staff findStaffByPhone(String phone) {
         List<Staff> users = staffRepository.findByMobileE164(phone);
-        if (users.isEmpty()) {
-            throw bad("No account with this mobile number. Sign up first.");
-        }
-        return users.get(0);
+        return users.isEmpty() ? null : users.get(0);
+    }
+
+    /**
+     * A customer's mobile isn't stored as E164 ({@link #normalize}'s format); it's a dial code
+     * plus national digits, like {@link com.cargosetu.service.MobileOwnershipService} compares.
+     * A customer row with no dial code on file (legacy data) still matches on digits alone.
+     */
+    private Customer findCustomerByPhone(String code, String number) {
+        PhoneNumberService.Phone p = phoneNumberService.split(code, number);
+        if (p == null) return null;
+        return customerRepository.findByMobileNoAndIsDelete(p.number(), false)
+                .filter(c -> c.getMobileCountryCode() == null || c.getMobileCountryCode().equals(p.countryCode()))
+                .orElse(null);
     }
 
     private void checkActive(Staff staff) {
