@@ -21,7 +21,7 @@ Only booked LRs that are on no other challan can be added. Vehicle source `OWN` 
 
 | Method and path | What it does |
 | --- | --- |
-| `GET /lr` | List. Filters: `status` (comma list), `customerId`, `shiftingId`, `quotationId`, `forChallan=true` (booked, not on a challan), `q`, `from`, `to`, `page`, `size` |
+| `GET /lr` | List. Filters: `status` (comma list), `customerId`, `shiftingId`, `quotationId`, `forChallan=true` (booked, not on a challan), `forInvoice=true` (booked, in transit or delivered, on no live invoice), `q`, `from`, `to`, `page`, `size` |
 | `GET /lr/prefill?quotationUuid=` or `?shiftingId=` | Unsaved LR filled from an accepted quotation or a shifting |
 | `POST /lr`, `PUT /lr/{uuid}`, `DELETE /lr/{uuid}` | Create, edit, delete a draft |
 | `POST /lr/{uuid}/book`, `/dispatch`, `/cancel` | Status changes; cancel body `{reason, note}` |
