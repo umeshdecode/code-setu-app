@@ -30,7 +30,9 @@ public class DocumentTemplateInstaller {
     static final List<Doc> DOCS = List.of(
             new Doc("QUOTATION", "templates/documents/quotation.html", "quotation", "Standard quotation (GST)"),
             new Doc("LR", "templates/documents/lr.html", "LR", "Standard LR"),
-            new Doc("PACKING_LIST", "templates/documents/packing-list.html", "packing list", null));
+            new Doc("PACKING_LIST", "templates/documents/packing-list.html", "packing list", null),
+            new Doc("INVOICE", "templates/documents/invoice.html", "invoice", null),
+            new Doc("RECEIPT", "templates/documents/receipt.html", "money receipt", null));
 
     private final TemplateRepository templateRepository;
     private final OptionListService options;

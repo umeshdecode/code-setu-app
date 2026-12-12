@@ -15,12 +15,12 @@ import java.util.function.Supplier;
 
 /** Response helpers shared by the LR and challan controllers. */
 @Slf4j
-final class LrControllerSupport {
+public final class LrControllerSupport {
 
     private LrControllerSupport() {
     }
 
-    static GenericDataDTO data(String message, Supplier<Object> body) {
+    public static GenericDataDTO data(String message, Supplier<Object> body) {
         return run(message, () -> {
             GenericDataDTO r = ok(message);
             r.setData(body.get());
@@ -28,7 +28,7 @@ final class LrControllerSupport {
         });
     }
 
-    static GenericDataDTO page(String message, Supplier<Page<?>> body) {
+    public static GenericDataDTO page(String message, Supplier<Page<?>> body) {
         return run(message, () -> {
             Page<?> result = body.get();
             GenericDataDTO r = ok(message);
@@ -41,7 +41,7 @@ final class LrControllerSupport {
         });
     }
 
-    static GenericDataDTO run(String what, Supplier<GenericDataDTO> body) {
+    public static GenericDataDTO run(String what, Supplier<GenericDataDTO> body) {
         try {
             return body.get();
         } catch (NoSuchElementException e) {
@@ -58,7 +58,7 @@ final class LrControllerSupport {
     }
 
     /** A file response, or a JSON error. */
-    static ResponseEntity<?> file(String what, MediaType type, String filename, Callable<byte[]> body) {
+    public static ResponseEntity<?> file(String what, MediaType type, String filename, Callable<byte[]> body) {
         try {
             byte[] bytes = body.call();
             ResponseEntity.BodyBuilder b = ResponseEntity.ok().contentType(type);
@@ -77,14 +77,14 @@ final class LrControllerSupport {
         }
     }
 
-    static GenericDataDTO ok(String message) {
+    public static GenericDataDTO ok(String message) {
         GenericDataDTO r = new GenericDataDTO();
         r.setResponseCode(CommonStatusCode.SUCCESS);
         r.setResponseMessege(message);
         return r;
     }
 
-    static GenericDataDTO fail(Integer code, String message) {
+    public static GenericDataDTO fail(Integer code, String message) {
         GenericDataDTO r = new GenericDataDTO();
         r.setResponseCode(code);
         r.setResponseMessege(message);

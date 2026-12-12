@@ -32,5 +32,6 @@
     <include file="classpath:Changelog/unique-mobile.changelog.xml"/>
     <include file="classpath:Changelog/otp-login.changelog.xml"/>
     <include file="classpath:Changelog/quotation-number.changelog.xml"/>
+    <include file="classpath:Changelog/invoice.changelog.xml"/>
 
 </databaseChangeLog>

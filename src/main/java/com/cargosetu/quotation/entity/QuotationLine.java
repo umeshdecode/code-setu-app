@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @NoArgsConstructor
-public class QuotationLine {
+public class QuotationLine implements com.cargosetu.tax.GstLine {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
