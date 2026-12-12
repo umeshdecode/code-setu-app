@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!--
+      Phase E1: GST invoices (tax invoice, bill of supply; credit and debit notes later), payments
+      (money receipts) and their allocation to invoices. New tables, because the old tbl_invoice /
+      tbl_invoice_items were created by Hibernate from entities that were never used.
+      Audit columns are DATETIME without defaults: the hosted MySQL allows only one
+      CURRENT_TIMESTAMP column per table (error 1293).
+    -->
+
+    <changeSet id="INVOICE_2026_001" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_gst_invoice"/></not>
+        </preConditions>
+        <createTable tableName="tbl_gst_invoice">
+            <column name="invoice_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="branch_id" type="BIGINT"/>
+            <column name="doc_kind" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="invoice_no" type="VARCHAR(30)"/>
+            <column name="invoice_date" type="DATE"/>
+            <column name="due_date" type="DATE"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="source_type" type="VARCHAR(20)"/>
+            <column name="quotation_id" type="BIGINT"/>
+            <column name="shifting_id" type="BIGINT"/>
+            <column name="original_invoice_id" type="BIGINT"/>
+            <column name="note_reason" type="VARCHAR(30)"/>
+            <column name="customer_id" type="BIGINT"/>
+
+            <column name="bill_customer_id" type="BIGINT"/>
+            <column name="bill_name" type="VARCHAR(200)"/>
+            <column name="bill_address" type="VARCHAR(500)"/>
+            <column name="bill_city" type="VARCHAR(100)"/>
+            <column name="bill_state_code" type="VARCHAR(2)"/>
+            <column name="bill_pincode" type="VARCHAR(10)"/>
+            <column name="bill_gstin" type="VARCHAR(15)"/>
+            <column name="bill_phone" type="VARCHAR(20)"/>
+
+            <column name="from_city" type="VARCHAR(100)"/>
+            <column name="from_state_code" type="VARCHAR(2)"/>
+            <column name="to_city" type="VARCHAR(100)"/>
+            <column name="to_state_code" type="VARCHAR(2)"/>
+            <column name="declared_value" type="DECIMAL(14,2)"/>
+            <column name="gst_payer" type="VARCHAR(30)"/>
+
+            <column name="place_of_supply" type="VARCHAR(2)"/>
+            <column name="tax_mode" type="VARCHAR(20)"/>
+            <column name="reverse_charge" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="gta_tax_mode" type="VARCHAR(30)"/>
+            <column name="gst_mode" type="VARCHAR(20)"/>
+            <column name="common_gst_rate" type="DECIMAL(5,2)"/>
+            <column name="subtotal" type="DECIMAL(14,2)"/>
+            <column name="discount_percent" type="DECIMAL(6,2)"/>
+            <column name="discount_amount" type="DECIMAL(14,2)"/>
+            <column name="taxable_total" type="DECIMAL(14,2)"/>
+            <column name="cgst" type="DECIMAL(14,2)"/>
+            <column name="sgst" type="DECIMAL(14,2)"/>
+            <column name="igst" type="DECIMAL(14,2)"/>
+            <column name="rcm_tax" type="DECIMAL(14,2)"/>
+            <column name="round_off" type="DECIMAL(8,2)"/>
+            <column name="grand_total" type="DECIMAL(14,2)"/>
+            <column name="amount_received" type="DECIMAL(14,2)"/>
+            <column name="amount_credited" type="DECIMAL(14,2)"/>
+            <column name="balance_due" type="DECIMAL(14,2)"/>
+
+            <column name="terms" type="TEXT"/>
+            <column name="notes" type="VARCHAR(1000)"/>
+            <column name="template_id" type="BIGINT"/>
+            <column name="company_snapshot" type="TEXT"/>
+
+            <column name="irn" type="VARCHAR(64)"/>
+            <column name="ack_no" type="VARCHAR(30)"/>
+            <column name="ack_date" type="DATETIME"/>
+            <column name="signed_qr" type="TEXT"/>
+            <column name="einvoice_status" type="VARCHAR(20)"/>
+
+            <column name="issued_at" type="DATETIME"/>
+            <column name="cancelled_at" type="DATETIME"/>
+            <column name="cancel_reason" type="VARCHAR(30)"/>
+            <column name="cancel_note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+            <column name="is_delete" type="BOOLEAN" defaultValueBoolean="false"/>
+        </createTable>
+        <createIndex tableName="tbl_gst_invoice" indexName="idx_gst_invoice_company_status">
+            <column name="company_id"/>
+            <column name="status"/>
+        </createIndex>
+        <createIndex tableName="tbl_gst_invoice" indexName="idx_gst_invoice_customer">
+            <column name="customer_id"/>
+        </createIndex>
+        <createIndex tableName="tbl_gst_invoice" indexName="idx_gst_invoice_quotation">
+            <column name="quotation_id"/>
+        </createIndex>
+        <createIndex tableName="tbl_gst_invoice" indexName="idx_gst_invoice_shifting">
+            <column name="shifting_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="INVOICE_2026_002" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_gst_invoice_line"/></not>
+        </preConditions>
+        <createTable tableName="tbl_gst_invoice_line">
+            <column name="line_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="invoice_id" type="BIGINT">
+                <constraints nullable="false" foreignKeyName="fk_gst_invoice_line_invoice"
+                             references="tbl_gst_invoice(invoice_id)" deleteCascade="true"/>
+            </column>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"/>
+            <column name="charge_code" type="VARCHAR(50)"/>
+            <column name="description" type="VARCHAR(300)"/>
+            <column name="sac_code" type="VARCHAR(10)"/>
+            <column name="rate_basis" type="VARCHAR(30)"/>
+            <column name="quantity" type="DECIMAL(12,3)"/>
+            <column name="rate" type="DECIMAL(14,2)"/>
+            <column name="amount" type="DECIMAL(14,2)"/>
+            <column name="discount" type="DECIMAL(14,2)"/>
+            <column name="taxable_value" type="DECIMAL(14,2)"/>
+            <column name="gst_rate" type="DECIMAL(5,2)"/>
+            <column name="gst_applicable" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="cgst" type="DECIMAL(14,2)"/>
+            <column name="sgst" type="DECIMAL(14,2)"/>
+            <column name="igst" type="DECIMAL(14,2)"/>
+            <column name="reverse_charge" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="lr_id" type="BIGINT"/>
+        </createTable>
+    </changeSet>
+
+    <!-- LRs billed on an invoice. The service keeps an LR on one invoice that is not cancelled. -->
+    <changeSet id="INVOICE_2026_003" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_gst_invoice_lr"/></not>
+        </preConditions>
+        <createTable tableName="tbl_gst_invoice_lr">
+            <column name="invoice_id" type="BIGINT">
+                <constraints nullable="false" foreignKeyName="fk_gst_invoice_lr_invoice"
+                             references="tbl_gst_invoice(invoice_id)" deleteCascade="true"/>
+            </column>
+            <column name="lr_id" type="BIGINT"><constraints nullable="false"/></column>
+        </createTable>
+        <addPrimaryKey tableName="tbl_gst_invoice_lr" columnNames="invoice_id, lr_id" constraintName="pk_gst_invoice_lr"/>
+        <createIndex tableName="tbl_gst_invoice_lr" indexName="idx_gst_invoice_lr_lr">
+            <column name="lr_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="INVOICE_2026_004" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_payment"/></not>
+        </preConditions>
+        <createTable tableName="tbl_payment">
+            <column name="payment_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="customer_id" type="BIGINT"/>
+            <column name="party_name" type="VARCHAR(200)"/>
+            <column name="receipt_no" type="VARCHAR(30)"/>
+            <column name="receipt_date" type="DATE"/>
+            <column name="amount" type="DECIMAL(14,2)"><constraints nullable="false"/></column>
+            <column name="tds_amount" type="DECIMAL(14,2)"/>
+            <column name="mode" type="VARCHAR(30)"/>
+            <column name="reference_no" type="VARCHAR(60)"/>
+            <column name="cheque_date" type="DATE"/>
+            <column name="bank_name" type="VARCHAR(150)"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="shifting_id" type="BIGINT"/>
+            <column name="quotation_id" type="BIGINT"/>
+            <column name="notes" type="VARCHAR(500)"/>
+            <column name="company_snapshot" type="TEXT"/>
+            <column name="bounced_at" type="DATETIME"/>
+            <column name="cancelled_at" type="DATETIME"/>
+            <column name="cancel_note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <createIndex tableName="tbl_payment" indexName="idx_payment_company_customer">
+            <column name="company_id"/>
+            <column name="customer_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="INVOICE_2026_005" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tbl_payment_allocation"/></not>
+        </preConditions>
+        <createTable tableName="tbl_payment_allocation">
+            <column name="allocation_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="payment_id" type="BIGINT">
+                <constraints nullable="false" foreignKeyName="fk_payment_allocation_payment"
+                             references="tbl_payment(payment_id)" deleteCascade="true"/>
+            </column>
+            <column name="invoice_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="amount" type="DECIMAL(14,2)"><constraints nullable="false"/></column>
+        </createTable>
+        <createIndex tableName="tbl_payment_allocation" indexName="idx_payment_allocation_invoice">
+            <column name="invoice_id"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- Company invoice settings and turnover band (decides SAC digits; e-invoice later). -->
+    <changeSet id="INVOICE_2026_006" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+            <not><columnExists tableName="tblmcompany" columnName="invoice_due_days"/></not>
+        </preConditions>
+        <addColumn tableName="tblmcompany">
+            <column name="invoice_due_days" type="INT"/>
+        </addColumn>
+    </changeSet>
+    <changeSet id="INVOICE_2026_007" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+            <not><columnExists tableName="tblmcompany" columnName="invoice_terms"/></not>
+        </preConditions>
+        <addColumn tableName="tblmcompany">
+            <column name="invoice_terms" type="TEXT"/>
+        </addColumn>
+    </changeSet>
+    <changeSet id="INVOICE_2026_008" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+            <not><columnExists tableName="tblmcompany" columnName="aato_band"/></not>
+        </preConditions>
+        <addColumn tableName="tblmcompany">
+            <column name="aato_band" type="VARCHAR(20)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- Every dropdown on the invoice and payment screens. -->
+    <changeSet id="INVOICE_2026_009_SEED" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'INVOICE_STATUS'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('INVOICE_KIND', 'TAX_INVOICE', 'Tax invoice', NULL, NULL, 1, TRUE, TRUE, '{"title":"TAX INVOICE","irpDocType":"INV","series":"INVOICE","chargesTax":true}'),
+            ('INVOICE_KIND', 'BILL_OF_SUPPLY', 'Bill of supply', 'Issued by a company that does not charge GST.', NULL, 2, FALSE, TRUE, '{"title":"BILL OF SUPPLY","series":"INVOICE","chargesTax":false}'),
+
+            ('INVOICE_STATUS', 'DRAFT', 'Draft', NULL, NULL, 1, TRUE, TRUE, '{"editable":true,"color":"grey"}'),
+            ('INVOICE_STATUS', 'ISSUED', 'Issued', NULL, NULL, 2, FALSE, TRUE, '{"color":"blue","open":true}'),
+            ('INVOICE_STATUS', 'PARTLY_PAID', 'Partly paid', NULL, NULL, 3, FALSE, TRUE, '{"color":"orange","open":true}'),
+            ('INVOICE_STATUS', 'PAID', 'Paid', NULL, NULL, 4, FALSE, TRUE, '{"color":"green"}'),
+            ('INVOICE_STATUS', 'CANCELLED', 'Cancelled', NULL, NULL, 5, FALSE, TRUE, '{"color":"red"}'),
+
+            ('INVOICE_SOURCE', 'QUOTATION', 'Accepted quotation', 'Lines come from the quotation.', NULL, 1, TRUE, TRUE, NULL),
+            ('INVOICE_SOURCE', 'LR', 'LRs', 'One LR, or a monthly bill of several LRs of one party.', NULL, 2, FALSE, TRUE, NULL),
+            ('INVOICE_SOURCE', 'SHIFTING', 'Shifting', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('INVOICE_SOURCE', 'MANUAL', 'Blank invoice', 'Type the lines yourself.', NULL, 4, FALSE, TRUE, NULL),
+
+            ('INVOICE_COPY', 'ORIGINAL', 'Original for recipient', NULL, NULL, 1, TRUE, TRUE, '{"color":"#1565c0"}'),
+            ('INVOICE_COPY', 'DUPLICATE', 'Duplicate for transporter', NULL, NULL, 2, FALSE, TRUE, '{"color":"#2e7d32"}'),
+            ('INVOICE_COPY', 'TRIPLICATE', 'Triplicate for supplier', NULL, NULL, 3, FALSE, TRUE, '{"color":"#6a1b9a"}'),
+
+            ('INVOICE_CANCEL_REASON', 'DUPLICATE', 'Duplicate invoice', NULL, NULL, 1, FALSE, TRUE, '{"irpCode":"1"}'),
+            ('INVOICE_CANCEL_REASON', 'DATA_ENTRY_MISTAKE', 'Data entry mistake', NULL, NULL, 2, TRUE, TRUE, '{"irpCode":"2"}'),
+            ('INVOICE_CANCEL_REASON', 'ORDER_CANCELLED', 'Order cancelled', NULL, NULL, 3, FALSE, TRUE, '{"irpCode":"3"}'),
+            ('INVOICE_CANCEL_REASON', 'OTHER', 'Other', NULL, NULL, 4, FALSE, TRUE, '{"irpCode":"4","needsNote":true}'),
+
+            ('PAYMENT_MODE', 'CASH', 'Cash', NULL, NULL, 1, FALSE, TRUE, NULL),
+            ('PAYMENT_MODE', 'UPI', 'UPI', NULL, NULL, 2, TRUE, TRUE, '{"needsReference":true,"referenceLabel":"UPI reference / UTR"}'),
+            ('PAYMENT_MODE', 'BANK_TRANSFER', 'Bank transfer (NEFT / IMPS / RTGS)', NULL, NULL, 3, FALSE, TRUE, '{"needsReference":true,"referenceLabel":"UTR number"}'),
+            ('PAYMENT_MODE', 'CHEQUE', 'Cheque', NULL, NULL, 4, FALSE, TRUE, '{"needsReference":true,"referenceLabel":"Cheque number","needsChequeDate":true,"needsBank":true,"canBounce":true}'),
+            ('PAYMENT_MODE', 'CARD', 'Card', NULL, NULL, 5, FALSE, TRUE, '{"referenceLabel":"Card reference"}'),
+
+            ('PAYMENT_STATUS', 'UNPAID', 'Unpaid', NULL, NULL, 1, TRUE, TRUE, '{"color":"blue"}'),
+            ('PAYMENT_STATUS', 'PARTLY_PAID', 'Partly paid', NULL, NULL, 2, FALSE, TRUE, '{"color":"orange"}'),
+            ('PAYMENT_STATUS', 'PAID', 'Paid', NULL, NULL, 3, FALSE, TRUE, '{"color":"green"}'),
+            ('PAYMENT_STATUS', 'OVERDUE', 'Overdue', 'Past the due date and not fully paid.', NULL, 4, FALSE, TRUE, '{"color":"red"}'),
+
+            ('RECEIPT_STATUS', 'RECEIVED', 'Received', NULL, NULL, 1, TRUE, TRUE, '{"color":"green"}'),
+            ('RECEIPT_STATUS', 'BOUNCED', 'Cheque bounced', NULL, NULL, 2, FALSE, TRUE, '{"color":"red"}'),
+            ('RECEIPT_STATUS', 'CANCELLED', 'Cancelled', NULL, NULL, 3, FALSE, TRUE, '{"color":"grey"}'),
+
+            ('AATO_BAND', 'UPTO_5CR', 'Up to Rs 5 crore', 'Aggregate yearly turnover.', NULL, 1, TRUE, TRUE, '{"sacDigits":4,"eInvoice":false}'),
+            ('AATO_BAND', 'FROM_5CR_TO_10CR', 'Rs 5 crore to 10 crore', NULL, NULL, 2, FALSE, TRUE, '{"sacDigits":6,"eInvoice":true}'),
+            ('AATO_BAND', 'ABOVE_10CR', 'Rs 10 crore or more', 'Invoices must reach the IRP within 30 days.', NULL, 3, FALSE, TRUE, '{"sacDigits":6,"eInvoice":true,"reportWithinDays":30}'),
+
+            ('INVOICE_RULE', 'DEFAULT_DUE_DAYS', 'Days to pay when the customer has no credit days', NULL, NULL, 1, FALSE, TRUE, '{"value":15}'),
+            ('INVOICE_RULE', 'CANCEL_SAME_DAY', 'An issued invoice can be cancelled only on its issue day', NULL, NULL, 2, FALSE, TRUE, '{"value":true}'),
+            ('INVOICE_RULE', 'DEFAULT_TERMS', 'Terms printed on invoices', 'Used when the company has not written its own.', NULL, 3, FALSE, TRUE,
+             '{"value":"1. Please pay by the due date shown above.\\n2. Interest at 18% a year may be charged on late payment.\\n3. Subject to local jurisdiction."}');
+        ]]></sql>
+    </changeSet>
+
+    <!--
+      Invoice numbers like ACV/26-27/0001 (company initials, financial year, running number that
+      restarts every 1 April). Receipts like ACV-R-0001 (never restart). The format lives in the
+      DOCUMENT_TYPE option's meta. Series rows that were created with the old default prefixes and
+      never used are removed, so they are created again with the company's initials.
+    -->
+    <changeSet id="INVOICE_2026_010" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_option_list"/>
+        </preConditions>
+        <sql><![CDATA[
+            UPDATE tblm_option_list
+               SET meta_json = '{"prefix":"INV","module":"INVOICE","prefixFromCompany":true,"pad":4}',
+                   description = 'Invoice number, e.g. ACV/26-27/0001: company initials, financial year and a running number. Given when the invoice is issued.'
+             WHERE list_code = 'DOCUMENT_TYPE' AND code = 'INVOICE';
+            UPDATE tblm_option_list
+               SET meta_json = '{"prefix":"RCP","module":"INVOICE","yearly":false,"prefixFromCompany":true,"separator":"-R-","pad":4}',
+                   description = 'Money receipt number, e.g. ACV-R-0001. Never restarts.'
+             WHERE list_code = 'DOCUMENT_TYPE' AND code = 'RECEIPT';
+        ]]></sql>
+    </changeSet>
+    <changeSet id="INVOICE_2026_011" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_doc_series"/>
+        </preConditions>
+        <sql><![CDATA[
+            DELETE FROM tblm_doc_series WHERE doc_type = 'INVOICE' AND prefix = 'INV' AND next_no = 1;
+            DELETE FROM tblm_doc_series WHERE doc_type = 'RECEIPT' AND prefix = 'RCP' AND next_no = 1;
+        ]]></sql>
+    </changeSet>
+
+    <!-- Permissions. Company owners get them through DefaultRolePermissionService. -->
+    <changeSet id="INVOICE_2026_012_PERMISSIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <columnExists tableName="tblm_permissions" columnName="superadmin_only"/>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'INVOICE_VIEW', 'Invoice View', 'View invoices', 'Invoice Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'INVOICE_VIEW');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'INVOICE_CREATE', 'Invoice Create', 'Create invoices', 'Invoice Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'INVOICE_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'INVOICE_UPDATE', 'Invoice Update', 'Edit and issue invoices', 'Invoice Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'INVOICE_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'INVOICE_CANCEL', 'Invoice Cancel', 'Cancel issued invoices', 'Invoice Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'INVOICE_CANCEL');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PAYMENT_VIEW', 'Payment View', 'View payments and receipts', 'Invoice Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PAYMENT_VIEW');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PAYMENT_RECORD', 'Payment Record', 'Record payments and issue receipts', 'Invoice Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PAYMENT_RECORD');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'PAYMENT_CANCEL', 'Payment Cancel', 'Cancel receipts and mark cheques bounced', 'Invoice Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'PAYMENT_CANCEL');
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

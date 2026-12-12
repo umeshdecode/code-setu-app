@@ -102,6 +102,8 @@ dependencies {
 
     // Image compression before S3 upload (JPG / PNG)
     implementation 'net.coobird:thumbnailator:0.4.20'
+    // QR codes on invoices (UPI payment link, e-invoice signed QR)
+    implementation 'com.google.zxing:core:3.5.3'
 
     // Firebase Admin SDK (server-side FCM push sending)
     implementation 'com.google.firebase:firebase-admin:9.3.0'

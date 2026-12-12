@@ -120,6 +120,40 @@ public final class TestOptionLists {
         add(lists, OptionLists.VEHICLE_SOURCE, "OWN", true, null);
         add(lists, OptionLists.VEHICLE_SOURCE, "HIRED", false, "{\"hire\":true}");
         add(lists, OptionLists.LR_RULE, "DEFAULT_TERMS", false, "{\"value\":\"Owner's risk.\"}");
+        add(lists, OptionLists.LR_CHARGE, "DETENTION", false, "{\"basis\":\"PER_DAY\"}");
+        add(lists, OptionLists.CHARGE_HEAD, "DETENTION", false, "{\"sac\":\"996791\",\"gst\":5,\"basis\":\"LUMP_SUM\",\"types\":[\"FREIGHT\"],\"gta\":true,\"optional\":true}");
+
+        // Phase E: invoices and payments
+        add(lists, OptionLists.INVOICE_KIND, "TAX_INVOICE", true, "{\"title\":\"TAX INVOICE\"}");
+        add(lists, OptionLists.INVOICE_KIND, "BILL_OF_SUPPLY", false, "{\"title\":\"BILL OF SUPPLY\"}");
+        add(lists, OptionLists.INVOICE_STATUS, "DRAFT", true, null);
+        add(lists, OptionLists.INVOICE_STATUS, "ISSUED", false, null);
+        add(lists, OptionLists.INVOICE_STATUS, "PARTLY_PAID", false, null);
+        add(lists, OptionLists.INVOICE_STATUS, "PAID", false, null);
+        add(lists, OptionLists.INVOICE_STATUS, "CANCELLED", false, null);
+        add(lists, OptionLists.INVOICE_SOURCE, "QUOTATION", true, null);
+        add(lists, OptionLists.INVOICE_SOURCE, "LR", false, null);
+        add(lists, OptionLists.INVOICE_SOURCE, "SHIFTING", false, null);
+        add(lists, OptionLists.INVOICE_SOURCE, "MANUAL", false, null);
+        add(lists, OptionLists.INVOICE_COPY, "ORIGINAL", true, "{\"color\":\"#1565c0\"}");
+        add(lists, OptionLists.INVOICE_COPY, "DUPLICATE", false, "{\"color\":\"#2e7d32\"}");
+        add(lists, OptionLists.INVOICE_CANCEL_REASON, "DATA_ENTRY_MISTAKE", true, "{\"irpCode\":\"2\"}");
+        add(lists, OptionLists.INVOICE_CANCEL_REASON, "OTHER", false, "{\"irpCode\":\"4\",\"needsNote\":true}");
+        add(lists, OptionLists.PAYMENT_MODE, "CASH", false, null);
+        add(lists, OptionLists.PAYMENT_MODE, "UPI", true, "{\"needsReference\":true,\"referenceLabel\":\"UPI reference / UTR\"}");
+        add(lists, OptionLists.PAYMENT_MODE, "CHEQUE", false, "{\"needsReference\":true,\"referenceLabel\":\"Cheque number\",\"needsChequeDate\":true,\"canBounce\":true}");
+        add(lists, OptionLists.PAYMENT_STATUS, "UNPAID", true, null);
+        add(lists, OptionLists.PAYMENT_STATUS, "PARTLY_PAID", false, null);
+        add(lists, OptionLists.PAYMENT_STATUS, "PAID", false, null);
+        add(lists, OptionLists.PAYMENT_STATUS, "OVERDUE", false, null);
+        add(lists, OptionLists.RECEIPT_STATUS, "RECEIVED", true, null);
+        add(lists, OptionLists.RECEIPT_STATUS, "BOUNCED", false, null);
+        add(lists, OptionLists.RECEIPT_STATUS, "CANCELLED", false, null);
+        add(lists, OptionLists.AATO_BAND, "UPTO_5CR", true, "{\"sacDigits\":4}");
+        add(lists, OptionLists.AATO_BAND, "ABOVE_10CR", false, "{\"sacDigits\":6,\"reportWithinDays\":30}");
+        add(lists, OptionLists.INVOICE_RULE, "DEFAULT_DUE_DAYS", false, "{\"value\":15}");
+        add(lists, OptionLists.INVOICE_RULE, "CANCEL_SAME_DAY", false, "{\"value\":true}");
+        add(lists, OptionLists.INVOICE_RULE, "DEFAULT_TERMS", false, "{\"value\":\"Pay by the due date.\"}");
 
         OptionCatalog catalog = mock(OptionCatalog.class);
         lenient().when(catalog.activeList(anyString()))

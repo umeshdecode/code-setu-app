@@ -141,6 +141,18 @@ public class Company extends AbstractModel {
     @Column(name = "quotation_validity_days")
     private Integer quotationValidityDays;
 
+    /** Days a customer has to pay an invoice when they have no credit days; null uses INVOICE_RULE DEFAULT_DUE_DAYS. */
+    @Column(name = "invoice_due_days")
+    private Integer invoiceDueDays;
+
+    /** Terms printed on invoices; null uses INVOICE_RULE DEFAULT_TERMS. */
+    @Column(name = "invoice_terms", columnDefinition = "TEXT")
+    private String invoiceTerms;
+
+    /** AATO_BAND option code: aggregate yearly turnover band (SAC digits, e-invoice). */
+    @Column(name = "aato_band", length = 20)
+    private String aatoBand;
+
     public Company() {
     }
 

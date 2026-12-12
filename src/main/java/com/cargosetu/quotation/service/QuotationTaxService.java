@@ -2,8 +2,8 @@ package com.cargosetu.quotation.service;
 
 import com.cargosetu.customer.entity.Customer;
 import com.cargosetu.model.Company;
-import com.cargosetu.quotation.entity.Quotation;
-import com.cargosetu.quotation.entity.QuotationLine;
+import com.cargosetu.tax.GstDocument;
+import com.cargosetu.tax.GstLine;
 import com.cargosetu.service.OptionListService;
 import com.cargosetu.utils.OptionLists;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -15,8 +15,8 @@ import java.math.RoundingMode;
 import java.util.List;
 
 /**
- * Works out amounts and GST for a quotation (and later the invoice). The apps show its
- * result and never calculate tax themselves.
+ * Works out amounts and GST for quotations, invoices and notes (any {@link GstDocument}). The apps
+ * show its result and never calculate tax themselves.
  *
  * <ul>
  *   <li>Only a company whose GST_REG_TYPE meta has chargesTax=true adds GST.</li>
@@ -47,18 +47,32 @@ public class QuotationTaxService {
         public boolean intraState() {
             return companyStateCode != null && companyStateCode.equals(placeOfSupply);
         }
+
+        /** The same context with reverse charge turned off (for example the transporter pays GST on an LR). */
+        public TaxContext withoutReverseCharge() {
+            return new TaxContext(chargesTax, companyStateCode, false, recipientRegistered, placeOfSupply);
+        }
     }
 
     public TaxContext context(Company company, Customer customer, String originStateCode) {
+        String gstin = customer == null ? null : customer.getGstin();
+        String state = customer == null ? null : customer.getStateCode();
+        return context(company, gstin, state, originStateCode);
+    }
+
+    /**
+     * Context for a billed party given by GSTIN and state (a picked customer or a one-off party).
+     * Place of supply: the party's state when registered, otherwise the origin state.
+     */
+    public TaxContext context(Company company, String partyGstin, String partyStateCode, String originStateCode) {
         boolean chargesTax = chargesTax(company);
         String companyState = StringUtils.hasText(company.getStateCode())
                 ? company.getStateCode()
                 : options.stateCodeFromGstin(company.getGstNumber());
-        boolean registered = customer != null && StringUtils.hasText(customer.getGstin());
+        boolean registered = StringUtils.hasText(partyGstin);
         String pos;
         if (registered) {
-            pos = StringUtils.hasText(customer.getStateCode()) ? customer.getStateCode()
-                    : options.stateCodeFromGstin(customer.getGstin());
+            pos = StringUtils.hasText(partyStateCode) ? partyStateCode : options.stateCodeFromGstin(partyGstin);
         } else {
             pos = StringUtils.hasText(originStateCode) ? originStateCode : companyState;
         }
@@ -76,12 +90,12 @@ public class QuotationTaxService {
         return meta.path("chargesTax").asBoolean(options.requiresGstin(company.getGstRegType()));
     }
 
-    /** Fills every amount on the quotation and its lines from quantities, rates and the discount. */
-    public void calculate(Quotation q, TaxContext ctx) {
-        List<QuotationLine> lines = q.getLines();
+    /** Fills every amount on the document and its lines from quantities, rates and the discount. */
+    public void calculate(GstDocument q, TaxContext ctx) {
+        List<? extends GstLine> lines = q.getLines();
         BigDecimal declared = nz(q.getDeclaredValue());
         BigDecimal subtotal = BigDecimal.ZERO;
-        for (QuotationLine l : lines) {
+        for (GstLine l : lines) {
             BigDecimal rate = nz(l.getRate());
             BigDecimal amount;
             if (isPercentOfDeclared(l)) {
@@ -108,7 +122,7 @@ public class QuotationTaxService {
                 igst = BigDecimal.ZERO, rcm = BigDecimal.ZERO;
         boolean intra = ctx.intraState();
         boolean common = isCommonGst(q.getGstMode()) && q.getCommonGstRate() != null;
-        for (QuotationLine l : lines) {
+        for (GstLine l : lines) {
             if (common) l.setGstRate(q.getCommonGstRate());
             BigDecimal value = l.getAmount().subtract(nz(l.getDiscount()));
             l.setTaxableValue(value);
@@ -156,10 +170,10 @@ public class QuotationTaxService {
     }
 
     /** Spreads the discount over the lines in proportion to their amounts; the last line takes the remainder. */
-    private void allocateDiscount(List<QuotationLine> lines, BigDecimal subtotal, BigDecimal discount) {
+    private void allocateDiscount(List<? extends GstLine> lines, BigDecimal subtotal, BigDecimal discount) {
         BigDecimal left = discount;
         for (int i = 0; i < lines.size(); i++) {
-            QuotationLine l = lines.get(i);
+            GstLine l = lines.get(i);
             BigDecimal share;
             if (discount.signum() == 0 || subtotal.signum() == 0) {
                 share = BigDecimal.ZERO;
@@ -179,12 +193,12 @@ public class QuotationTaxService {
         return StringUtils.hasText(gstMode) && options.meta(OptionLists.GST_MODE, gstMode).path("common").asBoolean(false);
     }
 
-    public boolean isPercentOfDeclared(QuotationLine l) {
+    public boolean isPercentOfDeclared(GstLine l) {
         return StringUtils.hasText(l.getRateBasis())
                 && options.meta(OptionLists.RATE_BASIS, l.getRateBasis()).path("percentOfDeclared").asBoolean(false);
     }
 
-    public boolean isGta(QuotationLine l) {
+    public boolean isGta(GstLine l) {
         return StringUtils.hasText(l.getChargeCode())
                 && options.meta(OptionLists.CHARGE_HEAD, l.getChargeCode()).path("gta").asBoolean(false);
     }

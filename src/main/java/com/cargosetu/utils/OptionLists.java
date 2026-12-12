@@ -43,6 +43,16 @@ public final class OptionLists {
     public static final String LR_RULE = "LR_RULE";
     public static final String TEMPLATE_STYLE = "TEMPLATE_STYLE";
     public static final String PACKING_CONDITION = "PACKING_CONDITION";
+    public static final String INVOICE_KIND = "INVOICE_KIND";
+    public static final String INVOICE_STATUS = "INVOICE_STATUS";
+    public static final String INVOICE_SOURCE = "INVOICE_SOURCE";
+    public static final String INVOICE_COPY = "INVOICE_COPY";
+    public static final String INVOICE_CANCEL_REASON = "INVOICE_CANCEL_REASON";
+    public static final String INVOICE_RULE = "INVOICE_RULE";
+    public static final String PAYMENT_MODE = "PAYMENT_MODE";
+    public static final String PAYMENT_STATUS = "PAYMENT_STATUS";
+    public static final String RECEIPT_STATUS = "RECEIPT_STATUS";
+    public static final String AATO_BAND = "AATO_BAND";
 
     private OptionLists() {
     }
