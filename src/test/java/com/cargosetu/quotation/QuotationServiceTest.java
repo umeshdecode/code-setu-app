@@ -106,7 +106,7 @@ class QuotationServiceTest {
         when(inventory.findByShifting_ShiftingIdOrderByIdAsc(anyLong())).thenReturn(List.of());
 
         DocumentNumberService numbersService = mock(DocumentNumberService.class);
-        when(numbersService.nextNumber(eq(5), eq("QUOTATION"))).thenAnswer(inv -> "QTN/26-27/00" + (numbers++));
+        when(numbersService.nextNumber(eq(5), eq("QUOTATION"))).thenAnswer(inv -> "ACV-0" + (numbers++));
 
         service = new QuotationService(repo, companies, customers, shiftings, inventory, options,
                 new QuotationTaxService(options), new ChargeHeadService(options, headRepo),
@@ -156,14 +156,14 @@ class QuotationServiceTest {
     }
 
     @Test
-    void numberIsGivenAtFirstSendAndSentQuotationIsLocked() {
+    void numberIsGivenOnCreateAndSentQuotationIsLocked() {
         QuotationData d = draft();
-        assertNull(d.getQuotationNo());
-        assertEquals("Draft", d.getDisplayNo());
+        assertEquals("ACV-011", d.getQuotationNo());
+        assertEquals("ACV-011", d.getDisplayNo()); // the draft PDF shows the real number
         QuotationData sent = service.send(user, d.getUuid());
         assertEquals("SENT", sent.getStatus());
-        assertEquals("QTN/26-27/0011", sent.getQuotationNo());
-        assertEquals("QTN/26-27/0011", service.send(user, d.getUuid()).getQuotationNo()); // sharing again
+        assertEquals("ACV-011", sent.getQuotationNo());
+        assertEquals("ACV-011", service.send(user, d.getUuid()).getQuotationNo()); // sharing again
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.update(user, d.getUuid(), sent));
         assertTrue(e.getMessage().contains("sent"));
     }
@@ -173,13 +173,13 @@ class QuotationServiceTest {
         QuotationData d = draft();
         service.send(user, d.getUuid());
         QuotationData r1 = service.revise(user, d.getUuid());
-        assertEquals("QTN/26-27/0011-R1", r1.getQuotationNo());
+        assertEquals("ACV-011-R1", r1.getQuotationNo());
         assertEquals("DRAFT", r1.getStatus());
         assertThrows(IllegalArgumentException.class, () -> service.revise(user, d.getUuid()));
         service.send(user, r1.getUuid());
         assertEquals("SUPERSEDED", service.get(user, d.getUuid()).getStatus());
         QuotationData r2 = service.revise(user, r1.getUuid());
-        assertEquals("QTN/26-27/0011-R2", r2.getQuotationNo());
+        assertEquals("ACV-011-R2", r2.getQuotationNo());
         assertEquals(3, service.get(user, r2.getUuid()).getRevisions().size());
     }
 

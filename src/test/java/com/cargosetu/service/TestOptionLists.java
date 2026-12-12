@@ -34,7 +34,8 @@ public final class TestOptionLists {
         add(lists, OptionLists.GST_MODE, "COMMON", false, "{\"common\":true}");
         add(lists, OptionLists.GTA_TAX_MODE, "RCM", true, "{\"ratePercent\":5,\"reverseCharge\":true}");
         add(lists, OptionLists.GTA_TAX_MODE, "FORWARD_18", false, "{\"ratePercent\":18,\"itc\":true}");
-        add(lists, OptionLists.DOCUMENT_TYPE, "QUOTATION", false, "{\"prefix\":\"QTN\"}");
+        add(lists, OptionLists.DOCUMENT_TYPE, "QUOTATION", false,
+                "{\"prefix\":\"QTN\",\"yearly\":false,\"prefixFromCompany\":true,\"separator\":\"-\",\"pad\":3}");
         add(lists, OptionLists.DOCUMENT_TYPE, "PACKING_LIST", false, "{\"prefix\":\"PL\",\"module\":\"PACKING_LIST\"}");
         add(lists, OptionLists.DOCUMENT_TYPE, "LR", false, "{\"prefix\":\"LR\",\"module\":\"LR\"}");
         add(lists, OptionLists.DOCUMENT_TYPE, "CONSIGNMENT", false, "{\"prefix\":\"CN\",\"module\":\"CONSIGNMENT\"}");

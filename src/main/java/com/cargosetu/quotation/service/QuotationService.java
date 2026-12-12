@@ -235,6 +235,7 @@ public class QuotationService {
         apply(data, q, company, customer, user);
         taxService.calculate(q, taxService.context(company, customer, q.getFromStateCode()));
         checkAdvance(q);
+        q.setQuotationNo(numberService.nextNumber(company.getCompanyId(), DOC_TYPE));
         q.setUpdatedAt(LocalDateTime.now());
         q = repository.save(q);
         q.setRootQuotationId(q.getQuotationId());
@@ -253,6 +254,9 @@ public class QuotationService {
         apply(data, q, company, customer, user);
         taxService.calculate(q, taxService.context(company, customer, q.getFromStateCode()));
         checkAdvance(q);
+        if (!StringUtils.hasText(q.getQuotationNo())) { // drafts saved before numbers were given on create
+            q.setQuotationNo(numberService.nextNumber(company.getCompanyId(), DOC_TYPE));
+        }
         q.setUpdatedAt(LocalDateTime.now());
         return toData(repository.save(q), customer);
     }
@@ -267,8 +271,8 @@ public class QuotationService {
     }
 
     /**
-     * Marks a draft as sent. A first draft gets its number now, so deleted drafts leave no
-     * gaps. Sending a revision supersedes the earlier open revisions of the same quotation.
+     * Marks a draft as sent. Numbers are given on create; an old draft without one gets it now.
+     * Sending a revision supersedes the earlier open revisions of the same quotation.
      */
     @Transactional
     public QuotationData send(LoggedInUser user, String uuid) {
@@ -299,7 +303,7 @@ public class QuotationService {
         return toData(repository.save(q), customer);
     }
 
-    /** Copies a sent, expired or rejected quotation into a new draft revision (QTN/26-27/0012-R1). */
+    /** Copies a sent, expired or rejected quotation into a new draft revision (ACV-012-R1). */
     @Transactional
     public QuotationData revise(LoggedInUser user, String uuid) {
         Quotation src = load(user, uuid);
@@ -892,11 +896,11 @@ public class QuotationService {
     }
 
     static String displayNo(Quotation q) {
-        if (!StringUtils.hasText(q.getQuotationNo())) return "Draft";
-        return QuotationStatus.DRAFT.equals(q.getStatus()) ? q.getQuotationNo() + " (draft)" : q.getQuotationNo();
+        // The status is shown separately, so the number stays clean on the PDF too.
+        return StringUtils.hasText(q.getQuotationNo()) ? q.getQuotationNo() : "Draft";
     }
 
-    /** QTN/26-27/0012-R2 → QTN/26-27/0012. */
+    /** ACV-012-R2 → ACV-012. */
     static String baseNumber(String no) {
         if (no == null) return "";
         int i = no.lastIndexOf("-R");
