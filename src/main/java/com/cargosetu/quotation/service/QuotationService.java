@@ -175,6 +175,7 @@ public class QuotationService {
         q.setQuoteDate(LocalDate.now());
         q.setValidTill(LocalDate.now().plusDays(validityDays(company)));
         q.setTerms(company.getDefaultTerms());
+        q.setGstMode(options.defaultCode(OptionLists.GST_MODE));
         q.setLrPaymentTerm(customer.getDefaultLrPaymentTerm());
         if (shifting != null) {
             q.setShiftingId(shifting.getShiftingId());
@@ -234,6 +235,7 @@ public class QuotationService {
         apply(data, q, company, customer, user);
         taxService.calculate(q, taxService.context(company, customer, q.getFromStateCode()));
         checkAdvance(q);
+        q.setQuotationNo(numberService.nextNumber(company.getCompanyId(), DOC_TYPE));
         q.setUpdatedAt(LocalDateTime.now());
         q = repository.save(q);
         q.setRootQuotationId(q.getQuotationId());
@@ -252,6 +254,9 @@ public class QuotationService {
         apply(data, q, company, customer, user);
         taxService.calculate(q, taxService.context(company, customer, q.getFromStateCode()));
         checkAdvance(q);
+        if (!StringUtils.hasText(q.getQuotationNo())) { // drafts saved before numbers were given on create
+            q.setQuotationNo(numberService.nextNumber(company.getCompanyId(), DOC_TYPE));
+        }
         q.setUpdatedAt(LocalDateTime.now());
         return toData(repository.save(q), customer);
     }
@@ -266,8 +271,8 @@ public class QuotationService {
     }
 
     /**
-     * Marks a draft as sent. A first draft gets its number now, so deleted drafts leave no
-     * gaps. Sending a revision supersedes the earlier open revisions of the same quotation.
+     * Marks a draft as sent. Numbers are given on create; an old draft without one gets it now.
+     * Sending a revision supersedes the earlier open revisions of the same quotation.
      */
     @Transactional
     public QuotationData send(LoggedInUser user, String uuid) {
@@ -298,7 +303,7 @@ public class QuotationService {
         return toData(repository.save(q), customer);
     }
 
-    /** Copies a sent, expired or rejected quotation into a new draft revision (QTN/26-27/0012-R1). */
+    /** Copies a sent, expired or rejected quotation into a new draft revision (ACV-012-R1). */
     @Transactional
     public QuotationData revise(LoggedInUser user, String uuid) {
         Quotation src = load(user, uuid);
@@ -337,6 +342,7 @@ public class QuotationService {
             c.setQuantity(l.getQuantity());
             c.setRate(l.getRate());
             c.setGstRate(l.getGstRate());
+            c.setGstApplicable(l.getGstApplicable());
             lines.add(c);
         }
         q.replaceLines(lines);
@@ -452,6 +458,8 @@ public class QuotationService {
             m.put("description", l.getDescription());
             m.put("sacCode", l.getSacCode());
             m.put("rate", l.getRate());
+            m.put("percentOfDeclared", Boolean.TRUE.equals(l.getPercentOfDeclared()));
+            m.put("gstApplicable", !Boolean.FALSE.equals(l.getGstApplicable()));
             m.put("amount", l.getAmount());
             m.put("gstRate", l.getGstRate() == null ? null : l.getGstRate().stripTrailingZeros().toPlainString() + "%");
             m.put("reverseCharge", Boolean.TRUE.equals(l.getReverseCharge()));
@@ -561,6 +569,7 @@ public class QuotationService {
         q.setTerms(trim(d.getTerms()));
         q.setNotes(trim(d.getNotes()));
         q.setTemplateId(d.getTemplateId());
+        applyGstMode(d, q);
 
         List<QuotationLineData> in = d.getLines() == null ? List.of() : d.getLines();
         if (in.isEmpty()) throw new IllegalArgumentException("Add at least one charge.");
@@ -573,6 +582,25 @@ public class QuotationService {
         q.replaceLines(lines);
     }
 
+    /** GST mode from the GST_MODE list; a common-rate mode needs an allowed GST_RATE. */
+    private void applyGstMode(QuotationData d, Quotation q) {
+        String mode = StringUtils.hasText(d.getGstMode()) ? d.getGstMode().trim() : options.defaultCode(OptionLists.GST_MODE);
+        if (mode != null && !options.isValid(OptionLists.GST_MODE, mode)) {
+            throw new IllegalArgumentException("Unknown GST option " + d.getGstMode());
+        }
+        q.setGstMode(mode);
+        if (!taxService.isCommonGst(mode)) {
+            q.setCommonGstRate(null);
+            return;
+        }
+        BigDecimal rate = d.getCommonGstRate();
+        if (rate == null) rate = new BigDecimal(Optional.ofNullable(options.defaultCode(OptionLists.GST_RATE)).orElse("0"));
+        if (!options.isValid(OptionLists.GST_RATE, rate.stripTrailingZeros().toPlainString())) {
+            throw new IllegalArgumentException("GST rate " + rate.stripTrailingZeros().toPlainString() + "% is not allowed.");
+        }
+        q.setCommonGstRate(rate);
+    }
+
     private QuotationLine line(QuotationLineData d, int order, Company company) {
         QuotationLine l = new QuotationLine();
         l.setSortOrder(order);
@@ -581,7 +609,7 @@ public class QuotationService {
         if (code != null) {
             OptionItem option = options.find(OptionLists.CHARGE_HEAD, code)
                     .orElseThrow(() -> new IllegalArgumentException("Unknown charge " + d.getChargeCode()));
-            head = chargeHeadService.ensureSeeded(company).stream()
+            head = chargeHeadService.heads(company).stream()
                     .filter(h -> h.getChargeCode().equals(option.getCode())).findFirst().orElse(null);
             if (!StringUtils.hasText(d.getDescription())) {
                 l.setDescription(head != null && StringUtils.hasText(head.getLabel()) ? head.getLabel() : option.getLabel());
@@ -608,6 +636,7 @@ public class QuotationService {
             throw new IllegalArgumentException("GST rate " + gst.stripTrailingZeros().toPlainString() + "% on line " + order + " is not allowed.");
         }
         l.setGstRate(gst);
+        l.setGstApplicable(d.getGstApplicable() == null || d.getGstApplicable());
         return l;
     }
 
@@ -615,7 +644,7 @@ public class QuotationService {
     List<QuotationLine> defaultLines(Company company, String type, Charges legacy) {
         List<QuotationLine> lines = new ArrayList<>();
         Map<String, Double> legacyAmounts = legacyAmounts(legacy);
-        for (CompanyChargeHead h : chargeHeadService.ensureSeeded(company)) {
+        for (CompanyChargeHead h : chargeHeadService.heads(company)) {
             if (!Boolean.TRUE.equals(h.getIsActive())) continue;
             Optional<OptionItem> option = options.find(OptionLists.CHARGE_HEAD, h.getChargeCode());
             if (option.isEmpty()) continue;
@@ -643,7 +672,7 @@ public class QuotationService {
             lines.add(l);
         }
         // Old extra charges and anything without a matching head become "Other" lines.
-        Optional<CompanyChargeHead> otherHead = chargeHeadService.ensureSeeded(company).stream()
+        Optional<CompanyChargeHead> otherHead = chargeHeadService.heads(company).stream()
                 .filter(h -> "OTHER".equals(h.getChargeCode())).findFirst();
         for (Map.Entry<String, Double> e : legacyAmounts.entrySet()) {
             if (e.getValue() == null || e.getValue() <= 0) continue;
@@ -720,14 +749,22 @@ public class QuotationService {
 
     private void copyRoute(Shifting s, Quotation q) {
         q.setFromCity(s.getShiftFromCity());
-        q.setFromAddress(s.getFromAddress());
+        q.setFromAddress(joinAddress(s.getFromAddress(), s.getFromArea()));
         q.setFromStateCode(s.getFromStateCode());
         q.setFromPincode(s.getFromPincode());
         q.setToCity(s.getShiftToCity());
-        q.setToAddress(s.getToAddress());
+        q.setToAddress(joinAddress(s.getToAddress(), s.getToArea()));
         q.setToStateCode(s.getToStateCode());
         q.setToPincode(s.getToPincode());
         q.setMoveDate(s.getShiftingStartDate());
+    }
+
+    /** Street address followed by the area / locality, skipping blanks. */
+    static String joinAddress(String address, String area) {
+        boolean hasAddress = address != null && !address.isBlank();
+        boolean hasArea = area != null && !area.isBlank();
+        if (hasAddress && hasArea) return address.trim() + ", " + area.trim();
+        return hasAddress ? address.trim() : (hasArea ? area.trim() : address);
     }
 
     private static void copyFields(Quotation s, Quotation q) {
@@ -760,6 +797,8 @@ public class QuotationService {
         q.setTerms(s.getTerms());
         q.setNotes(s.getNotes());
         q.setTemplateId(s.getTemplateId());
+        q.setGstMode(s.getGstMode());
+        q.setCommonGstRate(s.getCommonGstRate());
     }
 
     QuotationData toData(Quotation q, Customer c) {
@@ -806,6 +845,8 @@ public class QuotationService {
         d.setPlaceOfSupply(q.getPlaceOfSupply());
         d.setPlaceOfSupplyName(q.getPlaceOfSupply() == null ? null : options.stateName(q.getPlaceOfSupply()));
         d.setTaxMode(q.getTaxMode());
+        d.setGstMode(StringUtils.hasText(q.getGstMode()) ? q.getGstMode() : options.defaultCode(OptionLists.GST_MODE));
+        d.setCommonGstRate(q.getCommonGstRate());
         d.setSubtotal(q.getSubtotal());
         d.setDiscountPercent(q.getDiscountPercent());
         d.setDiscountAmount(q.getDiscountAmount());
@@ -839,6 +880,7 @@ public class QuotationService {
             ld.setQuantity(l.getQuantity());
             ld.setRate(l.getRate());
             ld.setGstRate(l.getGstRate());
+            ld.setGstApplicable(!Boolean.FALSE.equals(l.getGstApplicable()));
             ld.setAmount(l.getAmount());
             ld.setDiscount(l.getDiscount());
             ld.setTaxableValue(l.getTaxableValue());
@@ -854,11 +896,11 @@ public class QuotationService {
     }
 
     static String displayNo(Quotation q) {
-        if (!StringUtils.hasText(q.getQuotationNo())) return "Draft";
-        return QuotationStatus.DRAFT.equals(q.getStatus()) ? q.getQuotationNo() + " (draft)" : q.getQuotationNo();
+        // The status is shown separately, so the number stays clean on the PDF too.
+        return StringUtils.hasText(q.getQuotationNo()) ? q.getQuotationNo() : "Draft";
     }
 
-    /** QTN/26-27/0012-R2 → QTN/26-27/0012. */
+    /** ACV-012-R2 → ACV-012. */
     static String baseNumber(String no) {
         if (no == null) return "";
         int i = no.lastIndexOf("-R");
@@ -1056,7 +1098,7 @@ public class QuotationService {
         return load(user, uuid);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public List<ChargeHeadService.ChargeHeadView> chargeHeads(LoggedInUser user) {
         return chargeHeadService.list(company(user));
     }

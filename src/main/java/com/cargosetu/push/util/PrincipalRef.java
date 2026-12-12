@@ -5,9 +5,9 @@ import com.cargosetu.push.model.PrincipalType;
 
 /**
  * Resolves which account table a logged-in principal actually belongs to.
- * OtpService's customer login reuses LoggedInUser.staffId to carry the
- * Customer's own primary key and tags the session with role "CUSTOMER"
- * (see OtpService#237) - everything else is a real Staff login.
+ * Older builds let customers log in by OTP, reusing LoggedInUser.staffId for the
+ * Customer key with role "CUSTOMER"; customers no longer log in (Dec 2026), so
+ * only such old tokens are CUSTOMER; everything else is a real Staff login.
  */
 public record PrincipalRef(PrincipalType type, Long id) {
 

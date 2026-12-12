@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.6.xsd">
+
+    <!--
+        Quotation numbers like ACV-001: company initials, a hyphen and a running number that
+        never restarts. Given when the quotation is created, so drafts and their PDFs show it.
+        The format lives in the DOCUMENT_TYPE option's meta, not in code.
+    -->
+    <changeSet id="QUOTATION_NUMBER_2026_001" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_option_list"/>
+        </preConditions>
+        <sql><![CDATA[
+            UPDATE tblm_option_list
+               SET meta_json = '{"prefix":"QTN","yearly":false,"prefixFromCompany":true,"separator":"-","pad":3}',
+                   description = 'Quotation number, e.g. ACV-001: company initials and a running number that never restarts.'
+             WHERE list_code = 'DOCUMENT_TYPE' AND code = 'QUOTATION';
+        ]]></sql>
+    </changeSet>
+
+    <!--
+        Old yearly series with the default QTN prefix would otherwise hand their prefix to the
+        new continuous series. A prefix the company changed itself is kept and carried over.
+    -->
+    <changeSet id="QUOTATION_NUMBER_2026_002" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tblm_doc_series"/>
+        </preConditions>
+        <sql><![CDATA[
+            DELETE FROM tblm_doc_series
+             WHERE doc_type = 'QUOTATION' AND prefix = 'QTN' AND financial_year <> 'ALL';
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

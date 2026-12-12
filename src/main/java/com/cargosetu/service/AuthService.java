@@ -94,7 +94,16 @@ public class AuthService {
             throw new CustomValidationException(HttpStatus.BAD_REQUEST.value(),"User not found,try with correct credentials!!");
         }
 
-        // extracting staff roles
+        return issueToken(staff, "web");
+    }
+
+    /**
+     * Our JWT for an authenticated staff member, whatever the login method
+     * (password, OTP, Google), and the login push notification.
+     *
+     * @param device shown in the login notification, e.g. "web", "mobile-otp", "google"
+     */
+    public TokenResponse issueToken(Staff staff, String device) {
         Set<String> staffRoles = staff.getRoles().stream().map(role -> role.getCode()).collect(Collectors.toSet());
 
         Set<String> staffPermissions =
@@ -114,7 +123,6 @@ public class AuthService {
         loggedInUser.setLastName(staff.getLastName());
         loggedInUser.setCompanyId(staff.getCompanyId());
 
-        // generating jwt token
         String jwtToken = jwtUtils.generateToken(loggedInUser);
 
         TokenResponse tokenResponse = new TokenResponse(jwtToken, jwtUtils.getTokenExpirationTime());
@@ -124,16 +132,16 @@ public class AuthService {
         tokenResponse.setRoles(staffRoles);
         tokenResponse.setPermissions(staffPermissions);
 
-        publishLoginNotification(staff);
+        publishLoginNotification(staff, device);
 
         return tokenResponse;
     }
 
-    private void publishLoginNotification(Staff staff) {
+    private void publishLoginNotification(Staff staff, String device) {
         Map<String, Object> variables = new HashMap<>();
         variables.put("name", staff.getFirstName() != null ? staff.getFirstName() : staff.getUserName());
         variables.put("loginTime", LocalDateTime.now().toString());
-        variables.put("device", "web");
+        variables.put("device", device);
 
         eventPublisher.publishEvent(new GenericNotificationEvent(
                 NotificationEventType.LOGIN,

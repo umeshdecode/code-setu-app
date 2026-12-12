@@ -125,4 +125,23 @@ class DocumentNumberServiceTest {
 
         assertEquals("SM-P0001", service.nextCustomerCode(5, "Priya"));
     }
+
+    @Test
+    void quotationNumbersUseCompanyPrefixHyphenAndThreeDigits() {
+        com.cargosetu.model.Company company = new com.cargosetu.model.Company();
+        company.setCompanyName("Agarwal Cargo Ventures Pvt Ltd");
+        when(companyRepository.findById(7)).thenReturn(Optional.of(company));
+        when(repo.findFirstByCompanyIdAndDocTypeOrderByFinancialYearDesc(7, "QUOTATION")).thenReturn(Optional.empty());
+        CompanyDocumentSeries[] created = new CompanyDocumentSeries[1];
+        when(repo.saveAndFlush(any())).thenAnswer(inv -> created[0] = inv.getArgument(0));
+        when(repo.lockSeries(7, "QUOTATION", DocumentNumberService.CONTINUOUS))
+                .thenReturn(Optional.empty())
+                .thenAnswer(inv -> Optional.of(created[0]));
+
+        assertEquals("ACV-001", service.nextNumber(7, "QUOTATION"));
+        assertEquals("ACV-002", service.nextNumber(7, "QUOTATION"));
+        assertEquals(DocumentNumberService.CONTINUOUS, created[0].getFinancialYear());
+        assertEquals(3, created[0].getPadLength());
+        assertEquals("ACV-003", DocumentNumberService.preview(created[0]));
+    }
 }

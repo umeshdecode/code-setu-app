@@ -20,6 +20,12 @@ public class TokenResponse {
     private Set<String> permissions;
     private Map<String, Set<String>> moduleRights;
 
+    /**
+     * Google login only: what the app shows next. ADD_MOBILE (no usable mobile yet, verify one
+     * by OTP), COMPANY_SETUP (no company yet) or HOME.
+     */
+    private String nextStep;
+
     public TokenResponse(String accessToken, Long expiresIn) {
         this.accessToken = accessToken;
         this.expiresIn = expiresIn;

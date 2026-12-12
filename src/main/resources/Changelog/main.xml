@@ -24,5 +24,13 @@
     <include file="classpath:Changelog/customer-party-profile.changelog.xml"/>
     <include file="classpath:Changelog/quotation.changelog.xml"/>
     <include file="classpath:Changelog/default-role-permissions.changelog.xml"/>
+    <include file="classpath:Changelog/shifting-area-country.changelog.xml"/>
+    <include file="classpath:Changelog/lr.changelog.xml"/>
+    <include file="classpath:Changelog/quotation-gst-mode.changelog.xml"/>
+    <include file="classpath:Changelog/document-templates.changelog.xml"/>
+    <include file="classpath:Changelog/driver-email-optional.changelog.xml"/>
+    <include file="classpath:Changelog/unique-mobile.changelog.xml"/>
+    <include file="classpath:Changelog/otp-login.changelog.xml"/>
+    <include file="classpath:Changelog/quotation-number.changelog.xml"/>
 
 </databaseChangeLog>

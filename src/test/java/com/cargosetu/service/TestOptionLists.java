@@ -30,9 +30,12 @@ public final class TestOptionLists {
         add(lists, OptionLists.GST_REG_TYPE, "REGULAR", true, "{\"requiresGstin\":true,\"chargesTax\":true}");
         add(lists, OptionLists.GST_REG_TYPE, "COMPOSITION", false, "{\"requiresGstin\":true,\"chargesTax\":false}");
         add(lists, OptionLists.GST_REG_TYPE, "UNREGISTERED", false, "{\"requiresGstin\":false,\"chargesTax\":false}");
+        add(lists, OptionLists.GST_MODE, "PER_CHARGE", true, "{\"common\":false}");
+        add(lists, OptionLists.GST_MODE, "COMMON", false, "{\"common\":true}");
         add(lists, OptionLists.GTA_TAX_MODE, "RCM", true, "{\"ratePercent\":5,\"reverseCharge\":true}");
         add(lists, OptionLists.GTA_TAX_MODE, "FORWARD_18", false, "{\"ratePercent\":18,\"itc\":true}");
-        add(lists, OptionLists.DOCUMENT_TYPE, "QUOTATION", false, "{\"prefix\":\"QTN\"}");
+        add(lists, OptionLists.DOCUMENT_TYPE, "QUOTATION", false,
+                "{\"prefix\":\"QTN\",\"yearly\":false,\"prefixFromCompany\":true,\"separator\":\"-\",\"pad\":3}");
         add(lists, OptionLists.DOCUMENT_TYPE, "PACKING_LIST", false, "{\"prefix\":\"PL\",\"module\":\"PACKING_LIST\"}");
         add(lists, OptionLists.DOCUMENT_TYPE, "LR", false, "{\"prefix\":\"LR\",\"module\":\"LR\"}");
         add(lists, OptionLists.DOCUMENT_TYPE, "CONSIGNMENT", false, "{\"prefix\":\"CN\",\"module\":\"CONSIGNMENT\"}");
@@ -87,6 +90,36 @@ public final class TestOptionLists {
         add(lists, OptionLists.TRUCK_SIZE, "MINI", false, "{\"cft\":180,\"payloadKg\":750}");
         add(lists, OptionLists.TRUCK_SIZE, "TRUCK_14FT", false, "{\"cft\":450,\"payloadKg\":2500}");
         add(lists, OptionLists.TRUCK_SIZE, "TRUCK_17FT", false, "{\"cft\":650,\"payloadKg\":4000}");
+
+        // Phase D: LR, challan, POD
+        add(lists, OptionLists.LR_STATUS, "DRAFT", true, null);
+        add(lists, OptionLists.LR_STATUS, "BOOKED", false, null);
+        add(lists, OptionLists.LR_STATUS, "IN_TRANSIT", false, null);
+        add(lists, OptionLists.LR_STATUS, "DELIVERED", false, null);
+        add(lists, OptionLists.LR_STATUS, "CANCELLED", false, null);
+        add(lists, OptionLists.PACKING_TYPE, "CARTON", true, null);
+        add(lists, OptionLists.PACKING_TYPE, "HOUSEHOLD", false, "{\"move\":true}");
+        add(lists, OptionLists.GST_PAYER, "CONSIGNOR", false, null);
+        add(lists, OptionLists.GST_PAYER, "TRANSPORTER", true, null);
+        add(lists, OptionLists.RISK_TYPE, "OWNER", true, null);
+        add(lists, OptionLists.RISK_TYPE, "CARRIER", false, null);
+        add(lists, OptionLists.LR_COPY, "CONSIGNOR", true, "{\"color\":\"#1565c0\"}");
+        add(lists, OptionLists.LR_COPY, "DRIVER", true, "{\"color\":\"#ef6c00\"}");
+        add(lists, OptionLists.POD_CONDITION, "OK", true, null);
+        add(lists, OptionLists.POD_CONDITION, "DAMAGED", false, "{\"needsRemarks\":true}");
+        add(lists, OptionLists.LR_CANCEL_REASON, "OTHER", true, null);
+        add(lists, OptionLists.LR_BILLING_PARTY, "CONSIGNOR", true, null);
+        add(lists, OptionLists.LR_BILLING_PARTY, "CONSIGNEE", false, null);
+        add(lists, OptionLists.LR_BILLING_PARTY, "OTHER", false, null);
+        add(lists, OptionLists.LR_CHARGE, "FREIGHT", true, "{\"basis\":\"PER_TRIP\"}");
+        add(lists, OptionLists.LR_CHARGE, "HAMALI", false, "{\"basis\":\"LUMP_SUM\"}");
+        add(lists, OptionLists.LR_CHARGE, "OTHER", false, "{\"basis\":\"LUMP_SUM\"}");
+        add(lists, OptionLists.CHALLAN_STATUS, "DRAFT", true, null);
+        add(lists, OptionLists.CHALLAN_STATUS, "DISPATCHED", false, null);
+        add(lists, OptionLists.CHALLAN_STATUS, "ARRIVED", false, null);
+        add(lists, OptionLists.VEHICLE_SOURCE, "OWN", true, null);
+        add(lists, OptionLists.VEHICLE_SOURCE, "HIRED", false, "{\"hire\":true}");
+        add(lists, OptionLists.LR_RULE, "DEFAULT_TERMS", false, "{\"value\":\"Owner's risk.\"}");
 
         OptionCatalog catalog = mock(OptionCatalog.class);
         lenient().when(catalog.activeList(anyString()))

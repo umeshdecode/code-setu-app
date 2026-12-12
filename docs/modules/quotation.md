@@ -3,7 +3,7 @@
 A quotation is a saved record (`tbl_quotation` + `tbl_quotation_line`). The PDF is always rendered from the record.
 
 ## Lifecycle
-- `DRAFT` → edit freely. No number yet; `POST /quotation/{uuid}/send` allocates `QTN/<FY>/<no>` from the company's QUOTATION series.
+- `DRAFT` → edit freely. The number is given on create from the company's QUOTATION series: company initials, a hyphen and a running number that never restarts, e.g. `ACV-001` (format from the DOCUMENT_TYPE option meta `{"yearly":false,"prefixFromCompany":true,"separator":"-","pad":3}`; the prefix can be changed in document series settings). Drafts saved before this get a number on their next save or send. Revisions add `-R1`, `-R2`.
 - `SENT` → locked. `revise` copies it to a new draft `…-R1`; sending a revision marks earlier sent revisions `SUPERSEDED`.
 - `accept` (from SENT or EXPIRED): move quotations set `tblm_shifting.accepted_quotation_id`, `shift_status = CONFIRMED`, token money = advance. Other open quotations of the chain/shifting become `SUPERSEDED`.
 - `reject` needs a `QUOTE_REJECT_REASON` code. A nightly job (00:15 IST) turns overdue `SENT` into `EXPIRED`.
@@ -25,4 +25,4 @@ A quotation is a saved record (`tbl_quotation` + `tbl_quotation_line`). The PDF 
 The old `GET /templates/quotation/{shiftingId}/pdf` prints the shifting's accepted or latest saved quotation when one exists, otherwise the old charges.
 
 ## Templates
-Variables: `quotation` (all fields, `displayNo`, `placeOfSupplyName`, `rcmNote`), `lines` (`description`, `sacCode`, `quantityText`, `rate`, `amount`, `gstRate`, `reverseCharge`), `customer`, `shifting`, `company`, and a legacy `charges` map built from lines. The built-in "Standard quotation (GST)" template (`templates/documents/quotation-standard.html`) is installed at startup.
+Variables: `quotation` (all fields, `displayNo`, `placeOfSupplyName`, `rcmNote`), `lines` (`description`, `sacCode`, `quantityText`, `rate`, `amount`, `gstRate`, `reverseCharge`), `customer`, `shifting`, `company`, and a legacy `charges` map built from lines. Built-in templates come in styles (Classic, Modern, Minimal): see `docs/modules/document-templates.md`.

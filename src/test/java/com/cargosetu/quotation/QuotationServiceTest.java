@@ -34,6 +34,7 @@ class QuotationServiceTest {
     private final Map<Long, Quotation> store = new LinkedHashMap<>();
     private final List<CompanyChargeHead> heads = new ArrayList<>();
     private QuotationService service;
+    private CompanyChargeHeadRepository headRepo;
     private Shifting shifting;
     private final LoggedInUser user = new LoggedInUser();
     private int numbers = 11;
@@ -93,7 +94,7 @@ class QuotationServiceTest {
         ShiftingRepository shiftings = mock(ShiftingRepository.class);
         when(shiftings.findById(3L)).thenReturn(Optional.of(shifting));
 
-        CompanyChargeHeadRepository headRepo = mock(CompanyChargeHeadRepository.class);
+        headRepo = mock(CompanyChargeHeadRepository.class);
         when(headRepo.findByCompanyIdOrderBySortOrderAsc(5)).thenAnswer(inv -> new ArrayList<>(heads));
         when(headRepo.save(any())).thenAnswer(inv -> {
             CompanyChargeHead h = inv.getArgument(0);
@@ -105,7 +106,7 @@ class QuotationServiceTest {
         when(inventory.findByShifting_ShiftingIdOrderByIdAsc(anyLong())).thenReturn(List.of());
 
         DocumentNumberService numbersService = mock(DocumentNumberService.class);
-        when(numbersService.nextNumber(eq(5), eq("QUOTATION"))).thenAnswer(inv -> "QTN/26-27/00" + (numbers++));
+        when(numbersService.nextNumber(eq(5), eq("QUOTATION"))).thenAnswer(inv -> "ACV-0" + (numbers++));
 
         service = new QuotationService(repo, companies, customers, shiftings, inventory, options,
                 new QuotationTaxService(options), new ChargeHeadService(options, headRepo),
@@ -117,6 +118,24 @@ class QuotationServiceTest {
     private QuotationData draft() {
         QuotationData d = service.prefill(user, 3L, null, null);
         return service.create(user, d);
+    }
+
+    @Test
+    void listingChargeHeadsNeverWrites() {
+        // Listing used to insert missing heads, and parallel requests deadlocked on the unique key.
+        List<ChargeHeadService.ChargeHeadView> views = service.chargeHeads(user);
+        assertFalse(views.isEmpty());
+        service.prefill(user, 3L, null, null);
+        verify(headRepo, never()).save(any());
+        verify(headRepo, never()).insertIgnore(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void updatingChargeHeadsSeedsMissingRowsWithInsertIgnore() {
+        int options = service.chargeHeads(user).size();
+        when(headRepo.findByCompanyIdAndChargeCode(eq(5), anyString())).thenAnswer(inv -> Optional.of(new CompanyChargeHead()));
+        service.updateChargeHeads(user, List.of());
+        verify(headRepo, times(options)).insertIgnore(eq(5), anyString(), any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -137,14 +156,14 @@ class QuotationServiceTest {
     }
 
     @Test
-    void numberIsGivenAtFirstSendAndSentQuotationIsLocked() {
+    void numberIsGivenOnCreateAndSentQuotationIsLocked() {
         QuotationData d = draft();
-        assertNull(d.getQuotationNo());
-        assertEquals("Draft", d.getDisplayNo());
+        assertEquals("ACV-011", d.getQuotationNo());
+        assertEquals("ACV-011", d.getDisplayNo()); // the draft PDF shows the real number
         QuotationData sent = service.send(user, d.getUuid());
         assertEquals("SENT", sent.getStatus());
-        assertEquals("QTN/26-27/0011", sent.getQuotationNo());
-        assertEquals("QTN/26-27/0011", service.send(user, d.getUuid()).getQuotationNo()); // sharing again
+        assertEquals("ACV-011", sent.getQuotationNo());
+        assertEquals("ACV-011", service.send(user, d.getUuid()).getQuotationNo()); // sharing again
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.update(user, d.getUuid(), sent));
         assertTrue(e.getMessage().contains("sent"));
     }
@@ -154,13 +173,13 @@ class QuotationServiceTest {
         QuotationData d = draft();
         service.send(user, d.getUuid());
         QuotationData r1 = service.revise(user, d.getUuid());
-        assertEquals("QTN/26-27/0011-R1", r1.getQuotationNo());
+        assertEquals("ACV-011-R1", r1.getQuotationNo());
         assertEquals("DRAFT", r1.getStatus());
         assertThrows(IllegalArgumentException.class, () -> service.revise(user, d.getUuid()));
         service.send(user, r1.getUuid());
         assertEquals("SUPERSEDED", service.get(user, d.getUuid()).getStatus());
         QuotationData r2 = service.revise(user, r1.getUuid());
-        assertEquals("QTN/26-27/0011-R2", r2.getQuotationNo());
+        assertEquals("ACV-011-R2", r2.getQuotationNo());
         assertEquals(3, service.get(user, r2.getUuid()).getRevisions().size());
     }
 

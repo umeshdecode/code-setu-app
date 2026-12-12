@@ -114,6 +114,12 @@ public class Quotation {
     @Column(name = "tax_mode", length = 20)
     private String taxMode;
 
+    /** GST_MODE code: each charge its own GST rate, or the same {@link #commonGstRate} on all. */
+    @Column(name = "gst_mode", length = 20)
+    private String gstMode;
+    @Column(name = "common_gst_rate")
+    private BigDecimal commonGstRate;
+
     @Column(name = "subtotal")
     private BigDecimal subtotal;
     @Column(name = "discount_percent")

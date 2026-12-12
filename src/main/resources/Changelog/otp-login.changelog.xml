@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!--
+        Mobile OTP login (OtpService) and the SMS log used for the daily SIM cap (SmsService).
+        DATETIME columns have no CURRENT_TIMESTAMP default (old hosted MySQL allows only one);
+        Hibernate @CreationTimestamp fills created_at.
+    -->
+    <changeSet id="OTP_LOGIN_2026_001" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblt_otp_challenge"/></not>
+        </preConditions>
+        <createTable tableName="tblt_otp_challenge">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="phone_e164" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="purpose" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="code_hash" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="staff_id" type="BIGINT"/>
+            <column name="expires_at" type="DATETIME"><constraints nullable="false"/></column>
+            <column name="attempts" type="INT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="last_attempt_at" type="DATETIME"/>
+            <column name="consumed_at" type="DATETIME"/>
+            <column name="request_ip" type="VARCHAR(64)"/>
+            <column name="created_at" type="DATETIME"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="OTP_LOGIN_2026_002" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblt_otp_challenge"/>
+            <not><indexExists tableName="tblt_otp_challenge" indexName="idx_otp_phone_created"/></not>
+        </preConditions>
+        <createIndex tableName="tblt_otp_challenge" indexName="idx_otp_phone_created">
+            <column name="phone_e164"/>
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="OTP_LOGIN_2026_003" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblt_sms_log"/></not>
+        </preConditions>
+        <createTable tableName="tblt_sms_log">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="provider" type="VARCHAR(30)"><constraints nullable="false"/></column>
+            <column name="phone_e164" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="purpose" type="VARCHAR(30)"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="error" type="VARCHAR(500)"/>
+            <column name="created_at" type="DATETIME"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="OTP_LOGIN_2026_004" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblt_sms_log"/>
+            <not><indexExists tableName="tblt_sms_log" indexName="idx_sms_log_provider_created"/></not>
+        </preConditions>
+        <createIndex tableName="tblt_sms_log" indexName="idx_sms_log_provider_created">
+            <column name="provider"/>
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- True once the user proved the number with an OTP (login or verify). -->
+    <changeSet id="OTP_LOGIN_2026_005" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="mobile_verified"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff">
+            <column name="mobile_verified" type="BOOLEAN" defaultValueBoolean="false"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- Google sign-in: the Google account id linked to a user (GoogleAuthService). -->
+    <changeSet id="OTP_LOGIN_2026_006" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="google_sub"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff">
+            <column name="google_sub" type="VARCHAR(64)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="OTP_LOGIN_2026_007" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <columnExists tableName="tblm_staff" columnName="google_sub"/>
+            <not><indexExists tableName="tblm_staff" indexName="uk_staff_google_sub"/></not>
+        </preConditions>
+        <createIndex tableName="tblm_staff" indexName="uk_staff_google_sub" unique="true">
+            <column name="google_sub"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,5 +1,8 @@
 <configuration>
 
+    <!-- Don't print logback's own configuration status dump on startup -->
+    <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>
+
     <!-- ===================== -->
     <!-- Log Pattern Variable  -->
     <!-- ===================== -->
@@ -10,7 +13,33 @@
     <!-- ===================== -->
     <!-- Console Appender      -->
     <!-- ===================== -->
+    <!--
+        The console shows only:
+          * ERROR logs from every logger, and
+          * INFO/WARN from the allow-listed loggers below (app startup, port,
+            Liquibase changesets).
+        Everything else (Kafka client chatter, Hibernate, Spring internals,
+        app INFO logs) is kept off the console. To see more on the console,
+        add an <allowedLogger> entry (matches that logger and its children).
+    -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="com.cargosetu.config.logging.ConsoleLogFilter">
+            <alwaysLevel>ERROR</alwaysLevel>
+            <allowedLevel>INFO</allowedLevel>
+            <!-- Startup: "Starting ...", active profiles, "Started ... in X seconds" -->
+            <allowedLogger>com.cargosetu.CargoSetuAppApplication</allowedLogger>
+            <!-- "Tomcat initialized/started on port(s): 8080" -->
+            <allowedLogger>org.springframework.boot.web.embedded.tomcat.TomcatWebServer</allowedLogger>
+            <!-- Liquibase: which changesets ran, update summary, lock -->
+            <allowedLogger>liquibase.changelog</allowedLogger>
+            <allowedLogger>liquibase.ui</allowedLogger>
+            <allowedLogger>liquibase.command</allowedLogger>
+            <allowedLogger>liquibase.lockservice</allowedLogger>
+            <!-- Duplicate mobile number report at startup -->
+            <allowedLogger>com.cargosetu.service.MobileKeyBackfill</allowedLogger>
+            <!-- SMS provider in use, daily cap warnings; the "log" provider prints OTP texts (local/testing) -->
+            <allowedLogger>com.cargosetu.sms</allowedLogger>
+        </filter>
         <encoder>
             <pattern>${LOG_PATTERN}</pattern>
         </encoder>
@@ -19,11 +48,15 @@
     <!-- ===================== -->
     <!-- File Appender         -->
     <!-- ===================== -->
+    <!-- Disabled for now (it was not attached to root, which made logback
+         print an "Appender named [FILE] not referenced" warning on every start).
+         To write logs to myapp.log, uncomment this block AND the FILE
+         appender-ref in the root logger below. The file gets full INFO logs;
+         the console filter does not apply to it.
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>myapp.log</file>
 
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <!-- Daily rollover + size based -->
             <fileNamePattern>myapp.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
             <maxFileSize>50MB</maxFileSize>
             <maxHistory>10</maxHistory>
@@ -33,10 +66,21 @@
             <pattern>${LOG_PATTERN}</pattern>
         </encoder>
     </appender>
+    -->
+
+    <!-- ===================== -->
+    <!-- Noisy libraries       -->
+    <!-- ===================== -->
+    <!-- Kafka clients log config dumps and "broker not available" retries
+         non-stop; keep only their errors everywhere (console and file). -->
+    <logger name="org.apache.kafka" level="ERROR"/>
+    <logger name="org.springframework.kafka" level="ERROR"/>
 
     <!-- ===================== -->
     <!-- Root Logger           -->
     <!-- ===================== -->
+    <!-- Root stays at INFO so the file log (when enabled) still gets full
+         INFO logs; the console filter above decides what is printed. -->
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
 <!--        <appender-ref ref="FILE"/>-->

@@ -44,7 +44,9 @@ public class Driver {
     @Column(name = "phone_country_code")
     private String phoneCountryCode;
 
+    /** Optional. Blank is stored as NULL (see DriverServiceImpl). */
     @Email(message = "Invalid email format")
+    @Column(nullable = true)
     private String email;
 
     @Column(unique = true)

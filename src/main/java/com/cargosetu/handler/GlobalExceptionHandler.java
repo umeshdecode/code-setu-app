@@ -62,6 +62,30 @@ public class GlobalExceptionHandler {
                 .body(responseDto);
     }
 
+    /**
+     * {@code @PreAuthorize} refusals reach here as AccessDeniedException; without this they fell
+     * into the generic handler below and came back as 400.
+     */
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<java.util.Map<String, Object>> handleSpringAccessDenied(
+            org.springframework.security.access.AccessDeniedException ex) {
+        log.warn("Permission denied: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(com.cargosetu.config.RestAuthErrorHandlers.body(HttpStatus.FORBIDDEN,
+                        com.cargosetu.config.RestAuthErrorHandlers.ACCESS_DENIED,
+                        "You do not have permission to do this. Ask your company admin."));
+    }
+
+    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    public ResponseEntity<java.util.Map<String, Object>> handleSpringAuthentication(
+            org.springframework.security.core.AuthenticationException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(com.cargosetu.config.RestAuthErrorHandlers.body(HttpStatus.UNAUTHORIZED,
+                        com.cargosetu.config.RestAuthErrorHandlers.UNAUTHORIZED, "Please log in to continue."));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponseDto> handleExceptionValidation(
             Exception ex) {

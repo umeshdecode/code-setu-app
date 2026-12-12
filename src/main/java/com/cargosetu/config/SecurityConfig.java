@@ -24,6 +24,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
     private final JwtAuthenticationFilter jwtFilter;
+    private final RestAuthErrorHandlers authErrorHandlers;
 
 //    public SecurityConfig(JwtAuthenticationFilter jwtFilter) {
 //        this.jwtFilter = jwtFilter;
@@ -61,6 +62,11 @@ public class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .oauth2Login(AbstractHttpConfigurer::disable)
+                // 401 JSON for a missing/expired/invalid token, 403 JSON only for a real
+                // permission refusal, so the apps know when to refresh the token.
+                .exceptionHandling(eh -> eh
+                        .authenticationEntryPoint(authErrorHandlers)
+                        .accessDeniedHandler(authErrorHandlers))
                 .authorizeHttpRequests(auth -> auth
                         // CORS preflight requests carry no auth header by design; let them
                         // through so the browser can read the actual CORS response instead

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!--
+        Driver email is optional. Some databases have driver.email as NOT NULL (created by an
+        older entity), which made "create driver" fail when no email was given.
+        Only the email column is modified (ALTER TABLE driver MODIFY email VARCHAR(255) NULL),
+        so this is safe on old MySQL versions that allow one CURRENT_TIMESTAMP column per table.
+    -->
+    <changeSet id="DRIVER_EMAIL_OPTIONAL_20261208_01" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="driver"/>
+            <columnExists tableName="driver" columnName="email"/>
+        </preConditions>
+        <dropNotNullConstraint tableName="driver" columnName="email" columnDataType="VARCHAR(255)"/>
+    </changeSet>
+
+    <!-- Blank emails become NULL so an email unique index (if any) never sees duplicate ''. -->
+    <changeSet id="DRIVER_EMAIL_OPTIONAL_20261208_02" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="driver"/>
+            <columnExists tableName="driver" columnName="email"/>
+        </preConditions>
+        <sql>UPDATE driver SET email = NULL WHERE TRIM(email) = ''</sql>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<title>Packing list</title>
+<!-- Built-in CargoSetu template. One file holds every style; docStyle (s-classic, s-modern, s-minimal)
+     comes from the template row's style code. -->
+<style>
+  :root { --brand: #1f4e79; --paper: #ffffff; }
+  @page { size: A4; margin: 9mm 9mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.5px; line-height: 1.4; color: #1a1d24; margin: 0; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { vertical-align: top; }
+  .page { position: relative; }
+  .page + .page { page-break-before: always; }
+  .r { text-align: right; } .c { text-align: center; } .nw { white-space: nowrap; }
+  .mu { color: #666; } .sm { font-size: 9px; } b { font-weight: 700; }
+  .hd { display: grid; grid-template-columns: auto minmax(0,1fr) 220px; gap: 12px; align-items: start; }
+  .logo img { height: 56px; max-width: 90px; object-fit: contain; display: block; }
+  .mono { width: 54px; height: 54px; border-radius: 9px; background: var(--brand); color: #fff; font-weight: 700; font-size: 24px; display: flex; align-items: center; justify-content: center; }
+  .co .nm { font-size: 19px; font-weight: 700; color: var(--brand); line-height: 1.15; }
+  .co .lg { font-size: 9.5px; color: #555; margin: 1px 0 3px; }
+  .dt h1 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--brand); text-align: right; letter-spacing: .03em; }
+  .copy { display: inline-block; float: right; padding: 2px 8px; border-radius: 3px; font-weight: 700; font-size: 9px; color: #fff; background: var(--brand); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .03em; }
+  .kv { clear: both; } .kv td { padding: 1.2px 0; } .kv td.v { text-align: right; font-weight: 700; }
+  .juris { display: none; }
+  .row { display: grid; gap: 7px; margin-top: 8px; }
+  .c2 { grid-template-columns: 1fr 1fr; } .c3 { grid-template-columns: 1fr 1fr 1fr; } .c4 { grid-template-columns: repeat(4, 1fr); }
+  .box { border: 1px solid #cfd3da; padding: 6px 8px; break-inside: avoid; }
+  .lab { font-size: 8.5px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+  .pn { font-weight: 700; font-size: 11.5px; }
+  .big { font-size: 13px; font-weight: 700; color: var(--brand); }
+  .lines { margin-top: 8px; }
+  .lines th { background: var(--brand); color: #fff; font-weight: 700; font-size: 9px; padding: 4px 6px; text-align: left; }
+  .lines th.r { text-align: right; } .lines th.c { text-align: center; }
+  .lines td { padding: 4px 6px; border-bottom: 1px solid #e1e4ea; }
+  .lines tr { break-inside: avoid; }
+  .lines thead { display: table-header-group; }
+  .lines .tf td { font-weight: 700; background: #f4f5f8; }
+  .tot td { padding: 2.5px 6px; }
+  .tot .g td { font-size: 12.5px; font-weight: 700; border-top: 2px solid var(--brand); padding-top: 4px; }
+  .words { font-size: 9.5px; font-style: italic; color: #444; margin-top: 3px; }
+  .pre { white-space: pre-line; }
+  .sig { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-top: 12px; break-inside: avoid; }
+  .sig .s { min-width: 170px; text-align: center; }
+  .sig .ln { border-top: 1px solid #777; margin-top: 30px; padding-top: 3px; }
+  .sig img.seal { height: 58px; margin-right: 8px; vertical-align: bottom; }
+  .sig img.sign { height: 40px; vertical-align: bottom; }
+  .foot { margin-top: 10px; font-size: 8.5px; color: #777; display: flex; justify-content: space-between; border-top: 1px solid #e1e4ea; padding-top: 4px; }
+  .stamp { position: absolute; top: 300px; left: 110px; font-size: 72px; color: rgba(200,0,0,.16); font-weight: 700; transform: rotate(-25deg); }
+  .tick { display: inline-block; width: 10px; height: 10px; border: 1px solid #555; text-align: center; line-height: 9px; font-size: 9px; }
+
+  /* Classic: boxed, like a printed bilty or bill book */
+  .s-classic { font-family: Arial, Helvetica, sans-serif; }
+  .s-classic .frame { border: 2px solid #222; background: var(--paper); }
+  .s-classic .hd { grid-template-columns: 66px minmax(0,1fr) 205px; padding: 8px; border-bottom: 2px solid #222; gap: 10px; }
+  .s-classic .co { text-align: center; }
+  .s-classic .co .nm { font-family: "Noto Serif", Georgia, "Times New Roman", serif; font-size: 22px; text-transform: uppercase; }
+  .s-classic .juris { display: block; text-align: center; font-size: 8.5px; font-weight: 700; border-bottom: 1px solid #222; padding: 2px; text-transform: uppercase; background: color-mix(in srgb, var(--brand) 10%, #fff); }
+  .s-classic .dt { border-left: 1px solid #222; padding-left: 8px; }
+  .s-classic .dt h1 { text-align: center; border: 1.5px solid var(--brand); padding: 3px; }
+  .s-classic .copy { float: none; display: block; text-align: center; border-radius: 0; }
+  .s-classic .body { padding: 0 8px 8px; }
+  .s-classic .box { border-color: #222; }
+  .s-classic .row { gap: 0; }
+  .s-classic .row > .box + .box { border-left: 0; }
+  .s-classic .lab { color: #222; }
+  .s-classic .lines th { background: color-mix(in srgb, var(--brand) 14%, #fff); color: #111; border: 1px solid #222; }
+  .s-classic .lines td { border: 1px solid #222; }
+  .s-classic .lines .tf td { background: transparent; }
+  .s-classic .tot td { border: 1px solid #222; }
+  .s-classic .tot .g td { border-top: 2px solid #222; background: color-mix(in srgb, var(--brand) 12%, #fff); }
+  .s-classic .foot { border-top: 1px solid #222; margin: 0; padding: 3px 8px; }
+
+  /* Modern: a band in the brand colour */
+  .s-modern .hd { background: var(--brand); color: #fff; padding: 16px 18px 14px; border-radius: 8px; }
+  .s-modern .co .nm, .s-modern .dt h1 { color: #fff; }
+  .s-modern .co .lg, .s-modern .hd .mu { color: rgba(255,255,255,.8); }
+  .s-modern .mono { background: #fff; color: var(--brand); }
+  .s-modern .logo img { background: #fff; border-radius: 6px; padding: 3px; }
+  .s-modern .copy { background: #fff; color: var(--brand); }
+  .s-modern .body { padding-top: 4px; }
+  .s-modern .box { border: 0; background: color-mix(in srgb, var(--brand) 6%, #fff); border-radius: 6px; }
+  .s-modern .lines th:first-child { border-radius: 5px 0 0 5px; } .s-modern .lines th:last-child { border-radius: 0 5px 5px 0; }
+
+  /* Minimal: black text and thin rules */
+  .s-minimal .hd { border-bottom: 2px solid var(--brand); padding-bottom: 10px; }
+  .s-minimal .co .nm { color: #111; }
+  .s-minimal .mono { background: #fff; color: #111; border: 1.5px solid #111; }
+  .s-minimal .dt h1 { color: #111; font-weight: 600; letter-spacing: .14em; }
+  .s-minimal .copy { background: none; color: #111; border: 1px solid #111; }
+  .s-minimal .box { border: 0; border-top: 1px solid #d5d8de; padding: 5px 0 0; }
+  .s-minimal .lab { color: #777; }
+  .s-minimal .big { color: #111; }
+  .s-minimal .lines th { background: none; color: #555; border-bottom: 1.5px solid #111; padding-left: 0; }
+  .s-minimal .lines td { padding-left: 0; }
+  .s-minimal .lines .tf td { background: none; border-top: 1.5px solid #111; }
+  .s-minimal .tot .g td { border-top: 1.5px solid #111; }
+</style>
+</head>
+<body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#1f4e79')}"
+      th:with="coName=${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">
+<div class="page"><div class="frame">
+  <div class="hd">
+    <div class="logo">
+      <img th:if="${company.logoBase64 != null}" th:src="'data:image/png;base64,' + ${company.logoBase64}"/>
+      <div th:unless="${company.logoBase64 != null}" class="mono" th:text="${#strings.toUpperCase(#strings.substring(coName,0,1))}">S</div>
+    </div>
+    <div class="co">
+      <div class="nm" th:text="${coName}">Company</div>
+      <div class="lg" th:if="${company.legalName != null and company.legalName != '' and company.legalName != coName}" th:text="${company.legalName}"></div>
+      <div th:text="${company.address}"></div>
+      <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
+      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"> · PAN <span th:text="${company.panNumber}"></span></th:block></div>
+      <div><span th:text="${company.contactNo1}"></span><span th:if="${company.companyEmail != null and company.companyEmail != ''}" th:text="${' · ' + company.companyEmail}"></span><span th:if="${company.website != null and company.website != ''}" th:text="${' · ' + company.website}"></span></div>
+    </div>
+    <div class="dt">
+      <h1>PACKING LIST</h1>
+      
+      <table class="kv">
+        <tr><td class="mu">List no.</td><td class="v" th:text="${packingList.listNo}"></td></tr>
+        <tr th:if="${packingList.quotationNo != null}"><td class="mu">Quotation no.</td><td class="v" th:text="${packingList.quotationNo}"></td></tr>
+        <tr th:if="${packingList.lrNo != null}"><td class="mu">LR no.</td><td class="v" th:text="${packingList.lrNo}"></td></tr>
+        <tr th:if="${packingList.moveDate != null}"><td class="mu">Move date</td><td class="v" th:text="${packingList.moveDate}"></td></tr>
+        <tr th:if="${packingList.vehicleNo != null}"><td class="mu">Vehicle no.</td><td class="v" th:text="${packingList.vehicleNo}"></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="juris" th:if="${company.city != null}" th:text="${'Subject to ' + company.city + ' jurisdiction'}"></div>
+  <div class="body">
+    <div class="row c3">
+      <div class="box"><div class="lab">Customer</div><div class="pn" th:text="${packingList.customerName}"></div><div th:text="${packingList.customerMobile}"></div></div>
+      <div class="box"><div class="lab">Packed at</div><div th:text="${packingList.fromAddress}"></div><div class="mu" th:text="${packingList.fromFloor}"></div></div>
+      <div class="box"><div class="lab">Deliver to</div><div th:text="${packingList.toAddress}"></div><div class="mu" th:text="${packingList.toFloor}"></div></div>
+    </div>
+
+    <table class="lines">
+      <thead><tr><th>#</th><th>Tag no.</th><th>Room</th><th>Item</th><th>Packing</th><th class="r">Qty</th><th class="c">Cond.</th><th>Remarks</th><th class="r">Value (Rs)</th><th class="c">At delivery</th></tr></thead>
+      <tbody>
+      <tr th:each="it, s : ${items}">
+        <td th:text="${s.count}"></td>
+        <td class="nw" th:text="${it.tagNo}"></td>
+        <td th:text="${it.room}"></td>
+        <td><b th:text="${it.itemName}"></b></td>
+        <td th:text="${it.packing}"></td>
+        <td class="r" th:text="${it.quantity}"></td>
+        <td class="c"><b th:text="${it.conditionCode}" th:title="${it.conditionLabel}"></b></td>
+        <td class="sm" th:text="${it.remarks}"></td>
+        <td class="r nw" th:text="${it.value != null ? inr.number(it.value) : ''}"></td>
+        <td class="c"><span class="tick" th:text="${it.unloaded ? '✓' : ''}"></span></td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(items)}"><td colspan="10" class="c mu">No items on this packing list yet.</td></tr>
+      <tr class="tf"><td colspan="5">Total</td><td class="r" th:text="${packingList.packageCount}"></td><td colspan="2"></td><td class="r nw" th:text="${inr.number(packingList.declaredValue)}"></td><td></td></tr>
+      </tbody>
+    </table>
+    <div class="sm" style="margin-top:4px" th:if="${!#lists.isEmpty(conditions)}"><b>Condition codes:</b>
+      <span th:each="c, s : ${conditions}" th:text="${c.code + ' ' + c.label + (s.last ? '' : ' · ')}"></span></div>
+
+    <div class="row c4">
+      <div class="box"><div class="lab">Items listed</div><div class="big" th:text="${packingList.itemCount}"></div></div>
+      <div class="box"><div class="lab">Packages</div><div class="big" th:text="${packingList.packageCount}"></div></div>
+      <div class="box"><div class="lab">Rooms</div><div class="big" th:text="${packingList.roomCount}"></div></div>
+      <div class="box"><div class="lab">Declared value</div><div class="big" th:text="${'Rs ' + inr.number(packingList.declaredValue)}"></div></div>
+    </div>
+    <div class="row c2">
+      <div class="box"><div class="lab">Customer declaration at loading</div>I have checked this list. The items, package count and condition noted above are correct. No cash, jewellery, documents or hazardous goods are packed.</div>
+      <div class="box"><div class="lab">At delivery</div>
+        <div><span class="tick"></span> All packages received &#160;&#160; <span class="tick"></span> Damage or shortage noted below</div>
+        <div class="mu sm" style="margin-top:6px">Notes, with tag numbers:</div><div style="border-bottom:1px dotted #999; height:16px"></div></div>
+    </div>
+    <div class="row c3">
+      <div class="box" style="min-height:54px"><div class="lab">Customer at loading</div><div class="mu sm">Signature and date</div></div>
+      <div class="box" style="min-height:54px"><div class="lab">Customer at delivery</div><div class="mu sm">Signature, date and time</div></div>
+      <div class="box" style="min-height:54px"><div class="lab">For <span th:text="${coName}"></span></div>
+        <img th:if="${company.signatureBase64 != null}" th:src="'data:image/png;base64,' + ${company.signatureBase64}" style="height:30px"/>
+        <div class="mu sm">Packing supervisor</div></div>
+    </div>
+    <div class="foot"><span>Tag numbers match the labels on each package.</span><span>This is a computer generated packing list.</span></div>
+  </div>
+</div></div>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# Document templates (quotation, LR, packing list)
+
+Built-in PDF templates come in styles. Styles are the `TEMPLATE_STYLE` option list (Classic, Modern,
+Minimal; Modern is the default), so adding a style is a data change plus CSS in the HTML files.
+
+## Files and rows
+
+| Document | Template type | HTML file |
+|---|---|---|
+| Quotation | `QUOTATION` | `templates/documents/quotation.html` |
+| LR / consignment note | `LR` | `templates/documents/lr.html` |
+| Packing list | `PACKING_LIST` | `templates/documents/packing-list.html` |
+| Truck hire challan | `CHALLAN` | `templates/documents/challan-standard.html` (one style for now) |
+
+One HTML file holds every style. `DocumentTemplateInstaller` (startup) keeps one global row in `template`
+per document and style (`company_id` null, `style_code` = the style), named like "Classic quotation",
+and refreshes the HTML when the file changes. The old single rows "Standard quotation (GST)" and
+"Standard LR" are turned into the default style's rows, so companies that picked them keep them.
+
+## Choosing a template
+
+1. A `templateId` on the PDF call (per print), or the one saved on the quotation / LR.
+2. The company's favourite for the type (`tblm_company_favourite_templates`, set by
+   `PUT /api/v2/cargosetu/templates/{id}/default`).
+3. The built-in template in the default `TEMPLATE_STYLE`.
+
+`GET /api/v2/cargosetu/templates/by-type?type=QUOTATION` lists only built-in templates and the
+company's own uploads, favourite (or the default style) first, each with `styleCode`.
+
+`TemplateService.renderDocument` sets `docStyle` (`s-classic`, `s-modern`, `s-minimal`) from the row's
+style code; the HTML puts it on `<body>`. Uploaded (custom, admin-only) templates have no style code and
+get the default style's class, which they may ignore.
+
+## Packing list variables
+
+`GET /api/v2/cargosetu/templates/packing-list/{shiftingId}/pdf` renders `packingList` (listNo,
+quotationNo, lrNo, vehicleNo, moveDate, customerName, customerMobile, fromAddress/toAddress,
+fromFloor/toFloor, itemCount, packageCount, roomCount, declaredValue), `items` (tagNo, room, itemName,
+packing, quantity, conditionCode, conditionLabel, remarks, value, unloaded) and `conditions` (the
+`PACKING_CONDITION` legend: code = `meta.short`, label). An item's stored condition may be a
+`PACKING_CONDITION` code or a label typed by older app versions; both are matched.
+
+## Testing
+
+`BuiltInTemplatesRenderTest` renders every file in every style with sample data. Set the
+`TEMPLATES_OUT` environment variable to a folder to write the HTML out for a visual check.
