@@ -31,5 +31,6 @@
     <include file="classpath:Changelog/driver-email-optional.changelog.xml"/>
     <include file="classpath:Changelog/unique-mobile.changelog.xml"/>
     <include file="classpath:Changelog/otp-login.changelog.xml"/>
+    <include file="classpath:Changelog/quotation-number.changelog.xml"/>
 
 </databaseChangeLog>

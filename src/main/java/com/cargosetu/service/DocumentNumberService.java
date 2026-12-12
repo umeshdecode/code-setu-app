@@ -135,9 +135,28 @@ public class DocumentNumberService {
         long no = series.getNextNo();
         series.setNextNo(no + 1);
         seriesRepository.save(series);
+        return format(series.getPrefix(), fy, no, series.getPadLength(), separator(docType));
+    }
+
+    /**
+     * Separator between prefix and number for series that never restart, from the
+     * DOCUMENT_TYPE option's meta {"separator":"-"}; "/" when not set.
+     */
+    String separator(String docType) {
+        return optionListService.meta(OptionLists.DOCUMENT_TYPE, docType).path("separator").asText("/");
+    }
+
+    /** Digits of a new series, from the option's meta {"pad":3}; 4 when not set. */
+    int padFor(String docType) {
+        int pad = optionListService.meta(OptionLists.DOCUMENT_TYPE, docType).path("pad").asInt(4);
+        return pad < 1 || pad > 10 ? 4 : pad;
+    }
+
+    /** INV/26-27/0042 for yearly series, or prefix + separator + number (ACV-001) for continuous ones. */
+    static String format(String prefix, String fy, long no, Integer padLength, String separator) {
         return CONTINUOUS.equals(fy)
-                ? series.getPrefix() + "/" + pad(no, series.getPadLength())
-                : format(series.getPrefix(), fy, no, series.getPadLength());
+                ? prefix + separator + pad(no, padLength)
+                : format(prefix, fy, no, padLength == null ? 4 : padLength);
     }
 
     /** Preview of the number the next document will get, without using it up. */
@@ -145,8 +164,8 @@ public class DocumentNumberService {
     public String peekNextNumber(Integer companyId, String docType) {
         String fy = seriesYear(docType);
         return seriesRepository.findByCompanyIdAndDocTypeAndFinancialYear(companyId, docType, fy)
-                .map(s -> format(s.getPrefix(), fy, s.getNextNo(), s.getPadLength()))
-                .orElseGet(() -> format(prefixFor(companyId, docType), fy, 1, 4));
+                .map(s -> format(s.getPrefix(), fy, s.getNextNo(), s.getPadLength(), separator(docType)))
+                .orElseGet(() -> format(prefixFor(companyId, docType), fy, 1, padFor(docType), separator(docType)));
     }
 
     /**
@@ -199,7 +218,7 @@ public class DocumentNumberService {
         s.setFinancialYear(fy);
         s.setPrefix(prefixFor(companyId, docType));
         s.setNextNo(1L);
-        s.setPadLength(4);
+        s.setPadLength(padFor(docType));
         return s;
     }
 
