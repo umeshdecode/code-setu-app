@@ -238,4 +238,119 @@
         </sql>
     </changeSet>
 
+    <!-- Phase G4b: broker hire slip and settlement, trip sheet (on the challan), freight bill (a print of an LR invoice). -->
+
+    <changeSet id="G4_11_CHALLAN_BROKER_NAME" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_challan"/>
+            <not><columnExists tableName="tbl_challan" columnName="broker_name"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_challan">
+            <column name="broker_name" type="VARCHAR(150)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G4_11_CHALLAN_BROKER_PHONE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_challan"/>
+            <not><columnExists tableName="tbl_challan" columnName="broker_phone"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_challan">
+            <column name="broker_phone" type="VARCHAR(20)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G4_11_CHALLAN_START_KM" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_challan"/>
+            <not><columnExists tableName="tbl_challan" columnName="start_km"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_challan">
+            <column name="start_km" type="INT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G4_11_CHALLAN_END_KM" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_challan"/>
+            <not><columnExists tableName="tbl_challan" columnName="end_km"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_challan">
+            <column name="end_km" type="INT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G4_11_CHALLAN_DIESEL_LITRES" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_challan"/>
+            <not><columnExists tableName="tbl_challan" columnName="diesel_litres"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_challan">
+            <column name="diesel_litres" type="DECIMAL(10,2)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G4_11_CHALLAN_SETTLED_AT" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_challan"/>
+            <not><columnExists tableName="tbl_challan" columnName="settled_at"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_challan">
+            <column name="settled_at" type="DATETIME"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G4_11_CHALLAN_SETTLEMENT_NOTE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_challan"/>
+            <not><columnExists tableName="tbl_challan" columnName="settlement_note"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_challan">
+            <column name="settlement_note" type="VARCHAR(500)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G4_12_CHALLAN_DEDUCTION" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_challan_deduction"/></not>
+        </preConditions>
+        <createTable tableName="tbl_challan_deduction">
+            <column name="deduction_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="challan_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="sort_order" type="INT"/>
+            <column name="deduction_type" type="VARCHAR(40)"/>
+            <column name="amount" type="DECIMAL(14,2)"/>
+            <column name="note" type="VARCHAR(300)"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_13_HIRE_DEDUCTION" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'HIRE_DEDUCTION'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT IGNORE INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('HIRE_DEDUCTION', 'TDS', 'TDS', 'Income tax deducted at source from the lorry hire.', NULL, 1, TRUE, TRUE, NULL),
+            ('HIRE_DEDUCTION', 'COMMISSION', 'Commission', 'Broker or booking commission.', NULL, 2, FALSE, TRUE, NULL),
+            ('HIRE_DEDUCTION', 'SHORTAGE', 'Shortage', 'Goods short on delivery.', NULL, 3, FALSE, TRUE, NULL),
+            ('HIRE_DEDUCTION', 'DAMAGE', 'Damage', 'Goods damaged in transit.', NULL, 4, FALSE, TRUE, NULL),
+            ('HIRE_DEDUCTION', 'LATE_DELIVERY', 'Late delivery', 'Penalty for reaching late.', NULL, 5, FALSE, TRUE, NULL),
+            ('HIRE_DEDUCTION', 'CASH_ADVANCE', 'Extra advance paid', 'Advance paid after the challan was made.', NULL, 6, FALSE, TRUE, NULL),
+            ('HIRE_DEDUCTION', 'OTHER', 'Other', NULL, NULL, 7, FALSE, TRUE, '{"needsNote":true}');
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('HIRE_DEDUCTION', 'TDS', 'HI', 'TDS', 'भाड़े से काटा गया आयकर (TDS)।'),
+            ('HIRE_DEDUCTION', 'COMMISSION', 'HI', 'कमीशन', 'ब्रोकर या बुकिंग कमीशन।'),
+            ('HIRE_DEDUCTION', 'SHORTAGE', 'HI', 'कमी', 'डिलीवरी पर कम सामान।'),
+            ('HIRE_DEDUCTION', 'DAMAGE', 'HI', 'नुकसान', 'रास्ते में खराब हुआ सामान।'),
+            ('HIRE_DEDUCTION', 'LATE_DELIVERY', 'HI', 'देर से डिलीवरी', 'देर से पहुँचने का जुर्माना।'),
+            ('HIRE_DEDUCTION', 'CASH_ADVANCE', 'HI', 'अतिरिक्त एडवांस', 'चालान के बाद दिया गया एडवांस।'),
+            ('HIRE_DEDUCTION', 'OTHER', 'HI', 'अन्य', NULL);
+        ]]></sql>
+    </changeSet>
+
 </databaseChangeLog>

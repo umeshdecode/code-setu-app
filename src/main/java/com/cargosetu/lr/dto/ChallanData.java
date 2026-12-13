@@ -25,6 +25,10 @@ public class ChallanData {
     private String ownerName;
     private String ownerPhone;
     private String ownerPan;
+    private String brokerName;
+    private String brokerPhone;
+    /** True once the hire of a hired truck is fully settled. */
+    private boolean settled;
     private Long driverId;
     private String driverName;
     private String driverPhone;

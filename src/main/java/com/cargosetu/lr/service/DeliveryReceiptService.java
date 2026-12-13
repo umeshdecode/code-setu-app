@@ -84,7 +84,7 @@ public class DeliveryReceiptService implements DocRefResolver {
         if (exists) throw new IllegalArgumentException("This LR already has a delivery receipt.");
         List<DeliveryReceiptItem> items = items(d.getItems());
         String condition = d.getCondition();
-        if (!StringUtils.hasText(condition) && !items.isEmpty()) condition = damagedCondition();
+        if (!StringUtils.hasText(condition) && !items.isEmpty()) condition = damagedCondition(items);
 
         PodData pod = new PodData();
         pod.setReceivedBy(d.getReceivedBy());
@@ -116,10 +116,19 @@ public class DeliveryReceiptService implements DocRefResolver {
     }
 
     /** A POD_CONDITION that needs remarks (damage or shortage), for receipts with item remarks. */
-    private String damagedCondition() {
-        return options.list(OptionLists.POD_CONDITION).stream()
-                .filter(o -> options.meta(OptionLists.POD_CONDITION, o.getCode()).path("needsRemarks").asBoolean(false))
-                .map(o -> o.getCode()).findFirst().orElse(null);
+    /**
+     * The POD condition for a delivery with damage lines: the most serious POD_CONDITION (latest in the
+     * list) whose code matches an item's damage type, else the first condition that needs remarks.
+     */
+    private String damagedCondition(List<DeliveryReceiptItem> items) {
+        List<String> needing = options.list(OptionLists.POD_CONDITION).stream()
+                .map(o -> o.getCode())
+                .filter(c -> options.meta(OptionLists.POD_CONDITION, c).path("needsRemarks").asBoolean(false))
+                .toList();
+        java.util.Set<String> damage = new java.util.HashSet<>();
+        for (DeliveryReceiptItem i : items) if (i.getDamageType() != null) damage.add(i.getDamageType());
+        for (int k = needing.size() - 1; k >= 0; k--) if (damage.contains(needing.get(k))) return needing.get(k);
+        return needing.isEmpty() ? null : needing.get(0);
     }
 
     private List<DeliveryReceiptItem> items(List<DeliveryReceiptData.Item> in) {

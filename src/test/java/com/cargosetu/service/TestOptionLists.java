@@ -144,7 +144,12 @@ public final class TestOptionLists {
         add(lists, OptionLists.DAMAGE_TYPE, "OTHER", false, "{\"needsRemark\":true}");
         add(lists, OptionLists.VOUCHER_TYPE, "DRIVER_ADVANCE", true, null);
         add(lists, OptionLists.VOUCHER_TYPE, "DIESEL", false, null);
+        add(lists, OptionLists.VOUCHER_TYPE, "TOLL", false, null);
+        add(lists, OptionLists.VOUCHER_TYPE, "BROKER_PAYMENT", false, null);
         add(lists, OptionLists.VOUCHER_TYPE, "OTHER", false, "{\"needsNarration\":true}");
+        add(lists, OptionLists.HIRE_DEDUCTION, "TDS", true, null);
+        add(lists, OptionLists.HIRE_DEDUCTION, "SHORTAGE", false, null);
+        add(lists, OptionLists.HIRE_DEDUCTION, "OTHER", false, "{\"needsNote\":true}");
         add(lists, OptionLists.INVOICE_SOURCE, "QUOTATION", true, null);
         add(lists, OptionLists.INVOICE_SOURCE, "LR", false, null);
         add(lists, OptionLists.INVOICE_SOURCE, "SHIFTING", false, null);

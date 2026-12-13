@@ -35,7 +35,10 @@ public class DocumentTemplateInstaller {
             new Doc("RECEIPT", "templates/documents/receipt.html", "money receipt", null),
             new Doc("BOX_LABELS", "templates/documents/box-labels.html", "box labels", null),
             new Doc("DELIVERY_RECEIPT", "templates/documents/delivery-receipt.html", "delivery receipt", null),
-            new Doc("VOUCHER", "templates/documents/voucher.html", "payment voucher", null));
+            new Doc("VOUCHER", "templates/documents/voucher.html", "payment voucher", null),
+            new Doc("FREIGHT_BILL", "templates/documents/freight-bill.html", "freight bill", null),
+            new Doc("HIRE_SLIP", "templates/documents/hire-slip.html", "hire slip", null),
+            new Doc("TRIP_SHEET", "templates/documents/trip-sheet.html", "trip sheet", null));
 
     private final TemplateRepository templateRepository;
     private final OptionListService options;

@@ -57,7 +57,7 @@ public class DeliveryReceipt {
     private LocalDateTime updatedAt;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    @JoinColumn(name = "receipt_id")
+    @JoinColumn(name = "receipt_id", nullable = false)
     @OrderBy("sortOrder ASC")
     private List<DeliveryReceiptItem> items = new ArrayList<>();
 }

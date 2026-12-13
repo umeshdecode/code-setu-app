@@ -1279,6 +1279,61 @@ public class InvoiceService {
         return vars;
     }
 
+    /**
+     * Variables for the freight bill (G4b): the invoice variables plus one row per LR with its parties,
+     * packages, weight and the amount billed for it, and the charges not tied to an LR.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> freightBillVariables(Invoice inv) {
+        if (inv.getLrIds().isEmpty()) throw new IllegalArgumentException("A freight bill lists LRs; this invoice has none. Use the invoice PDF.");
+        Map<String, Object> vars = new HashMap<>(templateVariables(inv, List.of()));
+        Map<Long, BigDecimal> billed = new HashMap<>();
+        List<Map<String, Object>> other = new ArrayList<>();
+        for (InvoiceLine l : inv.getLines()) {
+            BigDecimal value = l.getTaxableValue() != null ? l.getTaxableValue() : nz(l.getAmount());
+            if (l.getLrId() != null) {
+                billed.merge(l.getLrId(), value, BigDecimal::add);
+            } else {
+                Map<String, Object> o = new HashMap<>();
+                o.put("description", l.getDescription());
+                o.put("amount", value);
+                other.add(o);
+            }
+        }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        BigDecimal totalBilled = BigDecimal.ZERO;
+        int packages = 0;
+        BigDecimal weight = BigDecimal.ZERO;
+        int serial = 0;
+        for (LorryReceipt lr : lrRepository.findByLrIdIn(inv.getLrIds()).stream()
+                .sorted(Comparator.comparing(LorryReceipt::getLrDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(LorryReceipt::getLrId)).toList()) {
+            Map<String, Object> row = new HashMap<>();
+            BigDecimal w = lr.getTotalChargedWeight() != null ? lr.getTotalChargedWeight() : lr.getTotalActualWeight();
+            BigDecimal amount = billed.getOrDefault(lr.getLrId(), BigDecimal.ZERO);
+            row.put("serial", ++serial);
+            row.put("lrNo", lr.getLrNo());
+            row.put("lrDate", fmt(lr.getLrDate()));
+            row.put("from", lr.getFromCity());
+            row.put("to", lr.getToCity());
+            row.put("vehicleNo", lr.getVehicleNo());
+            row.put("consignor", lr.getConsignor() == null ? null : lr.getConsignor().getName());
+            row.put("consignee", lr.getConsignee() == null ? null : lr.getConsignee().getName());
+            row.put("invoiceRef", lr.getEwayBillNo());
+            row.put("packages", lr.getTotalPackages());
+            row.put("weight", w);
+            row.put("amount", amount);
+            rows.add(row);
+            totalBilled = totalBilled.add(amount);
+            if (lr.getTotalPackages() != null) packages += lr.getTotalPackages();
+            if (w != null) weight = weight.add(w);
+        }
+        vars.put("freightLrs", rows);
+        vars.put("freightOther", other);
+        vars.put("freightTotals", Map.of("lrCount", rows.size(), "packages", packages, "weight", weight, "billed", totalBilled));
+        return vars;
+    }
+
     /** upi://pay link for the balance, so the customer can scan and pay. */
     String upiLink(Company company, Invoice inv) {
         String name = StringUtils.hasText(company.getTradeName()) ? company.getTradeName() : company.getCompanyName();

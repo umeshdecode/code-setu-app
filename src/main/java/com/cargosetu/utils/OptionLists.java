@@ -66,6 +66,7 @@ public final class OptionLists {
     // Phase G4
     public static final String DAMAGE_TYPE = "DAMAGE_TYPE";
     public static final String VOUCHER_TYPE = "VOUCHER_TYPE";
+    public static final String HIRE_DEDUCTION = "HIRE_DEDUCTION";
 
     private OptionLists() {
     }

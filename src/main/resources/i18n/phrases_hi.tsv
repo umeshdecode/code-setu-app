@@ -335,3 +335,45 @@ Received the above amount	ऊपर लिखी राशि प्राप्
 Approved by	स्वीकृतकर्ता
 This is a computer generated voucher.	यह कंप्यूटर से बना वाउचर है।
 Voucher {} · amounts in Indian Rupees	वाउचर {} · राशि भारतीय रुपये में
+FREIGHT BILL	भाड़ा बिल
+From → To	कहाँ से → कहाँ तक
+Consignor / consignee	प्रेषक / प्राप्तकर्ता
+Freight bill {} · amounts in Indian Rupees	भाड़ा बिल {} · राशि भारतीय रुपये में
+LORRY HIRE SLIP	लॉरी भाड़ा पर्ची
+Truck owner	ट्रक मालिक
+Broker	ब्रोकर
+Trip	ट्रिप
+Deductions	कटौती
+No deductions.	कोई कटौती नहीं।
+Payments	भुगतान
+Settlement	हिसाब
+Less: advance	घटाएँ: एडवांस
+Less: deductions	घटाएँ: कटौती
+Less: paid	घटाएँ: भुगतान किया
+Settled on {}	{} को हिसाब पूरा
+Owner / broker signature	मालिक / ब्रोकर के हस्ताक्षर
+Received the hire as settled above	ऊपर के हिसाब से भाड़ा प्राप्त किया
+This is a computer generated slip.	यह कंप्यूटर से बनी पर्ची है।
+Hire slip for challan {} · amounts in Indian Rupees	चालान {} की भाड़ा पर्ची · राशि भारतीय रुपये में
+TRIP SHEET	ट्रिप शीट
+Running	चलना
+Start km	शुरुआती किमी
+End km	अंतिम किमी
+Distance (km)	दूरी (किमी)
+Diesel (litres)	डीज़ल (लीटर)
+Mileage (km per litre)	माइलेज (किमी प्रति लीटर)
+No LRs on this trip.	इस ट्रिप में कोई बिल्टी नहीं।
+Expenses	खर्च
+No vouchers on this trip.	इस ट्रिप पर कोई वाउचर नहीं।
+Trip result	ट्रिप का नतीजा
+Freight income	भाड़ा आमदनी
+Less: lorry hire	घटाएँ: लॉरी भाड़ा
+Less: expenses	घटाएँ: खर्च
+Profit	मुनाफ़ा
+Loss	घाटा
+Hired	किराये का
+Own	अपना
+Driver's signature	ड्राइवर के हस्ताक्षर
+Checked by	जाँचकर्ता
+This is a computer generated trip sheet.	यह कंप्यूटर से बनी ट्रिप शीट है।
+Trip sheet for challan {} · amounts in Indian Rupees	चालान {} की ट्रिप शीट · राशि भारतीय रुपये में

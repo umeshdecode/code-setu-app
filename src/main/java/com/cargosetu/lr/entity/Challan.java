@@ -8,7 +8,9 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -88,6 +90,30 @@ public class Challan {
     private LocalDateTime updatedAt;
     @Column(name = "is_delete")
     private Boolean isDelete = false;
+
+    /** G4b: broker who arranged a hired truck (when not the owner). */
+    @Column(name = "broker_name", length = 150)
+    private String brokerName;
+    @Column(name = "broker_phone", length = 20)
+    private String brokerPhone;
+    /** G4b trip sheet: odometer at start and end, diesel filled. */
+    @Column(name = "start_km")
+    private Integer startKm;
+    @Column(name = "end_km")
+    private Integer endKm;
+    @Column(name = "diesel_litres")
+    private BigDecimal dieselLitres;
+    /** G4b: when the hire of a hired truck was fully settled. */
+    @Column(name = "settled_at")
+    private LocalDateTime settledAt;
+    @Column(name = "settlement_note", length = 500)
+    private String settlementNote;
+
+    /** G4b: deductions from the lorry hire (HIRE_DEDUCTION), in order. */
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @JoinColumn(name = "challan_id", nullable = false)
+    @OrderBy("sortOrder ASC")
+    private List<ChallanDeduction> deductions = new ArrayList<>();
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "tbl_challan_lr", joinColumns = @JoinColumn(name = "challan_id"))

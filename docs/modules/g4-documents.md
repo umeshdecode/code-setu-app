@@ -36,3 +36,26 @@ Driver advance, diesel, toll, hamali, broker payment and other cash-outs.
 INVOICE_STATUS PROFORMA/CONVERTED, DOCUMENT_TYPE PROFORMA/DELIVERY_RECEIPT/VOUCHER, DAMAGE_TYPE, VOUCHER_TYPE.
 
 Changelog: `Changelog/g4-documents.changelog.xml`. Templates: `templates/documents/delivery-receipt.html`, `voucher.html` (3 styles via DocumentTemplateInstaller).
+
+# G4b: freight bill, broker hire slip, trip sheet
+
+## Freight bill
+An LR invoice printed LR by LR (consignor / consignee, route, vehicle, packages, weight, amount billed per LR, other charges, GST totals). No new record: it is the same tax invoice / bill.
+- `GET /invoice/{uuid}/freight-bill/pdf?lang=` (INVOICE_VIEW). 400 when the invoice has no LRs.
+- Template type `FREIGHT_BILL`, file `templates/documents/freight-bill.html`.
+
+## Broker / lorry hire slip (hired-truck challans only)
+- `tbl_challan` gets `broker_name`, `broker_phone` (sent with the challan form), `settled_at`, `settlement_note`.
+- Deductions in `tbl_challan_deduction` (option list `HIRE_DEDUCTION`: TDS, COMMISSION, SHORTAGE, DAMAGE, LATE_DELIVERY, CASH_ADVANCE, OTHER needs a note).
+- `GET /challan/{uuid}/hire-slip` → hire, advance, deductions, payments, `balancePayable` = hire − advance − deductions − payments.
+- `PUT /challan/{uuid}/hire-slip/deductions` [{type, amount, note}] replaces them (not after settling; can't go below zero).
+- `POST /challan/{uuid}/hire-slip/settle` {amount?, paymentMode, referenceNo, date, note}: makes a `BROKER_PAYMENT` voucher on the challan. Amount defaults to the whole balance; when nothing is left the hire is settled.
+- `GET /challan/{uuid}/hire-slip/pdf` (PAID stamp once settled). Template type `HIRE_SLIP`.
+
+## Trip sheet (any challan)
+- `tbl_challan` gets `start_km`, `end_km`, `diesel_litres`.
+- `GET /challan/{uuid}/trip-sheet` → LRs with freight (income), km, mileage, expenses by voucher head (vouchers on the challan or its LRs), hire cost for hired trucks (broker payments not counted twice), profit.
+- `PUT /challan/{uuid}/trip-sheet` {startKm, endKm, dieselLitres}.
+- `GET /challan/{uuid}/trip-sheet/pdf`. Template type `TRIP_SHEET`.
+
+Hire slip and trip sheet use the LR permissions (view / edit).

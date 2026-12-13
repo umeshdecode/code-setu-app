@@ -165,4 +165,18 @@ public class InvoiceController {
                             com.cargosetu.verify.DocumentVerifyService.INVOICE, inv.getUuid()));
         });
     }
+
+    /** Freight bill (G4b): the same invoice printed LR by LR, for transporters billing many LRs of one party. */
+    @PreAuthorize(VIEW)
+    @GetMapping(value = "/{uuid}/freight-bill/pdf", produces = {MediaType.APPLICATION_PDF_VALUE, MediaType.APPLICATION_JSON_VALUE})
+    public ResponseEntity<?> freightBillPdf(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid,
+                                            @RequestParam(required = false) Long templateId,
+                                            @RequestParam(required = false) String lang) {
+        return file("Freight bill PDF", MediaType.APPLICATION_PDF, null, () -> {
+            Invoice inv = service.entity(user, uuid);
+            return templateService.renderDocument(inv.getCompanyId(), "FREIGHT_BILL", "Standard freight bill", templateId,
+                    service.freightBillVariables(inv), com.cargosetu.template.DocumentPrint.of(lang, inv.getStatus(),
+                            com.cargosetu.verify.DocumentVerifyService.INVOICE, inv.getUuid()));
+        });
+    }
 }

@@ -291,6 +291,36 @@ class InvoiceServiceTest {
     }
 
     @Test
+    void freightBillListsEveryLrWithWhatWasBilledForIt() {
+        lr(1, "CONSIGNOR", "20000");
+        lr(2, "CONSIGNOR", "15000");
+        InvoiceData issued = saveAndIssue(service.prefill(user, null, List.of("lr-1", "lr-2"), null, null));
+        Map<String, Object> vars = service.freightBillVariables(invoices.get(issued.getInvoiceId()));
+        List<?> rows = (List<?>) vars.get("freightLrs");
+        assertEquals(2, rows.size());
+        @SuppressWarnings("unchecked") Map<String, Object> first = (Map<String, Object>) rows.get(0);
+        assertEquals("LR/26-27/0001", first.get("lrNo"));
+        assertEquals("Acme Steels Pvt Ltd", first.get("consignor"));
+        money("20000", (BigDecimal) first.get("amount"));
+        @SuppressWarnings("unchecked") Map<String, Object> totals = (Map<String, Object>) vars.get("freightTotals");
+        money("35000", (BigDecimal) totals.get("billed"));
+        for (String style : BuiltInTemplatesRenderTest.STYLES) {
+            String html = renderOrFail("freight-bill", style, vars);
+            assertTrue(html.contains("FREIGHT BILL"));
+            assertTrue(html.contains("LR/26-27/0002"));
+            assertTrue(html.contains("20,000.00"));
+        }
+        try {
+            com.cargosetu.template.G3TemplateDetailsTest.writeSamples("freight-bill", "freight-bill", vars);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+        lr(3, "CONSIGNOR", "1000");
+        InvoiceData blank = service.create(user, service.prefill(user, "q-1", null, null, null));
+        assertThrows(IllegalArgumentException.class, () -> service.freightBillVariables(invoices.get(blank.getInvoiceId())));
+    }
+
+    @Test
     void transporterPayingGstChargesItForward() {
         lr(1, "TRANSPORTER", "20000");
         InvoiceData d = service.prefill(user, null, List.of("lr-1"), null, null);
