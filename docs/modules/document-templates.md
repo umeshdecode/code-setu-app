@@ -70,7 +70,7 @@ Every built-in document now gets, from `TemplateService.renderDocument(..., Docu
 - Company `tagline`, `watermark_mode` (option list WATERMARK_MODE: NONE, LOGO, COPY) and
   badges (`tblm_company_badge`, option list COMPANY_BADGE; meta `short`, `color`, optional `image`
   data URI). Company create/update takes `tagline`, `watermarkMode` and `badges[i].badgeCode`,
-  `badges[i].certificateNo`, `badges[i].validTill` (yyyy-MM-dd). Max 6 badges; expired ones are not printed.
+  `badges[i].certificateNo`, `badges[i].validTill` (yyyy-MM-dd); send `clearBadges=true` with no badges to remove them all. Max 6 badges; expired ones are not printed.
 - Templates get `badges` (list) and `watermark` (map with `logo` and `text`, or null).
   Use bracket access (`watermark['logo']`, `l['treatment']`) for map keys that can be missing.
 - Quotation lines have `chargeTreatment` (option list CHARGE_TREATMENT, meta `counted`).

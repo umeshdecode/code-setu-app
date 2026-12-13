@@ -113,6 +113,16 @@ public class CompanyDTO {
     private String watermarkMode;
     /** Header badges (COMPANY_BADGE). null on update = unchanged; an empty list removes them all. */
     private java.util.List<CompanyBadgeDTO> badges;
+
+    /** Multipart forms can't send an empty list: true with no badges removes them all. */
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private Boolean clearBadges;
+
+    /** Badges to save: null = unchanged, empty = remove all. */
+    public java.util.List<CompanyBadgeDTO> badgesToSave() {
+        if (badges != null) return badges;
+        return Boolean.TRUE.equals(clearBadges) ? java.util.List.of() : null;
+    }
     @Size(max = 2000)
     private String defaultTerms;
     @Size(max = 150)

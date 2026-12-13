@@ -112,7 +112,7 @@ public class CompanyServImpl implements CompanyService {
                 profileError = validateBank(companyDto);
             }
             if (profileError == null) {
-                profileError = badgeService.validate(companyDto.getBadges());
+                profileError = badgeService.validate(companyDto.badgesToSave());
             }
             if (profileError != null) {
                 response.setResponseMessege(profileError);
@@ -121,7 +121,7 @@ public class CompanyServImpl implements CompanyService {
             }
             Company saved = companyRepository.save(company);
             saveBankDetails(saved.getCompanyId(), companyDto);
-            badgeService.replace(saved.getCompanyId(), companyDto.getBadges());
+            badgeService.replace(saved.getCompanyId(), companyDto.badgesToSave());
             documentNumberService.ensureSeries(saved.getCompanyId(), saved.getBusinessType());
             Optional<Staff> staff = staffRepository.findById(staffId);
             if(staff.isPresent()){
@@ -208,7 +208,7 @@ public class CompanyServImpl implements CompanyService {
                 profileError = validateBank(company);
             }
             if (profileError == null) {
-                profileError = badgeService.validate(company.getBadges());
+                profileError = badgeService.validate(company.badgesToSave());
             }
             if (profileError != null) {
                 response.setResponseMessege(profileError);
@@ -220,7 +220,7 @@ public class CompanyServImpl implements CompanyService {
 
             Company updated = companyRepository.save(existing);
             saveBankDetails(id, company);
-            badgeService.replace(id, company.getBadges());
+            badgeService.replace(id, company.badgesToSave());
             documentNumberService.ensureSeries(id, updated.getBusinessType());
 
             // Handle updating of company assets (logos, seals, stamps)
