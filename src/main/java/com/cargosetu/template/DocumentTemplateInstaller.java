@@ -38,7 +38,9 @@ public class DocumentTemplateInstaller {
             new Doc("VOUCHER", "templates/documents/voucher.html", "payment voucher", null),
             new Doc("FREIGHT_BILL", "templates/documents/freight-bill.html", "freight bill", null),
             new Doc("HIRE_SLIP", "templates/documents/hire-slip.html", "hire slip", null),
-            new Doc("TRIP_SHEET", "templates/documents/trip-sheet.html", "trip sheet", null));
+            new Doc("TRIP_SHEET", "templates/documents/trip-sheet.html", "trip sheet", null),
+            new Doc("GOODS_DECLARATION", "templates/documents/goods-declaration.html", "goods declaration", null),
+            new Doc("VEHICLE_CONDITION", "templates/documents/vehicle-condition.html", "vehicle condition report", null));
 
     private final TemplateRepository templateRepository;
     private final OptionListService options;

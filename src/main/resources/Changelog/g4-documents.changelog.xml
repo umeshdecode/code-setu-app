@@ -353,4 +353,288 @@
         ]]></sql>
     </changeSet>
 
+    <!-- Phase G4c: household goods declaration, vehicle condition report, customer survey link. -->
+
+    <changeSet id="G4_14_GOODS_DECLARATION" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_goods_declaration"/></not>
+        </preConditions>
+        <createTable tableName="tbl_goods_declaration">
+            <column name="declaration_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="shifting_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="declaration_no" type="VARCHAR(30)"/>
+            <column name="declaration_date" type="DATE"/>
+            <column name="customer_name" type="VARCHAR(150)"/>
+            <column name="customer_phone" type="VARCHAR(20)"/>
+            <column name="from_city" type="VARCHAR(100)"/>
+            <column name="to_city" type="VARCHAR(100)"/>
+            <column name="risk_type" type="VARCHAR(20)"/>
+            <column name="total_value" type="DECIMAL(14,2)"/>
+            <column name="signed_place" type="VARCHAR(100)"/>
+            <column name="signed_at" type="DATETIME"/>
+            <column name="signature_key" type="VARCHAR(500)"/>
+            <column name="remarks" type="VARCHAR(1000)"/>
+            <column name="status" type="VARCHAR(20)"/>
+            <column name="cancel_note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_15_GOODS_DECLARATION_ITEM" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_goods_declaration_item"/></not>
+        </preConditions>
+        <createTable tableName="tbl_goods_declaration_item">
+            <column name="item_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="declaration_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="sort_order" type="INT"/>
+            <column name="room_name" type="VARCHAR(100)"/>
+            <column name="item_name" type="VARCHAR(255)"/>
+            <column name="quantity" type="INT"/>
+            <column name="declared_value" type="DECIMAL(14,2)"/>
+            <column name="item_condition" type="VARCHAR(40)"/>
+            <column name="remarks" type="VARCHAR(300)"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_16_VEHICLE_CONDITION" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_vehicle_condition"/></not>
+        </preConditions>
+        <createTable tableName="tbl_vehicle_condition">
+            <column name="report_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="shifting_id" type="BIGINT"/>
+            <column name="lr_id" type="BIGINT"/>
+            <column name="report_no" type="VARCHAR(30)"/>
+            <column name="inspected_at" type="DATETIME"/>
+            <column name="stage" type="VARCHAR(20)"/>
+            <column name="vehicle_type" type="VARCHAR(20)"/>
+            <column name="make_model" type="VARCHAR(120)"/>
+            <column name="registration_no" type="VARCHAR(20)"/>
+            <column name="colour" type="VARCHAR(40)"/>
+            <column name="chassis_no" type="VARCHAR(40)"/>
+            <column name="odometer_km" type="INT"/>
+            <column name="fuel_level" type="VARCHAR(20)"/>
+            <column name="keys_count" type="INT"/>
+            <column name="place" type="VARCHAR(150)"/>
+            <column name="remarks" type="VARCHAR(1000)"/>
+            <column name="customer_name" type="VARCHAR(150)"/>
+            <column name="customer_phone" type="VARCHAR(20)"/>
+            <column name="customer_signature_key" type="VARCHAR(500)"/>
+            <column name="staff_name" type="VARCHAR(150)"/>
+            <column name="staff_signature_key" type="VARCHAR(500)"/>
+            <column name="status" type="VARCHAR(20)"/>
+            <column name="cancel_note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_17_VEHICLE_CONDITION_CHECK" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_vehicle_condition_check"/></not>
+        </preConditions>
+        <createTable tableName="tbl_vehicle_condition_check">
+            <column name="check_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="report_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="sort_order" type="INT"/>
+            <column name="item_code" type="VARCHAR(40)"/>
+            <column name="result" type="VARCHAR(20)"/>
+            <column name="note" type="VARCHAR(300)"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_18_VEHICLE_CONDITION_MARK" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_vehicle_condition_mark"/></not>
+        </preConditions>
+        <createTable tableName="tbl_vehicle_condition_mark">
+            <column name="mark_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="report_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="sort_order" type="INT"/>
+            <column name="pos_x" type="DECIMAL(6,4)"/>
+            <column name="pos_y" type="DECIMAL(6,4)"/>
+            <column name="damage_type" type="VARCHAR(30)"/>
+            <column name="note" type="VARCHAR(300)"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_19_VEHICLE_CONDITION_PHOTO" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_vehicle_condition_photo"/></not>
+        </preConditions>
+        <createTable tableName="tbl_vehicle_condition_photo">
+            <column name="photo_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="report_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="sort_order" type="INT"/>
+            <column name="photo_key" type="VARCHAR(500)"/>
+            <column name="caption" type="VARCHAR(150)"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_20_SURVEY_LINK" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_survey_link"/></not>
+        </preConditions>
+        <createTable tableName="tbl_survey_link">
+            <column name="link_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="shifting_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="token" type="VARCHAR(64)"><constraints nullable="false" unique="true"/></column>
+            <column name="expires_at" type="DATETIME"/>
+            <column name="submitted_at" type="DATETIME"/>
+            <column name="revoked_at" type="DATETIME"/>
+            <column name="item_count" type="INT"/>
+            <column name="customer_note" type="VARCHAR(1000)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_21_MOVE_DOC_OPTIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'VEHICLE_CHECKLIST_ITEM'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT IGNORE INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('DOCUMENT_TYPE', 'GOODS_DECLARATION', 'Goods declaration', 'Household goods declaration number, e.g. ACV-GD-0001. Never restarts.', NULL, 11, FALSE, TRUE,
+             '{"module":"PACKING_LIST","yearly":false,"prefixFromCompany":true,"separator":"-GD-","pad":4}'),
+            ('DOCUMENT_TYPE', 'VEHICLE_CONDITION', 'Vehicle condition report', 'Car / bike condition report number, e.g. ACV-VC-0001. Never restarts.', NULL, 12, FALSE, TRUE,
+             '{"module":"PACKING_LIST","yearly":false,"prefixFromCompany":true,"separator":"-VC-","pad":4}'),
+
+            ('MOVED_VEHICLE_TYPE', 'CAR', 'Car', NULL, NULL, 1, TRUE, TRUE, '{"diagram":"CAR"}'),
+            ('MOVED_VEHICLE_TYPE', 'BIKE', 'Motorcycle', NULL, NULL, 2, FALSE, TRUE, '{"diagram":"BIKE"}'),
+            ('MOVED_VEHICLE_TYPE', 'SCOOTER', 'Scooter', NULL, NULL, 3, FALSE, TRUE, '{"diagram":"BIKE"}'),
+
+            ('VEHICLE_REPORT_STAGE', 'PICKUP', 'At pickup', 'Checked when the vehicle is handed over to us.', NULL, 1, TRUE, TRUE, NULL),
+            ('VEHICLE_REPORT_STAGE', 'DELIVERY', 'At delivery', 'Checked when the vehicle is handed back to the customer.', NULL, 2, FALSE, TRUE, NULL),
+
+            ('FUEL_LEVEL', 'EMPTY', 'Reserve', NULL, NULL, 1, FALSE, TRUE, '{"fraction":0}'),
+            ('FUEL_LEVEL', 'QUARTER', '1/4', NULL, NULL, 2, FALSE, TRUE, '{"fraction":0.25}'),
+            ('FUEL_LEVEL', 'HALF', '1/2', NULL, NULL, 3, TRUE, TRUE, '{"fraction":0.5}'),
+            ('FUEL_LEVEL', 'THREE_QUARTER', '3/4', NULL, NULL, 4, FALSE, TRUE, '{"fraction":0.75}'),
+            ('FUEL_LEVEL', 'FULL', 'Full', NULL, NULL, 5, FALSE, TRUE, '{"fraction":1}'),
+
+            ('VEHICLE_CHECKLIST_ITEM', 'HEADLIGHTS', 'Headlights', NULL, NULL, 1, FALSE, TRUE, NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'TAIL_LIGHTS', 'Tail lights', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'INDICATORS', 'Indicators', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'MIRRORS', 'Mirrors', NULL, NULL, 4, FALSE, TRUE, NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'WINDSHIELD', 'Windshield', NULL, NULL, 5, FALSE, TRUE, '{"types":["CAR"]}'),
+            ('VEHICLE_CHECKLIST_ITEM', 'WINDOWS', 'Window glass', NULL, NULL, 6, FALSE, TRUE, '{"types":["CAR"]}'),
+            ('VEHICLE_CHECKLIST_ITEM', 'WIPERS', 'Wipers', NULL, NULL, 7, FALSE, TRUE, '{"types":["CAR"]}'),
+            ('VEHICLE_CHECKLIST_ITEM', 'TYRES', 'Tyres', NULL, NULL, 8, FALSE, TRUE, NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'SPARE_TYRE', 'Spare tyre', NULL, NULL, 9, FALSE, TRUE, '{"types":["CAR"]}'),
+            ('VEHICLE_CHECKLIST_ITEM', 'JACK_TOOLS', 'Jack and tool kit', NULL, NULL, 10, FALSE, TRUE, '{"types":["CAR"]}'),
+            ('VEHICLE_CHECKLIST_ITEM', 'MUSIC_SYSTEM', 'Music system', NULL, NULL, 11, FALSE, TRUE, '{"types":["CAR"]}'),
+            ('VEHICLE_CHECKLIST_ITEM', 'SEATS', 'Seats and covers', NULL, NULL, 12, FALSE, TRUE, NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'FLOOR_MATS', 'Floor mats', NULL, NULL, 13, FALSE, TRUE, '{"types":["CAR"]}'),
+            ('VEHICLE_CHECKLIST_ITEM', 'HELMET', 'Helmet', NULL, NULL, 14, FALSE, TRUE, '{"types":["BIKE","SCOOTER"]}'),
+            ('VEHICLE_CHECKLIST_ITEM', 'BATTERY', 'Battery', NULL, NULL, 15, FALSE, TRUE, NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'HORN', 'Horn', NULL, NULL, 16, FALSE, TRUE, NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'DOCUMENTS', 'RC and insurance copy', NULL, NULL, 17, FALSE, TRUE, NULL),
+
+            ('VEHICLE_CHECK_RESULT', 'OK', 'OK', NULL, NULL, 1, TRUE, TRUE, '{"color":"#15803d"}'),
+            ('VEHICLE_CHECK_RESULT', 'DAMAGED', 'Damaged', NULL, NULL, 2, FALSE, TRUE, '{"color":"#b91c1c","needsNote":true}'),
+            ('VEHICLE_CHECK_RESULT', 'MISSING', 'Missing', NULL, NULL, 3, FALSE, TRUE, '{"color":"#b45309"}'),
+            ('VEHICLE_CHECK_RESULT', 'NA', 'Not there', 'The vehicle does not have this.', NULL, 4, FALSE, TRUE, '{"color":"#6b7280"}'),
+
+            ('VEHICLE_DAMAGE_TYPE', 'SCRATCH', 'Scratch', NULL, NULL, 1, TRUE, TRUE, '{"short":"S","color":"#7c3aed"}'),
+            ('VEHICLE_DAMAGE_TYPE', 'DENT', 'Dent', NULL, NULL, 2, FALSE, TRUE, '{"short":"D","color":"#b91c1c"}'),
+            ('VEHICLE_DAMAGE_TYPE', 'CRACK', 'Crack', NULL, NULL, 3, FALSE, TRUE, '{"short":"C","color":"#1d4ed8"}'),
+            ('VEHICLE_DAMAGE_TYPE', 'BROKEN', 'Broken', NULL, NULL, 4, FALSE, TRUE, '{"short":"B","color":"#991b1b"}'),
+            ('VEHICLE_DAMAGE_TYPE', 'MISSING_PART', 'Part missing', NULL, NULL, 5, FALSE, TRUE, '{"short":"M","color":"#b45309"}'),
+            ('VEHICLE_DAMAGE_TYPE', 'RUST', 'Rust / paint off', NULL, NULL, 6, FALSE, TRUE, '{"short":"R","color":"#92400e"}'),
+
+            ('SURVEY_ROOM', 'LIVING', 'Living room', NULL, NULL, 1, TRUE, TRUE, NULL),
+            ('SURVEY_ROOM', 'BEDROOM_1', 'Bedroom 1', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('SURVEY_ROOM', 'BEDROOM_2', 'Bedroom 2', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('SURVEY_ROOM', 'BEDROOM_3', 'Bedroom 3', NULL, NULL, 4, FALSE, TRUE, NULL),
+            ('SURVEY_ROOM', 'KITCHEN', 'Kitchen', NULL, NULL, 5, FALSE, TRUE, NULL),
+            ('SURVEY_ROOM', 'DINING', 'Dining', NULL, NULL, 6, FALSE, TRUE, NULL),
+            ('SURVEY_ROOM', 'STUDY', 'Study / office', NULL, NULL, 7, FALSE, TRUE, NULL),
+            ('SURVEY_ROOM', 'BALCONY', 'Balcony', NULL, NULL, 8, FALSE, TRUE, NULL),
+            ('SURVEY_ROOM', 'STORE', 'Store room', NULL, NULL, 9, FALSE, TRUE, NULL),
+            ('SURVEY_ROOM', 'OTHER', 'Other', NULL, NULL, 10, FALSE, TRUE, NULL);
+
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('DOCUMENT_TYPE', 'GOODS_DECLARATION', 'HI', 'सामान घोषणा पत्र', NULL),
+            ('DOCUMENT_TYPE', 'VEHICLE_CONDITION', 'HI', 'गाड़ी स्थिति रिपोर्ट', NULL),
+            ('MOVED_VEHICLE_TYPE', 'CAR', 'HI', 'कार', NULL),
+            ('MOVED_VEHICLE_TYPE', 'BIKE', 'HI', 'मोटरसाइकिल', NULL),
+            ('MOVED_VEHICLE_TYPE', 'SCOOTER', 'HI', 'स्कूटर', NULL),
+            ('VEHICLE_REPORT_STAGE', 'PICKUP', 'HI', 'लेते समय', 'जब गाड़ी हमें सौंपी जाती है तब जाँच।'),
+            ('VEHICLE_REPORT_STAGE', 'DELIVERY', 'HI', 'सौंपते समय', 'जब गाड़ी ग्राहक को वापस दी जाती है तब जाँच।'),
+            ('FUEL_LEVEL', 'EMPTY', 'HI', 'रिज़र्व', NULL),
+            ('FUEL_LEVEL', 'QUARTER', 'HI', '1/4', NULL),
+            ('FUEL_LEVEL', 'HALF', 'HI', '1/2', NULL),
+            ('FUEL_LEVEL', 'THREE_QUARTER', 'HI', '3/4', NULL),
+            ('FUEL_LEVEL', 'FULL', 'HI', 'फुल', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'HEADLIGHTS', 'HI', 'हेडलाइट', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'TAIL_LIGHTS', 'HI', 'टेल लाइट', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'INDICATORS', 'HI', 'इंडिकेटर', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'MIRRORS', 'HI', 'शीशे (मिरर)', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'WINDSHIELD', 'HI', 'सामने का शीशा', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'WINDOWS', 'HI', 'खिड़की के शीशे', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'WIPERS', 'HI', 'वाइपर', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'TYRES', 'HI', 'टायर', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'SPARE_TYRE', 'HI', 'स्टेपनी', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'JACK_TOOLS', 'HI', 'जैक और टूल किट', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'MUSIC_SYSTEM', 'HI', 'म्यूज़िक सिस्टम', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'SEATS', 'HI', 'सीट और कवर', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'FLOOR_MATS', 'HI', 'फ़्लोर मैट', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'HELMET', 'HI', 'हेलमेट', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'BATTERY', 'HI', 'बैटरी', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'HORN', 'HI', 'हॉर्न', NULL),
+            ('VEHICLE_CHECKLIST_ITEM', 'DOCUMENTS', 'HI', 'RC और बीमा की कॉपी', NULL),
+            ('VEHICLE_CHECK_RESULT', 'OK', 'HI', 'ठीक', NULL),
+            ('VEHICLE_CHECK_RESULT', 'DAMAGED', 'HI', 'खराब', NULL),
+            ('VEHICLE_CHECK_RESULT', 'MISSING', 'HI', 'गायब', NULL),
+            ('VEHICLE_CHECK_RESULT', 'NA', 'HI', 'नहीं है', 'गाड़ी में यह नहीं है।'),
+            ('VEHICLE_DAMAGE_TYPE', 'SCRATCH', 'HI', 'खरोंच', NULL),
+            ('VEHICLE_DAMAGE_TYPE', 'DENT', 'HI', 'डेंट', NULL),
+            ('VEHICLE_DAMAGE_TYPE', 'CRACK', 'HI', 'दरार', NULL),
+            ('VEHICLE_DAMAGE_TYPE', 'BROKEN', 'HI', 'टूटा', NULL),
+            ('VEHICLE_DAMAGE_TYPE', 'MISSING_PART', 'HI', 'पुर्ज़ा गायब', NULL),
+            ('VEHICLE_DAMAGE_TYPE', 'RUST', 'HI', 'जंग / पेंट उखड़ा', NULL),
+            ('SURVEY_ROOM', 'LIVING', 'HI', 'बैठक (लिविंग रूम)', NULL),
+            ('SURVEY_ROOM', 'BEDROOM_1', 'HI', 'बेडरूम 1', NULL),
+            ('SURVEY_ROOM', 'BEDROOM_2', 'HI', 'बेडरूम 2', NULL),
+            ('SURVEY_ROOM', 'BEDROOM_3', 'HI', 'बेडरूम 3', NULL),
+            ('SURVEY_ROOM', 'KITCHEN', 'HI', 'रसोई', NULL),
+            ('SURVEY_ROOM', 'DINING', 'HI', 'डाइनिंग', NULL),
+            ('SURVEY_ROOM', 'STUDY', 'HI', 'स्टडी / ऑफ़िस', NULL),
+            ('SURVEY_ROOM', 'BALCONY', 'HI', 'बालकनी', NULL),
+            ('SURVEY_ROOM', 'STORE', 'HI', 'स्टोर रूम', NULL),
+            ('SURVEY_ROOM', 'OTHER', 'HI', 'अन्य', NULL);
+        ]]></sql>
+    </changeSet>
+
 </databaseChangeLog>

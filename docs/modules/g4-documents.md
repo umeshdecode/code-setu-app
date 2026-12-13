@@ -59,3 +59,43 @@ An LR invoice printed LR by LR (consignor / consignee, route, vehicle, packages,
 - `GET /challan/{uuid}/trip-sheet/pdf`. Template type `TRIP_SHEET`.
 
 Hire slip and trip sheet use the LR permissions (view / edit).
+
+## G4c: household goods declaration, vehicle condition report, customer survey link
+
+Package `com.cargosetu.movedocs`. Uses the packing list permissions (`SHIFT_INVENTORY_READ`, `SHIFT_INVENTORY_UPDATE` / `_CREATE`).
+Images (signatures, photos) go to the private `TRIP_DOCUMENTS` bucket, like POD images.
+
+### Goods declaration (`tbl_goods_declaration`, `tbl_goods_declaration_item`)
+The customer of a move declares the goods are used household goods for personal use, lists them with a value per piece, picks
+owner's or carrier's risk (`RISK_TYPE`) and signs. Number series `GOODS_DECLARATION` (`-GD-`). Linked under the move's accepted quotation.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/shifting/{shiftId}/goods-declaration` | list, newest first |
+| GET | `/shifting/{shiftId}/goods-declaration/draft` | filled from the packing list, not saved |
+| POST | `/shifting/{shiftId}/goods-declaration` | multipart `declaration` (JSON) + optional `signature` image |
+| GET | `/goods-declaration/{uuid}` · `/signature` · `/pdf?lang=` | |
+| POST | `/goods-declaration/{uuid}/cancel` | `{"note": "..."}` |
+
+### Vehicle condition report (`tbl_vehicle_condition` + `_check`, `_mark`, `_photo`)
+For a car or bike being moved, at pickup or delivery (`VEHICLE_REPORT_STAGE`). Checklist rows from `VEHICLE_CHECKLIST_ITEM`
+(meta `types` limits an item to some `MOVED_VEHICLE_TYPE`s) with a `VEHICLE_CHECK_RESULT` (meta `needsNote`), damage marks with
+x/y from 0 to 1 on the drawing named by `MOVED_VEHICLE_TYPE` meta `diagram` (CAR top view or BIKE side view, viewBox 0 0 200 100,
+front on the right; the app must draw the same shapes), `VEHICLE_DAMAGE_TYPE` (meta `short`, `color`), odometer, `FUEL_LEVEL`
+(meta `fraction`), up to 12 photos (6 printed) and both signatures. Number series `VEHICLE_CONDITION` (`-VC-`).
+Linked under the LR when `lrUuid` is given, else under the move's accepted quotation.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/vehicle-condition?shiftingId=` or `?lrUuid=` | list |
+| POST | `/vehicle-condition` | multipart `report` (JSON with `shiftingId` or `lrUuid`), `photos` (repeat), `customerSignature`, `staffSignature` |
+| GET | `/vehicle-condition/{uuid}` · `/image/{0..n | customer | staff}` · `/pdf?lang=` | |
+| POST | `/vehicle-condition/{uuid}/cancel` | |
+
+### Customer survey link (`tbl_survey_link`)
+Staff make a link for a move (`POST /shifting/{shiftId}/survey-link {"validDays": 7}`, 1 to 30 days, at most 5 open per move), list
+them (`GET` same path) and stop one (`POST /survey-link/{token}/revoke`). The customer opens `/public/survey/{token}` (no login,
+`?lang=hi` for Hindi; page `templates/public/survey.html`, double-brace English text replaced from `phrases_hi.tsv`), picks rooms
+(`SURVEY_ROOM`) and items (`ITEM_VOLUME` or typed) and sends once (`POST /public/survey/{token}`; form data from
+`GET /public/survey/{token}/form`). Items are added to the move's packing list (condition = `PACKING_CONDITION` default), which
+fills the quotation survey. Rate limited per IP. The link URL uses `PUBLIC_BASE_URL` when set.

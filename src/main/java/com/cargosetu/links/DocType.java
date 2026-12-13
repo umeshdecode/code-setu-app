@@ -10,6 +10,8 @@ public final class DocType {
     public static final String CHALLAN = "CHALLAN";
     public static final String DELIVERY_RECEIPT = "DELIVERY_RECEIPT";
     public static final String VOUCHER = "VOUCHER";
+    public static final String GOODS_DECLARATION = "GOODS_DECLARATION";
+    public static final String VEHICLE_CONDITION = "VEHICLE_CONDITION";
 
     private DocType() {
     }
