@@ -56,6 +56,9 @@ public class PermissionConstants {
     public static final String PAYMENT_VIEW = PERM_PREFIX + "PAYMENT_VIEW";
     public static final String PAYMENT_RECORD = PERM_PREFIX + "PAYMENT_RECORD";
     public static final String PAYMENT_CANCEL = PERM_PREFIX + "PAYMENT_CANCEL";
+    public static final String VOUCHER_VIEW = PERM_PREFIX + "VOUCHER_VIEW";
+    public static final String VOUCHER_CREATE = PERM_PREFIX + "VOUCHER_CREATE";
+    public static final String VOUCHER_CANCEL = PERM_PREFIX + "VOUCHER_CANCEL";
     public static final String CUSTOMER_DELETE = PERM_PREFIX + "CUSTOMER_DELETE";
     public static final String CUSTOMER_UPDATE = PERM_PREFIX + "CUSTOMER_UPDATE";
     public static final String CUSTOMER_VIEW = PERM_PREFIX + "CUSTOMER_VIEW";

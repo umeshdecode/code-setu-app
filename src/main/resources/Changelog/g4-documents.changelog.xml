@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Phase G4a: links between documents, proforma invoices, delivery receipts, payment vouchers. -->
+
+    <changeSet id="G4_01_INVOICE_PROFORMA" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_gst_invoice"/>
+            <not><columnExists tableName="tbl_gst_invoice" columnName="is_proforma"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_gst_invoice">
+            <column name="is_proforma" type="BOOLEAN" defaultValueBoolean="false"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G4_02_INVOICE_PROFORMA_ID" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_gst_invoice"/>
+            <not><columnExists tableName="tbl_gst_invoice" columnName="proforma_id"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_gst_invoice">
+            <column name="proforma_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G4_03_INVOICE_CONVERTED_ID" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_gst_invoice"/>
+            <not><columnExists tableName="tbl_gst_invoice" columnName="converted_invoice_id"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_gst_invoice">
+            <column name="converted_invoice_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G4_04_DOCUMENT_LINK" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_document_link"/></not>
+        </preConditions>
+        <createTable tableName="tbl_document_link">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="parent_type" type="VARCHAR(30)"><constraints nullable="false"/></column>
+            <column name="parent_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="child_type" type="VARCHAR(30)"><constraints nullable="false"/></column>
+            <column name="child_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="created_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_04B_DOCUMENT_LINK_INDEXES" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_document_link"/>
+            <not><indexExists tableName="tbl_document_link" indexName="uk_document_link"/></not>
+        </preConditions>
+        <addUniqueConstraint tableName="tbl_document_link" constraintName="uk_document_link"
+                             columnNames="parent_type, parent_id, child_type, child_id"/>
+        <createIndex tableName="tbl_document_link" indexName="idx_document_link_child">
+            <column name="child_type"/>
+            <column name="child_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="G4_05_DELIVERY_RECEIPT" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_delivery_receipt"/></not>
+        </preConditions>
+        <createTable tableName="tbl_delivery_receipt">
+            <column name="receipt_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="lr_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="receipt_no" type="VARCHAR(30)"/>
+            <column name="delivered_at" type="DATETIME"/>
+            <column name="received_by" type="VARCHAR(150)"/>
+            <column name="receiver_phone" type="VARCHAR(20)"/>
+            <column name="pod_condition" type="VARCHAR(30)"/>
+            <column name="remarks" type="VARCHAR(1000)"/>
+            <column name="status" type="VARCHAR(20)"/>
+            <column name="cancel_note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_06_DELIVERY_RECEIPT_ITEM" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_delivery_receipt_item"/></not>
+        </preConditions>
+        <createTable tableName="tbl_delivery_receipt_item">
+            <column name="item_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="receipt_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="sort_order" type="INT"/>
+            <column name="description" type="VARCHAR(255)"/>
+            <column name="damage_type" type="VARCHAR(30)"/>
+            <column name="quantity" type="INT"/>
+            <column name="remark" type="VARCHAR(500)"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_07_VOUCHER" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_voucher"/></not>
+        </preConditions>
+        <createTable tableName="tbl_voucher">
+            <column name="voucher_id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="voucher_no" type="VARCHAR(30)"/>
+            <column name="voucher_date" type="DATE"/>
+            <column name="voucher_type" type="VARCHAR(30)"/>
+            <column name="paid_to" type="VARCHAR(150)"/>
+            <column name="paid_to_phone" type="VARCHAR(20)"/>
+            <column name="amount" type="DECIMAL(14,2)"/>
+            <column name="payment_mode" type="VARCHAR(30)"/>
+            <column name="reference_no" type="VARCHAR(60)"/>
+            <column name="lr_id" type="BIGINT"/>
+            <column name="challan_id" type="BIGINT"/>
+            <column name="trip_id" type="BIGINT"/>
+            <column name="shifting_id" type="BIGINT"/>
+            <column name="vehicle_no" type="VARCHAR(20)"/>
+            <column name="narration" type="VARCHAR(500)"/>
+            <column name="status" type="VARCHAR(20)"/>
+            <column name="cancel_note" type="VARCHAR(500)"/>
+            <column name="cancelled_at" type="DATETIME"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G4_08_OPTION_LISTS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'VOUCHER_TYPE'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT IGNORE INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('INVOICE_STATUS', 'PROFORMA', 'Proforma issued', 'A numbered proforma invoice, not yet billed.', NULL, 6, FALSE, TRUE, '{"color":"purple","proforma":true}'),
+            ('INVOICE_STATUS', 'CONVERTED', 'Converted to invoice', 'A tax invoice was made from this proforma.', NULL, 7, FALSE, TRUE, '{"color":"teal","proforma":true}'),
+
+            ('DOCUMENT_TYPE', 'PROFORMA', 'Proforma invoice', 'Proforma invoice number, e.g. ACV-PI-0001. Never restarts.', NULL, 8, FALSE, TRUE,
+             '{"module":"INVOICE","yearly":false,"prefixFromCompany":true,"separator":"-PI-","pad":4}'),
+            ('DOCUMENT_TYPE', 'DELIVERY_RECEIPT', 'Delivery receipt', 'Delivery receipt number, e.g. ACV-DR-0001. Never restarts.', NULL, 9, FALSE, TRUE,
+             '{"module":"LR","yearly":false,"prefixFromCompany":true,"separator":"-DR-","pad":4}'),
+            ('DOCUMENT_TYPE', 'VOUCHER', 'Payment voucher', 'Payment voucher number, e.g. ACV-V-0001. Never restarts.', NULL, 10, FALSE, TRUE,
+             '{"yearly":false,"prefixFromCompany":true,"separator":"-V-","pad":4}'),
+
+            ('DAMAGE_TYPE', 'SHORT', 'Short / missing', 'Fewer packages than booked.', NULL, 1, TRUE, TRUE, '{"color":"#b45309"}'),
+            ('DAMAGE_TYPE', 'DAMAGED', 'Damaged', NULL, NULL, 2, FALSE, TRUE, '{"color":"#b91c1c"}'),
+            ('DAMAGE_TYPE', 'BROKEN', 'Broken', NULL, NULL, 3, FALSE, TRUE, '{"color":"#b91c1c"}'),
+            ('DAMAGE_TYPE', 'WET', 'Wet / water damage', NULL, NULL, 4, FALSE, TRUE, '{"color":"#1d4ed8"}'),
+            ('DAMAGE_TYPE', 'SCRATCHED', 'Scratched / dented', NULL, NULL, 5, FALSE, TRUE, '{"color":"#7c3aed"}'),
+            ('DAMAGE_TYPE', 'LEAKAGE', 'Leakage', NULL, NULL, 6, FALSE, TRUE, '{"color":"#0f766e"}'),
+            ('DAMAGE_TYPE', 'OTHER', 'Other', NULL, NULL, 7, FALSE, TRUE, '{"color":"#6b7280","needsRemark":true}'),
+
+            ('VOUCHER_TYPE', 'DRIVER_ADVANCE', 'Driver advance', 'Cash given to the driver for the trip.', NULL, 1, TRUE, TRUE, '{"payee":"DRIVER"}'),
+            ('VOUCHER_TYPE', 'DIESEL', 'Diesel', NULL, NULL, 2, FALSE, TRUE, '{"payee":"PUMP"}'),
+            ('VOUCHER_TYPE', 'TOLL', 'Toll', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('VOUCHER_TYPE', 'HAMALI', 'Hamali / labour', 'Loading and unloading labour.', NULL, 4, FALSE, TRUE, '{"payee":"LABOUR"}'),
+            ('VOUCHER_TYPE', 'BROKER_PAYMENT', 'Broker / truck hire payment', 'Advance or balance to a broker or truck owner.', NULL, 5, FALSE, TRUE, '{"payee":"BROKER"}'),
+            ('VOUCHER_TYPE', 'REPAIR', 'Repair / maintenance', NULL, NULL, 6, FALSE, TRUE, NULL),
+            ('VOUCHER_TYPE', 'PACKING_MATERIAL', 'Packing material', NULL, NULL, 7, FALSE, TRUE, NULL),
+            ('VOUCHER_TYPE', 'OTHER', 'Other expense', NULL, NULL, 8, FALSE, TRUE, '{"needsNarration":true}');
+        ]]></sql>
+    </changeSet>
+
+    <changeSet id="G4_09_OPTION_HINDI" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list_i18n"/>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('INVOICE_STATUS', 'PROFORMA', 'HI', 'प्रोफॉर्मा जारी', NULL),
+            ('INVOICE_STATUS', 'CONVERTED', 'HI', 'इनवॉइस में बदला गया', NULL),
+            ('DOCUMENT_TYPE', 'PROFORMA', 'HI', 'प्रोफॉर्मा इनवॉइस', NULL),
+            ('DOCUMENT_TYPE', 'DELIVERY_RECEIPT', 'HI', 'डिलीवरी रसीद', NULL),
+            ('DOCUMENT_TYPE', 'VOUCHER', 'HI', 'भुगतान वाउचर', NULL),
+            ('DAMAGE_TYPE', 'SHORT', 'HI', 'कम / गायब', 'बुकिंग से कम पैकेज।'),
+            ('DAMAGE_TYPE', 'DAMAGED', 'HI', 'क्षतिग्रस्त', NULL),
+            ('DAMAGE_TYPE', 'BROKEN', 'HI', 'टूटा हुआ', NULL),
+            ('DAMAGE_TYPE', 'WET', 'HI', 'गीला / पानी से खराब', NULL),
+            ('DAMAGE_TYPE', 'SCRATCHED', 'HI', 'खरोंच / पिचका', NULL),
+            ('DAMAGE_TYPE', 'LEAKAGE', 'HI', 'रिसाव', NULL),
+            ('DAMAGE_TYPE', 'OTHER', 'HI', 'अन्य', NULL),
+            ('VOUCHER_TYPE', 'DRIVER_ADVANCE', 'HI', 'ड्राइवर एडवांस', 'ट्रिप के लिए ड्राइवर को दिया नकद।'),
+            ('VOUCHER_TYPE', 'DIESEL', 'HI', 'डीज़ल', NULL),
+            ('VOUCHER_TYPE', 'TOLL', 'HI', 'टोल', NULL),
+            ('VOUCHER_TYPE', 'HAMALI', 'HI', 'हमाली / मज़दूरी', 'लोडिंग और अनलोडिंग मज़दूरी।'),
+            ('VOUCHER_TYPE', 'BROKER_PAYMENT', 'HI', 'ब्रोकर / गाड़ी भाड़ा भुगतान', 'ब्रोकर या गाड़ी मालिक को एडवांस या बाकी।'),
+            ('VOUCHER_TYPE', 'REPAIR', 'HI', 'मरम्मत / रखरखाव', NULL),
+            ('VOUCHER_TYPE', 'PACKING_MATERIAL', 'HI', 'पैकिंग सामान', NULL),
+            ('VOUCHER_TYPE', 'OTHER', 'HI', 'अन्य खर्च', NULL);
+        ]]></sql>
+    </changeSet>
+
+    <!-- Voucher permissions. Company owners get them through DefaultRolePermissionService. -->
+    <changeSet id="G4_10_VOUCHER_PERMISSIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <columnExists tableName="tblm_permissions" columnName="superadmin_only"/>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'VOUCHER_VIEW', 'Voucher View', 'View payment vouchers', 'Voucher Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'VOUCHER_VIEW');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'VOUCHER_CREATE', 'Voucher Create', 'Write payment vouchers', 'Voucher Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'VOUCHER_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'VOUCHER_CANCEL', 'Voucher Cancel', 'Cancel payment vouchers', 'Voucher Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'VOUCHER_CANCEL');
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

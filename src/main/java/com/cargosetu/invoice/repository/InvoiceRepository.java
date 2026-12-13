@@ -15,7 +15,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
     Optional<Invoice> findByUuidAndIsDeleteFalse(String uuid);
 
     /** Invoices (not cancelled, not deleted) that bill any of these LRs. */
-    @Query("select distinct i from Invoice i join i.lrIds l where l in :lrIds and i.isDelete = false and i.status <> 'CANCELLED'")
+    @Query("select distinct i from Invoice i join i.lrIds l where l in :lrIds and i.isDelete = false and i.status <> 'CANCELLED' "
+            + "and (i.proforma is null or i.proforma = false)")
     List<Invoice> findActiveByLrIds(@Param("lrIds") Collection<Long> lrIds);
 
     /** Open invoices (issued or partly paid) of a customer, oldest first, for allocating money. */

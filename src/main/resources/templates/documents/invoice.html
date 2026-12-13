@@ -217,6 +217,7 @@
             <td th:if="${invoice.taxMode == 'INTER'}" th:text="${inr.format(t.igst)}"></td>
           </tr></tbody>
         </table>
+        <div class="sm" style="margin-top:4px;font-weight:700" th:if="${invoice['proformaNote'] != null}" th:text="${invoice['proformaNote']}"></div>
         <div class="mu sm" style="margin-top:4px" th:if="${invoice.rcmNote != null}" th:text="${invoice.rcmNote}"></div>
         <div class="mu sm" style="margin-top:4px" th:if="${invoice.compositionNote != null}" th:text="${invoice.compositionNote}"></div>
         <div class="mu sm" style="margin-top:4px" th:if="${invoice.billOfSupply and invoice.compositionNote == null and invoice.plainBill != true}">GST is not charged on this bill of supply.</div>

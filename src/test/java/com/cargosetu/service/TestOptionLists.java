@@ -134,6 +134,17 @@ public final class TestOptionLists {
         add(lists, OptionLists.INVOICE_STATUS, "PARTLY_PAID", false, null);
         add(lists, OptionLists.INVOICE_STATUS, "PAID", false, null);
         add(lists, OptionLists.INVOICE_STATUS, "CANCELLED", false, null);
+        add(lists, OptionLists.INVOICE_STATUS, "PROFORMA", false, null);
+        add(lists, OptionLists.INVOICE_STATUS, "CONVERTED", false, null);
+        add(lists, OptionLists.DOCUMENT_TYPE, "PROFORMA", false, "{\"module\":\"INVOICE\",\"yearly\":false,\"separator\":\"-PI-\"}");
+        add(lists, OptionLists.DOCUMENT_TYPE, "DELIVERY_RECEIPT", false, "{\"module\":\"LR\",\"yearly\":false,\"separator\":\"-DR-\"}");
+        add(lists, OptionLists.DOCUMENT_TYPE, "VOUCHER", false, "{\"yearly\":false,\"separator\":\"-V-\"}");
+        add(lists, OptionLists.DAMAGE_TYPE, "SHORT", true, null);
+        add(lists, OptionLists.DAMAGE_TYPE, "DAMAGED", false, null);
+        add(lists, OptionLists.DAMAGE_TYPE, "OTHER", false, "{\"needsRemark\":true}");
+        add(lists, OptionLists.VOUCHER_TYPE, "DRIVER_ADVANCE", true, null);
+        add(lists, OptionLists.VOUCHER_TYPE, "DIESEL", false, null);
+        add(lists, OptionLists.VOUCHER_TYPE, "OTHER", false, "{\"needsNarration\":true}");
         add(lists, OptionLists.INVOICE_SOURCE, "QUOTATION", true, null);
         add(lists, OptionLists.INVOICE_SOURCE, "LR", false, null);
         add(lists, OptionLists.INVOICE_SOURCE, "SHIFTING", false, null);

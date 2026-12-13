@@ -59,9 +59,17 @@ public class InvoiceController {
                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                                @RequestParam(defaultValue = "0") int page,
-                               @RequestParam(defaultValue = "20") int size) {
+                               @RequestParam(defaultValue = "20") int size,
+                               @RequestParam(defaultValue = "false") boolean proforma) {
         return page("Invoices fetched", () -> service.list(user, status, paymentStatus, customerId, shiftingId,
-                quotationId, lrId, q, from, to, page, size));
+                quotationId, lrId, q, from, to, page, size, proforma));
+    }
+
+    /** Makes a draft tax invoice from an issued proforma invoice. */
+    @PreAuthorize(EDIT)
+    @PostMapping("/{uuid}/convert")
+    public GenericDataDTO convert(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid) {
+        return data("Tax invoice created from the proforma", () -> service.convert(user, uuid));
     }
 
     @PreAuthorize(VIEW)

@@ -63,6 +63,9 @@ public final class OptionLists {
     public static final String CHARGE_TREATMENT = "CHARGE_TREATMENT";
     public static final String COMPANY_BADGE = "COMPANY_BADGE";
     public static final String WATERMARK_MODE = "WATERMARK_MODE";
+    // Phase G4
+    public static final String DAMAGE_TYPE = "DAMAGE_TYPE";
+    public static final String VOUCHER_TYPE = "VOUCHER_TYPE";
 
     private OptionLists() {
     }

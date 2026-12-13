@@ -315,3 +315,23 @@ Box no.	बॉक्स नं.
 FRAGILE · HANDLE WITH CARE	नाज़ुक · सावधानी से उठाएं
 FRAGILE	नाज़ुक
 MSME	MSME
+PROFORMA INVOICE	प्रोफॉर्मा इनवॉइस
+This is a proforma invoice, not a tax invoice. A tax invoice will be issued on billing.	यह प्रोफॉर्मा इनवॉइस है, टैक्स इनवॉइस नहीं। बिलिंग पर टैक्स इनवॉइस जारी किया जाएगा।
+Delivery receipt	डिलीवरी रसीद
+DELIVERY RECEIPT	डिलीवरी रसीद
+LR date	बिल्टी तारीख
+Condition on delivery	डिलीवरी पर माल की हालत
+Received all packages in good condition.	सभी पैकेज अच्छी हालत में प्राप्त हुए।
+Received with the shortage or damage listed below.	नीचे लिखी कमी या नुकसान के साथ प्राप्त हुआ।
+Shortage / damage	कमी / नुकसान
+Delivery receipt {} for LR {}	डिलीवरी रसीद {} बिल्टी {} के लिए
+Payment voucher	भुगतान वाउचर
+PAYMENT VOUCHER	भुगतान वाउचर
+Voucher no.	वाउचर नं.
+Paid to	किसे भुगतान
+Paid for	भुगतान किस लिए
+Narration	विवरण
+Received the above amount	ऊपर लिखी राशि प्राप्त की
+Approved by	स्वीकृतकर्ता
+This is a computer generated voucher.	यह कंप्यूटर से बना वाउचर है।
+Voucher {} · amounts in Indian Rupees	वाउचर {} · राशि भारतीय रुपये में
