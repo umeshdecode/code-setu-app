@@ -21,7 +21,7 @@ Stored in `tbl_gst_invoice` with `is_proforma = true`.
 ## Delivery receipt
 One active receipt per LR. Recording it also records the LR POD.
 - `GET /lr/{lrUuid}/delivery-receipt` lists receipts of an LR.
-- `POST /lr/{lrUuid}/delivery-receipt` multipart: `receipt` (JSON: deliveredAt, receivedBy, receiverPhone, podCondition, remarks, items[{description, damageType, quantity, remark}]), optional `photo`, `signature`.
+- `POST /lr/{lrUuid}/delivery-receipt` multipart: `receipt` (JSON: deliveredAt, receivedBy, receiverPhone, condition (POD_CONDITION), remarks, items[{description, damageType, quantity, remark}]), optional `photo`, `signature`.
 - `GET /delivery-receipt/{uuid}`, `GET /delivery-receipt/{uuid}/pdf`.
 - Item damage from option list `DAMAGE_TYPE` (OTHER needs a remark). Numbers from `DELIVERY_RECEIPT`. Uses LR view/edit permissions.
 
