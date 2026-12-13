@@ -20,4 +20,9 @@ public interface GstLine {
     void setSgst(BigDecimal sgst);
     void setIgst(BigDecimal igst);
     void setReverseCharge(Boolean reverseCharge);
+
+    /** CHARGE_TREATMENT code; lines whose treatment has meta counted=false stay out of the totals. */
+    default String getChargeTreatment() {
+        return null;
+    }
 }

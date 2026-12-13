@@ -107,6 +107,22 @@ public class CompanyDTO {
     private String brandColor;
     /** DOCUMENT_LANGUAGE code: EN, HI or BILINGUAL. */
     private String documentLanguage;
+    @Size(max = 200)
+    private String tagline;
+    /** WATERMARK_MODE code: NONE, LOGO or COPY. */
+    private String watermarkMode;
+    /** Header badges (COMPANY_BADGE). null on update = unchanged; an empty list removes them all. */
+    private java.util.List<CompanyBadgeDTO> badges;
+
+    /** Multipart forms can't send an empty list: true with no badges removes them all. */
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private Boolean clearBadges;
+
+    /** Badges to save: null = unchanged, empty = remove all. */
+    public java.util.List<CompanyBadgeDTO> badgesToSave() {
+        if (badges != null) return badges;
+        return Boolean.TRUE.equals(clearBadges) ? java.util.List.of() : null;
+    }
     @Size(max = 2000)
     private String defaultTerms;
     @Size(max = 150)
@@ -167,6 +183,8 @@ public class CompanyDTO {
                 .upiId(c.getUpiId())
                 .brandColor(c.getBrandColor())
                 .documentLanguage(c.getDocumentLanguage())
+                .tagline(c.getTagline())
+                .watermarkMode(c.getWatermarkMode())
                 .defaultTerms(c.getDefaultTerms())
                 .signatoryName(c.getSignatoryName())
                 .signatoryDesignation(c.getSignatoryDesignation())

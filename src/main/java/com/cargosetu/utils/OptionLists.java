@@ -59,6 +59,10 @@ public final class OptionLists {
     public static final String DOC_STATUS_STAMP = "DOC_STATUS_STAMP";
     public static final String DOC_TITLE = "DOC_TITLE";
     public static final String GST_DECLARATION = "GST_DECLARATION";
+    // Phase G3: template details
+    public static final String CHARGE_TREATMENT = "CHARGE_TREATMENT";
+    public static final String COMPANY_BADGE = "COMPANY_BADGE";
+    public static final String WATERMARK_MODE = "WATERMARK_MODE";
 
     private OptionLists() {
     }

@@ -32,7 +32,8 @@ public class DocumentTemplateInstaller {
             new Doc("LR", "templates/documents/lr.html", "LR", "Standard LR"),
             new Doc("PACKING_LIST", "templates/documents/packing-list.html", "packing list", null),
             new Doc("INVOICE", "templates/documents/invoice.html", "invoice", null),
-            new Doc("RECEIPT", "templates/documents/receipt.html", "money receipt", null));
+            new Doc("RECEIPT", "templates/documents/receipt.html", "money receipt", null),
+            new Doc("BOX_LABELS", "templates/documents/box-labels.html", "box labels", null));
 
     private final TemplateRepository templateRepository;
     private final OptionListService options;

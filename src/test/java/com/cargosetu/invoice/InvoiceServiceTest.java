@@ -395,6 +395,11 @@ class InvoiceServiceTest {
             assertTrue(html.contains("SM-R-0001"));
             assertTrue(html.contains("30,000.00"), "amount in Indian format");
         }
+        try {
+            com.cargosetu.template.G3TemplateDetailsTest.writeSamples("receipt", "receipt", paymentService.templateVariables(saved));
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
 
         PaymentData cancelNoNote = rec;
         assertThrows(IllegalArgumentException.class, () -> paymentService.cancel(user, cancelNoNote.getUuid(), null));
@@ -479,6 +484,12 @@ class InvoiceServiceTest {
             assertTrue(html.contains("Duplicate") || html.contains("DUPLICATE"), "second copy label");
             assertTrue(html.contains("17,700.00"));
             assertTrue(html.contains("data:image/png;base64,"), "UPI QR");
+        }
+        try {
+            vars.put("copies", ((List<?>) vars.get("copies")).subList(0, 1));
+            com.cargosetu.template.G3TemplateDetailsTest.writeSamples("invoice", "invoice", vars);
+        } catch (Exception e) {
+            throw new AssertionError(e);
         }
     }
 

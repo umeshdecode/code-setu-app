@@ -206,6 +206,15 @@ public class LrService {
         }
         if (quotation != null) fromQuotation(lr, quotation);
         if (shifting != null) fromShifting(lr, shifting, quotation == null);
+        if (lr.getShiftingId() != null) {
+            // Household goods: owner's risk and the household terms (Phase G3).
+            lr.setTerms(defaultTerms(true));
+            if (options.isValid(OptionLists.RISK_TYPE, "OWNER")) lr.setRiskType("OWNER");
+        }
+        if (lr.getDemurrageFreeDays() == null) {
+            String free = options.meta(OptionLists.LR_RULE, "DEMURRAGE_FREE_DAYS").path("value").asText(null);
+            if (StringUtils.hasText(free) && free.matches("\\d{1,2}")) lr.setDemurrageFreeDays(Integer.parseInt(free));
+        }
         if (lr.getCharges().isEmpty()) {
             LrCharge c = new LrCharge();
             c.setChargeCode(options.defaultCode(OptionLists.LR_CHARGE));
@@ -537,6 +546,10 @@ public class LrService {
         m.put("consignee", partyView(lr.getConsignee()));
         m.put("payer", partyView(lr.payer()));
         m.put("billingPartyLabel", label(OptionLists.LR_BILLING_PARTY, lr.getBillingParty()));
+        // Phase G3: barcode of the LR number and the demurrage line.
+        m.put("barcodeBase64", lr.getLrNo() == null ? null : com.cargosetu.utils.QrCodes.code128Base64(lr.getLrNo(), 360, 60));
+        m.put("demurragePerDay", lr.getDemurragePerDay());
+        m.put("demurrageFreeDays", lr.getDemurrageFreeDays());
 
         List<Map<String, Object>> packages = new ArrayList<>();
         for (LrPackage p : lr.getPackages()) {
@@ -708,7 +721,7 @@ public class LrService {
         lr.replaceCharges(charges);
         lr.setAdvanceReceived(nonNegative(d.getAdvanceReceived(), "Advance"));
         lr.setRemarks(trim(d.getRemarks()));
-        lr.setTerms(d.getTerms() != null ? trim(d.getTerms()) : (lr.getTerms() != null ? lr.getTerms() : defaultTerms()));
+        lr.setTerms(d.getTerms() != null ? trim(d.getTerms()) : (lr.getTerms() != null ? lr.getTerms() : defaultTerms(lr.getShiftingId() != null)));
         lr.setTemplateId(d.getTemplateId());
         totals(lr);
         if (lr.getAdvanceReceived() != null && lr.getAdvanceReceived().compareTo(lr.getFreightTotal()) > 0) {
@@ -734,11 +747,18 @@ public class LrService {
             lr.setDriverId(dr.getId());
             lr.setDriverName(dr.getName());
             lr.setDriverPhone(phone(dr.getPhoneCountryCode(), dr.getPhoneNumber()));
+            lr.setDriverLicenseNo(StringUtils.hasText(d.getDriverLicenseNo()) ? licence(d.getDriverLicenseNo()) : licence(dr.getLicenseNumber()));
         } else {
             lr.setDriverId(null);
             lr.setDriverName(trim(d.getDriverName()));
             lr.setDriverPhone(trim(d.getDriverPhone()));
+            lr.setDriverLicenseNo(licence(d.getDriverLicenseNo()));
         }
+        if (d.getDemurrageFreeDays() != null && (d.getDemurrageFreeDays() < 0 || d.getDemurrageFreeDays() > 90)) {
+            throw new IllegalArgumentException("Free days before demurrage must be 0 to 90.");
+        }
+        lr.setDemurrageFreeDays(d.getDemurrageFreeDays());
+        lr.setDemurragePerDay(nonNegative(d.getDemurragePerDay(), "Demurrage per day"));
     }
 
     /** Amounts per charge and the LR's totals. */
@@ -805,6 +825,9 @@ public class LrService {
         d.setDriverId(lr.getDriverId());
         d.setDriverName(lr.getDriverName());
         d.setDriverPhone(lr.getDriverPhone());
+        d.setDriverLicenseNo(lr.getDriverLicenseNo());
+        d.setDemurrageFreeDays(lr.getDemurrageFreeDays());
+        d.setDemurragePerDay(lr.getDemurragePerDay());
         d.setGoodsInvoiceNo(lr.getGoodsInvoiceNo());
         d.setGoodsInvoiceDate(lr.getGoodsInvoiceDate());
         d.setGoodsValue(lr.getGoodsValue());
@@ -1016,8 +1039,22 @@ public class LrService {
     }
 
     private String defaultTerms() {
-        String t = options.meta(OptionLists.LR_RULE, "DEFAULT_TERMS").path("value").asText(null);
+        return defaultTerms(false);
+    }
+
+    /** LR_RULE terms; household moves use DEFAULT_TERMS_HOUSEHOLD when it exists. */
+    private String defaultTerms(boolean household) {
+        String t = household ? options.meta(OptionLists.LR_RULE, "DEFAULT_TERMS_HOUSEHOLD").path("value").asText(null) : null;
+        if (!StringUtils.hasText(t)) t = options.meta(OptionLists.LR_RULE, "DEFAULT_TERMS").path("value").asText(null);
         return StringUtils.hasText(t) ? t : null;
+    }
+
+    private static String licence(String no) {
+        String v = trim(no);
+        if (v == null) return null;
+        v = v.toUpperCase(java.util.Locale.ROOT);
+        if (v.length() > 30) throw new IllegalArgumentException("Driving licence number is too long.");
+        return v;
     }
 
     private void checkOption(String list, String code, String what) {

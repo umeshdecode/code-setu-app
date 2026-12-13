@@ -64,3 +64,21 @@ Every built-in document now gets, from `TemplateService.renderDocument(..., Docu
   Composition companies keep BILL_OF_SUPPLY.
 - Templates with an `@page` rule print on real A4 pages with "Page x of y" in the footer
   (`PdfGenerator.generateDocumentPdf`); older uploaded templates keep one tall page.
+
+## G3 template details
+
+- Company `tagline`, `watermark_mode` (option list WATERMARK_MODE: NONE, LOGO, COPY) and
+  badges (`tblm_company_badge`, option list COMPANY_BADGE; meta `short`, `color`, optional `image`
+  data URI). Company create/update takes `tagline`, `watermarkMode` and `badges[i].badgeCode`,
+  `badges[i].certificateNo`, `badges[i].validTill` (yyyy-MM-dd); send `clearBadges=true` with no badges to remove them all. Max 6 badges; expired ones are not printed.
+- Templates get `badges` (list) and `watermark` (map with `logo` and `text`, or null).
+  Use bracket access (`watermark['logo']`, `l['treatment']`) for map keys that can be missing.
+- Quotation lines have `chargeTreatment` (option list CHARGE_TREATMENT, meta `counted`).
+  Lines that are not counted (optional, extra at actuals, not included) keep their amount
+  but are left out of subtotal, discount, tax and total. FREIGHT quotes print a rate card.
+- LR: `driverLicenseNo` (filled from the driver), `demurrageFreeDays`, `demurragePerDay`,
+  a Code128 barcode of the LR number. Household LRs (from a shifting) default to owner's risk
+  and LR_RULE `DEFAULT_TERMS_HOUSEHOLD`; default free days from LR_RULE `DEMURRAGE_FREE_DAYS`.
+- Packing list groups items by room, shows item photos and CFT per item and in total.
+- Box labels: `GET /api/v2/cargosetu/templates/packing-list/{shiftingId}/labels/pdf?lang=` prints
+  one sticker per package (LR no., box no., room, FRAGILE), 10 per A4 page, at most 500.
