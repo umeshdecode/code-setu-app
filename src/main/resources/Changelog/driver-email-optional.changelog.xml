@@ -27,5 +27,40 @@
         </preConditions>
         <sql>UPDATE driver SET email = NULL WHERE TRIM(email) = ''</sql>
     </changeSet>
+    <changeSet id="DRIVER_ROLE_VISIBLE_20261212_01" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*) FROM tblm_roles WHERE code = 'DRIVER' AND is_show = 0
+            </sqlCheck>
+        </preConditions>
+        <update tableName="tblm_roles">
+            <column name="is_show" valueBoolean="true"/>
+            <where>code = 'DRIVER'</where>
+        </update>
+    </changeSet>
+    <!-- Driver (fleet management) module permissions, gating DriverController's create/read/update/
+        delete endpoints. Not to be confused with DRIVER_SELF_READ/DRIVER_SELF_UPDATE, which are the
+        narrow self-service permissions granted only to the DRIVER role itself.
+        superadmin_only = 0 so DefaultRolePermissionService also grants these to COMPANY_ADMIN. -->
+    <changeSet id="DRIVER_MGMT_PERMISSIONS_SEED_20261212_01" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <columnExists tableName="tblm_permissions" columnName="superadmin_only"/>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'DRIVER_CREATE', 'Driver Create', 'Permission to create driver', 'Driver Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'DRIVER_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'DRIVER_READ', 'Driver Read', 'Permission to view driver details', 'Driver Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'DRIVER_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'DRIVER_UPDATE', 'Driver Update', 'Permission to update driver', 'Driver Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'DRIVER_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'DRIVER_DELETE', 'Driver Delete', 'Permission to delete driver', 'Driver Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'DRIVER_DELETE');
+        </sql>
+    </changeSet>
 
 </databaseChangeLog>

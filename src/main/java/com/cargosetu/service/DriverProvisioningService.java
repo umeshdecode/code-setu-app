@@ -105,7 +105,7 @@ public class DriverProvisioningService {
 
     private Role getOrCreateDriverRole() {
         return rolesRepo.findByCode(DRIVER_ROLE_CODE).orElseGet(() -> {
-            Role role = new Role(DRIVER_ROLE_CODE, "Driver", "Self-service driver app access", "COMPANY", false);
+            Role role = new Role(DRIVER_ROLE_CODE, "Driver", "Self-service driver app access", "COMPANY", true);
             Set<Permission> permissions = new HashSet<>();
             permissions.add(getOrCreatePermission(DRIVER_SELF_READ_CODE, "Driver Self Read",
                     "View own profile, assigned vehicle and current trip", "Driver Module"));

@@ -87,6 +87,12 @@ public class PermissionConstants {
     public static final String DRIVER_SELF_READ = PERM_PREFIX + "DRIVER_SELF_READ";
     public static final String DRIVER_SELF_UPDATE = PERM_PREFIX + "DRIVER_SELF_UPDATE";
 
+    // driver (fleet management) permissions — gate DriverController's CRUD endpoints
+    public static final String DRIVER_CREATE = PERM_PREFIX + "DRIVER_CREATE";
+    public static final String DRIVER_READ = PERM_PREFIX + "DRIVER_READ";
+    public static final String DRIVER_UPDATE = PERM_PREFIX + "DRIVER_UPDATE";
+    public static final String DRIVER_DELETE = PERM_PREFIX + "DRIVER_DELETE";
+
     // trip document permissions
     public static final String TRIP_DOCUMENT_CREATE = PERM_PREFIX + "TRIP_DOCUMENT_CREATE";
     public static final String TRIP_DOCUMENT_READ = PERM_PREFIX + "TRIP_DOCUMENT_READ";
@@ -143,4 +149,12 @@ public class PermissionConstants {
     public static final String SYSTEMCONFIG_CREATE = PERM_PREFIX + "SYSTEMCONFIG_CREATE";
     public static final String SYSTEMCONFIG_UPDATE = PERM_PREFIX + "SYSTEMCONFIG_UPDATE";
     public static final String SYSTEMCONFIG_DELETE = PERM_PREFIX + "SYSTEMCONFIG_DELETE";
+
+    // Superadmin account management (super admin only: flagged superadmin_only in tblm_permissions).
+    // Note: holding ROLE_SUPERADMIN already bypasses hasAccess() entirely (see PermissionCheckerService),
+    // so these exist to keep the permission out of what a COMPANY_ADMIN can assign, not to gate SUPERADMIN.
+    public static final String SUPERADMIN_CREATE = PERM_PREFIX + "SUPERADMIN_CREATE";
+    public static final String SUPERADMIN_READ = PERM_PREFIX + "SUPERADMIN_READ";
+    public static final String SUPERADMIN_UPDATE = PERM_PREFIX + "SUPERADMIN_UPDATE";
+    public static final String SUPERADMIN_DELETE = PERM_PREFIX + "SUPERADMIN_DELETE";
 }

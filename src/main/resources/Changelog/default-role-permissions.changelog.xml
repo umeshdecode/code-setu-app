@@ -267,4 +267,34 @@
             WHERE s.is_active = 0 AND (s.is_deleted = 0 OR s.is_deleted IS NULL);
         </sql>
     </changeSet>
+    <!-- SUPERADMIN module CRUD permissions, flagged superadmin_only so they are never auto-granted
+      to COMPANY_ADMIN by DefaultRolePermissionService.companyAdminPermissions() (same mechanism
+      already used for SYSTEMCONFIG_*). This keeps a company admin from being able to assign a
+      staff member rights to manage the platform-level SUPERADMIN role/account.
+
+      Note: this does NOT additionally restrict the SUPERADMIN role itself — PermissionCheckerService
+      .hasAccess() already short-circuits to true for anyone holding ROLE_SUPERADMIN, before any
+      specific permission code is checked, so SUPERADMIN can already do anything regardless of
+      whether these rows exist. These entries exist so the permission can be listed/assigned
+      correctly in role-management screens, not to gate SUPERADMIN's own access. -->
+    <changeSet id="SUPERADMIN_PERMISSIONS_SEED_20261212_01" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <columnExists tableName="tblm_permissions" columnName="superadmin_only"/>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SUPERADMIN_CREATE', 'Superadmin Create', 'Permission to create a platform superadmin account', 'Superadmin Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 1 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SUPERADMIN_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SUPERADMIN_READ', 'Superadmin Read', 'Permission to view platform superadmin accounts', 'Superadmin Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 1 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SUPERADMIN_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SUPERADMIN_UPDATE', 'Superadmin Update', 'Permission to update a platform superadmin account', 'Superadmin Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 1 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SUPERADMIN_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SUPERADMIN_DELETE', 'Superadmin Delete', 'Permission to delete a platform superadmin account', 'Superadmin Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 1 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SUPERADMIN_DELETE');
+        </sql>
+    </changeSet>
 </databaseChangeLog>
