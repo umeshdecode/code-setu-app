@@ -53,6 +53,12 @@ public final class OptionLists {
     public static final String PAYMENT_STATUS = "PAYMENT_STATUS";
     public static final String RECEIPT_STATUS = "RECEIPT_STATUS";
     public static final String AATO_BAND = "AATO_BAND";
+    // Phase G: languages, stamps, titles and declarations on documents
+    public static final String APP_LANGUAGE = "APP_LANGUAGE";
+    public static final String DOCUMENT_LANGUAGE = "DOCUMENT_LANGUAGE";
+    public static final String DOC_STATUS_STAMP = "DOC_STATUS_STAMP";
+    public static final String DOC_TITLE = "DOC_TITLE";
+    public static final String GST_DECLARATION = "GST_DECLARATION";
 
     private OptionLists() {
     }

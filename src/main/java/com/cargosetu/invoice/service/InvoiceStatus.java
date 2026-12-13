@@ -10,6 +10,13 @@ public final class InvoiceStatus {
 
     public static final String KIND_TAX_INVOICE = "TAX_INVOICE";
     public static final String KIND_BILL_OF_SUPPLY = "BILL_OF_SUPPLY";
+    /** Plain bill from a business not registered under GST: no GSTIN, SAC or tax columns. */
+    public static final String KIND_BILL = "BILL";
+
+    /** True for kinds that charge no GST (bill of supply, plain bill). */
+    public static boolean isNonTax(String kind) {
+        return KIND_BILL_OF_SUPPLY.equals(kind) || KIND_BILL.equals(kind);
+    }
 
     public static final String PAY_UNPAID = "UNPAID";
     public static final String PAY_PARTLY_PAID = "PARTLY_PAID";

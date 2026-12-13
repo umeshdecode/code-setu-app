@@ -146,12 +146,15 @@ public class InvoiceController {
     @GetMapping(value = "/{uuid}/pdf", produces = {MediaType.APPLICATION_PDF_VALUE, MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<?> pdf(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid,
                                  @RequestParam(required = false) String copies,
-                                 @RequestParam(required = false) Long templateId) {
+                                 @RequestParam(required = false) Long templateId,
+                                 @RequestParam(required = false) String lang) {
         return file("Invoice PDF", MediaType.APPLICATION_PDF, null, () -> {
             Invoice inv = service.entity(user, uuid);
             List<String> codes = StringUtils.hasText(copies) ? Arrays.stream(copies.split(",")).map(String::trim).toList() : List.of();
             return templateService.renderDocument(inv.getCompanyId(), "INVOICE", STANDARD_TEMPLATE,
-                    templateId != null ? templateId : inv.getTemplateId(), service.templateVariables(inv, codes));
+                    templateId != null ? templateId : inv.getTemplateId(), service.templateVariables(inv, codes),
+                    com.cargosetu.template.DocumentPrint.of(lang, inv.getStatus(),
+                            com.cargosetu.verify.DocumentVerifyService.INVOICE, inv.getUuid()));
         });
     }
 }

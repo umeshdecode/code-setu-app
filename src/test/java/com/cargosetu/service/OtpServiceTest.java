@@ -39,6 +39,7 @@ class OtpServiceTest {
 
     @Mock private OtpChallengeRepository challenges;
     @Mock private StaffRepository staffRepository;
+    @Mock private com.cargosetu.customer.repository.CustomerRepository customerRepository;
     @Mock private CompanyRepository companyRepository;
     @Mock private SmsService smsService;
     @Mock private AuthService authService;
@@ -55,7 +56,7 @@ class OtpServiceTest {
         props = new OtpProperties();
         var phones = new PhoneNumberService(TestOptionLists.service());
         var ownership = new MobileOwnershipService(phones, staffRepository, companyRepository);
-        service = new OtpService(challenges, staffRepository, phones, ownership, smsService, authService,
+        service = new OtpService(challenges, staffRepository, customerRepository, phones, ownership, smsService, authService,
                 staffService, new RateLimiter(), props, "jwt-secret-for-tests-0123456789abcdef");
         service.clock = Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneId.of("UTC"));
         now = LocalDateTime.now(service.clock);

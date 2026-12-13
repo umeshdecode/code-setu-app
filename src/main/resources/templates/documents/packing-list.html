@@ -112,7 +112,7 @@
       <div class="lg" th:if="${company.legalName != null and company.legalName != '' and company.legalName != coName}" th:text="${company.legalName}"></div>
       <div th:text="${company.address}"></div>
       <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
-      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"> · PAN <span th:text="${company.panNumber}"></span></th:block></div>
+      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"><span th:if="${company.gstNumber != null and company.gstNumber != ''}"> · </span>PAN <span th:text="${company.panNumber}"></span></th:block></div>
       <div><span th:text="${company.contactNo1}"></span><span th:if="${company.companyEmail != null and company.companyEmail != ''}" th:text="${' · ' + company.companyEmail}"></span><span th:if="${company.website != null and company.website != ''}" th:text="${' · ' + company.website}"></span></div>
     </div>
     <div class="dt">

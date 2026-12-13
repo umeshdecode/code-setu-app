@@ -69,6 +69,10 @@ public class Staff extends AbstractModel {
     @Column(name = "staff_type", length = 100)
     private String staffType; // SUPERADMIN, COMPANY_ADMIN, MANAGER, DRIVER, ACCOUNTANT
 
+    /** APP_LANGUAGE code (EN, HI): the language this user runs the apps in. null = not chosen yet. */
+    @Column(name = "preferred_language", length = 10)
+    private String preferredLanguage;
+
     @Column(name = "profile_image_url")
     private String profileImageUrl;
 

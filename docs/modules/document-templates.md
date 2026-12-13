@@ -44,3 +44,23 @@ packing, quantity, conditionCode, conditionLabel, remarks, value, unloaded) and 
 
 `BuiltInTemplatesRenderTest` renders every file in every style with sample data. Set the
 `TEMPLATES_OUT` environment variable to a folder to write the HTML out for a visual check.
+
+
+## Phase G1 additions (2026-12-13)
+
+Every built-in document now gets, from `TemplateService.renderDocument(..., DocumentPrint)`:
+
+| Variable | What |
+|---|---|
+| `docLang` | `EN`, `HI` or `BILINGUAL` (see languages.md) |
+| `unregistered` | company not registered under GST: no SAC column, no place of supply |
+| `gstDeclaration` | text from option list GST_DECLARATION: `UNREGISTERED`, or `GTA_FORWARD_5` / `GTA_FORWARD_18` on invoices of a GTA on forward charge |
+| `stamp` | `{label, color}` from DOC_STATUS_STAMP for the document's status (DRAFT, CANCELLED, PAID, ACCEPTED, REJECTED, EXPIRED, DELIVERED, BOUNCED) |
+| `verifyQrBase64` | QR to `/public/verify/{kind}-{uuid}` (public page: number, date, amount, status). Set `PUBLIC_BASE_URL` on servers behind a proxy |
+
+- Quotations of an unregistered company print as "ESTIMATE" (option list DOC_TITLE) and carry a
+  UPI QR for the advance (`upiQrBase64`) when the company has a UPI ID.
+- Invoices of an unregistered company use the new INVOICE_KIND `BILL` ("BILL", no GST fields).
+  Composition companies keep BILL_OF_SUPPLY.
+- Templates with an `@page` rule print on real A4 pages with "Page x of y" in the footer
+  (`PdfGenerator.generateDocumentPdf`); older uploaded templates keep one tall page.

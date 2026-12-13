@@ -26,6 +26,9 @@ public class TokenResponse {
      */
     private String nextStep;
 
+    /** APP_LANGUAGE code the user chose (EN, HI), or null when not chosen yet (apps then use the phone language). */
+    private String preferredLanguage;
+
     public TokenResponse(String accessToken, Long expiresIn) {
         this.accessToken = accessToken;
         this.expiresIn = expiresIn;

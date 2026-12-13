@@ -86,11 +86,13 @@ public class ChallanController {
     @PreAuthorize(LrController.VIEW)
     @GetMapping(value = "/{uuid}/pdf", produces = {MediaType.APPLICATION_PDF_VALUE, MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<?> pdf(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid,
-                                 @RequestParam(required = false) Long templateId) {
+                                 @RequestParam(required = false) Long templateId,
+                                 @RequestParam(required = false) String lang) {
         return file("Challan PDF", MediaType.APPLICATION_PDF, null, () -> {
             Challan c = service.entity(user, uuid);
             return templateService.renderDocument(c.getCompanyId(), "CHALLAN", TemplateService.STANDARD_CHALLAN_TEMPLATE,
-                    templateId, service.templateVariables(c));
+                    templateId, service.templateVariables(c), com.cargosetu.template.DocumentPrint.of(lang, c.getStatus(),
+                            com.cargosetu.verify.DocumentVerifyService.CHALLAN, c.getUuid()));
         });
     }
 }

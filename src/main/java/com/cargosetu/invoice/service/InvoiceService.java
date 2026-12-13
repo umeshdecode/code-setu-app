@@ -271,7 +271,7 @@ public class InvoiceService {
         Invoice inv = new Invoice();
         inv.setCompanyId(company.getCompanyId());
         inv.setStatus(InvoiceStatus.DRAFT);
-        inv.setDocKind(tax.chargesTax(company) ? InvoiceStatus.KIND_TAX_INVOICE : InvoiceStatus.KIND_BILL_OF_SUPPLY);
+        inv.setDocKind(docKind(company));
         inv.setInvoiceDate(today());
         inv.setTerms(defaultTerms(company));
         inv.setGstMode(options.defaultCode(OptionLists.GST_MODE));
@@ -423,7 +423,7 @@ public class InvoiceService {
         Invoice inv = load(user, uuid);
         requireDraft(inv, "edit");
         Company company = company(user);
-        inv.setDocKind(tax.chargesTax(company) ? InvoiceStatus.KIND_TAX_INVOICE : InvoiceStatus.KIND_BILL_OF_SUPPLY);
+        inv.setDocKind(docKind(company));
         apply(data, inv, company, user, inv.getInvoiceId(), true);
         calc(inv, company);
         inv.setUpdatedAt(LocalDateTime.now());
@@ -449,7 +449,7 @@ public class InvoiceService {
         requireDraft(inv, "be issued");
         Company company = company(user);
         checkModule(company);
-        inv.setDocKind(tax.chargesTax(company) ? InvoiceStatus.KIND_TAX_INVOICE : InvoiceStatus.KIND_BILL_OF_SUPPLY);
+        inv.setDocKind(docKind(company));
         calc(inv, company);
         checkReadyToIssue(inv, company);
 
@@ -850,7 +850,7 @@ public class InvoiceService {
                 inv.getBillTo().getStateCode(), inv.getFromStateCode());
         if ("TRANSPORTER".equals(inv.getGstPayer())) ctx = ctx.withoutReverseCharge();
         tax.calculate(inv, ctx);
-        if (InvoiceStatus.KIND_BILL_OF_SUPPLY.equals(inv.getDocKind())) inv.setTaxMode("NONE");
+        if (InvoiceStatus.isNonTax(inv.getDocKind())) inv.setTaxMode("NONE");
         inv.setReverseCharge(nz(inv.getRcmTax()).signum() > 0);
         if (InvoiceStatus.DRAFT.equals(inv.getStatus())) {
             inv.setBalanceDue(inv.getGrandTotal());
@@ -1023,8 +1023,10 @@ public class InvoiceService {
         m.put("cancelled", InvoiceStatus.CANCELLED.equals(inv.getStatus()));
         m.put("paid", InvoiceStatus.PAID.equals(inv.getStatus()));
         JsonNode kindMeta = options.meta(OptionLists.INVOICE_KIND, inv.getDocKind());
-        m.put("title", kindMeta.path("title").asText(InvoiceStatus.KIND_BILL_OF_SUPPLY.equals(inv.getDocKind()) ? "BILL OF SUPPLY" : "TAX INVOICE"));
-        m.put("billOfSupply", InvoiceStatus.KIND_BILL_OF_SUPPLY.equals(inv.getDocKind()));
+        m.put("title", kindMeta.path("title").asText(InvoiceStatus.KIND_BILL.equals(inv.getDocKind()) ? "BILL"
+                : InvoiceStatus.KIND_BILL_OF_SUPPLY.equals(inv.getDocKind()) ? "BILL OF SUPPLY" : "TAX INVOICE"));
+        m.put("billOfSupply", InvoiceStatus.isNonTax(inv.getDocKind()));
+        m.put("plainBill", InvoiceStatus.KIND_BILL.equals(inv.getDocKind()));
         m.put("fromStateName", options.stateName(inv.getFromStateCode()));
         m.put("toStateName", options.stateName(inv.getToStateCode()));
         m.put("reverseChargeText", Boolean.TRUE.equals(inv.getReverseCharge()) ? "Yes" : "No");
@@ -1239,6 +1241,19 @@ public class InvoiceService {
         if (c == null) return null;
         if (!options.isValid(OptionLists.INDIAN_STATE, c)) throw new IllegalArgumentException("Unknown " + what + " " + code);
         return c;
+    }
+
+    /**
+     * Tax invoice when the company charges GST; otherwise a bill of supply (composition) or,
+     * for a business not registered under GST, a plain bill (INVOICE_KIND meta unregistered).
+     */
+    String docKind(Company company) {
+        if (tax.chargesTax(company)) return InvoiceStatus.KIND_TAX_INVOICE;
+        boolean registered = StringUtils.hasText(company.getGstRegType())
+                ? options.requiresGstin(company.getGstRegType())
+                : StringUtils.hasText(company.getGstNumber());
+        if (!registered && options.isValid(OptionLists.INVOICE_KIND, InvoiceStatus.KIND_BILL)) return InvoiceStatus.KIND_BILL;
+        return InvoiceStatus.KIND_BILL_OF_SUPPLY;
     }
 
     static String displayNo(Invoice inv) {

@@ -176,9 +176,10 @@ public class TemplateGenerationController {
             "T(com.cargosetu.utils.PermissionConstants).SHIFT_READ)")
     @GetMapping(value = "/packing-list/{shiftingId}/pdf", produces = {MediaType.APPLICATION_PDF_VALUE, MediaType.APPLICATION_JSON_VALUE, MediaType.ALL_VALUE})
     public ResponseEntity<?> packingListPdf(@PathVariable Long shiftingId,
-                                            @RequestParam(required = false) Long templateId) {
+                                            @RequestParam(required = false) Long templateId,
+                                            @RequestParam(required = false) String lang) {
         try {
-            byte[] pdf = templateService.generatePackingListPdf(shiftingId, templateId);
+            byte[] pdf = templateService.generatePackingListPdf(shiftingId, templateId, lang);
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION,
                             "inline; filename=\"packing-list-" + shiftingId + ".pdf\"")

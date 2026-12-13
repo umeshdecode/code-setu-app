@@ -48,6 +48,8 @@ public class CustomerDTO {
     /** Read-only, assigned on create. */
     private String customerCode;
     private String customerType;
+    /** APP_LANGUAGE code (EN, HI) for messages sent to the customer. */
+    private String preferredLanguage;
     private String displayName;
     private String legalName;
     private String gstin;

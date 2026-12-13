@@ -1,0 +1,442 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Phase G2: Hindi and English. Each user picks a language; companies pick the PDF language. -->
+    <changeSet id="I18N_01_STAFF_LANG" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="preferred_language"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff">
+            <column name="preferred_language" type="VARCHAR(10)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="I18N_02_CUSTOMER_LANG" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_customers"/>
+            <not><columnExists tableName="tblm_customers" columnName="preferred_language"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_customers">
+            <column name="preferred_language" type="VARCHAR(10)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="I18N_03_COMPANY_DOC_LANG" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+            <not><columnExists tableName="tblmcompany" columnName="document_language"/></not>
+        </preConditions>
+        <addColumn tableName="tblmcompany">
+            <column name="document_language" type="VARCHAR(20)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- Translated labels of option lists. A missing row falls back to the English label. -->
+    <changeSet id="I18N_04_OPTION_I18N_TABLE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblm_option_list_i18n"/></not>
+        </preConditions>
+        <createTable tableName="tblm_option_list_i18n">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="list_code" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="code" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="lang" type="VARCHAR(10)"><constraints nullable="false"/></column>
+            <column name="label" type="VARCHAR(150)"/>
+            <column name="description" type="VARCHAR(500)"/>
+        </createTable>
+        <!-- Hindi needs utf8mb4 even when the database default is latin1. -->
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="I18N_04B_OPTION_I18N_KEYS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list_i18n"/>
+            <not><indexExists tableName="tblm_option_list_i18n" indexName="idx_option_list_i18n_lang"/></not>
+        </preConditions>
+        <addUniqueConstraint tableName="tblm_option_list_i18n" columnNames="list_code, code, lang"
+                             constraintName="uk_option_list_i18n"/>
+        <createIndex tableName="tblm_option_list_i18n" indexName="idx_option_list_i18n_lang">
+            <column name="lang"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- APP_LANGUAGE: the language a user runs the app in (meta.locale is the app locale).
+         DOCUMENT_LANGUAGE: the language of printed PDFs (company default, can change at print time). -->
+    <changeSet id="I18N_05_LANGUAGE_LISTS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'APP_LANGUAGE'</sqlCheck>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('APP_LANGUAGE', 'EN', 'English', NULL, NULL, 1, TRUE, TRUE, '{"locale":"en","native":"English"}'),
+            ('APP_LANGUAGE', 'HI', 'Hindi', NULL, NULL, 2, FALSE, TRUE, '{"locale":"hi","native":"\u0939\u093f\u0928\u094d\u0926\u0940"}'),
+            ('DOCUMENT_LANGUAGE', 'EN', 'English', NULL, NULL, 1, TRUE, TRUE, '{"locale":"en"}'),
+            ('DOCUMENT_LANGUAGE', 'HI', 'Hindi', NULL, NULL, 2, FALSE, TRUE, '{"locale":"hi"}'),
+            ('DOCUMENT_LANGUAGE', 'BILINGUAL', 'Hindi and English', 'Every label in both Hindi and English.', NULL, 3, FALSE, TRUE, '{"locale":"hi","bilingual":true}');
+        </sql>
+    </changeSet>
+
+    <!-- Phase G1: status stamps, document titles, unregistered bill and GST declarations. -->
+    <changeSet id="I18N_06_G1_LISTS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'DOC_STATUS_STAMP'</sqlCheck>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('DOC_STATUS_STAMP', 'DRAFT', 'DRAFT', NULL, NULL, 1, FALSE, TRUE, '{"color":"rgba(120,120,120,.18)"}'),
+            ('DOC_STATUS_STAMP', 'CANCELLED', 'CANCELLED', NULL, NULL, 2, FALSE, TRUE, '{"color":"rgba(200,0,0,.16)"}'),
+            ('DOC_STATUS_STAMP', 'PAID', 'PAID', NULL, NULL, 3, FALSE, TRUE, '{"color":"rgba(0,140,60,.16)"}'),
+            ('DOC_STATUS_STAMP', 'ACCEPTED', 'ACCEPTED', NULL, NULL, 4, FALSE, TRUE, '{"color":"rgba(0,140,60,.16)"}'),
+            ('DOC_STATUS_STAMP', 'REJECTED', 'REJECTED', NULL, NULL, 5, FALSE, TRUE, '{"color":"rgba(200,0,0,.16)"}'),
+            ('DOC_STATUS_STAMP', 'EXPIRED', 'EXPIRED', NULL, NULL, 6, FALSE, TRUE, '{"color":"rgba(180,100,0,.18)"}'),
+            ('DOC_STATUS_STAMP', 'DELIVERED', 'DELIVERED', NULL, NULL, 7, FALSE, TRUE, '{"color":"rgba(0,140,60,.16)"}'),
+            ('DOC_STATUS_STAMP', 'BOUNCED', 'BOUNCED', NULL, NULL, 8, FALSE, TRUE, '{"color":"rgba(200,0,0,.16)"}'),
+            ('DOC_TITLE', 'QUOTATION', 'QUOTATION', 'Title of a quotation from a GST-registered company.', NULL, 1, TRUE, TRUE, NULL),
+            ('DOC_TITLE', 'ESTIMATE', 'ESTIMATE', 'Title of a quotation from a company not registered under GST.', NULL, 2, FALSE, TRUE, NULL),
+            ('INVOICE_KIND', 'BILL', 'Bill', 'Issued by a business that is not registered under GST. No GST fields.', NULL, 3, FALSE, TRUE, '{"title":"BILL","series":"INVOICE","chargesTax":false,"unregistered":true}'),
+            ('GST_DECLARATION', 'UNREGISTERED', 'Not registered under GST', 'We are not registered under GST, so no GST is charged.', NULL, 1, FALSE, TRUE, NULL),
+            ('GST_DECLARATION', 'GTA_FORWARD_5', 'GTA declaration (forward charge 5%)', 'Declaration: We have opted to pay GST on goods transport services under forward charge at 5% for this financial year, and have not taken input tax credit on goods and services used to supply these services.', NULL, 2, FALSE, TRUE, NULL),
+            ('GST_DECLARATION', 'GTA_FORWARD_18', 'GTA declaration (forward charge 18%)', 'Declaration: We have opted to pay GST on goods transport services under forward charge at 18% for this financial year.', NULL, 3, FALSE, TRUE, NULL);
+        </sql>
+    </changeSet>
+
+    <!-- Hindi labels (draft translations; review and edit through the admin API). -->
+    <changeSet id="I18N_07_HINDI_LABELS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list_i18n"/>
+        </preConditions>
+        <sql>
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('CUSTOMER_TYPE', 'INDIVIDUAL', 'HI', 'व्यक्ति / परिवार', NULL),
+            ('CUSTOMER_TYPE', 'BUSINESS', 'HI', 'व्यापार / कंपनी', NULL),
+            ('CUSTOMER_TYPE', 'GOVERNMENT', 'HI', 'सरकारी / PSU', NULL),
+            ('CUSTOMER_TAG', 'CORPORATE', 'HI', 'कॉर्पोरेट', NULL),
+            ('CUSTOMER_TAG', 'RETAIL', 'HI', 'रिटेल', NULL),
+            ('CUSTOMER_TAG', 'BROKER', 'HI', 'ब्रोकर / एजेंट', NULL),
+            ('CUSTOMER_TAG', 'REPEAT', 'HI', 'पुराना ग्राहक', NULL),
+            ('PARTY_ROLE', 'CONSIGNOR', 'HI', 'माल भेजने वाला (कंसाइनर)', NULL),
+            ('PARTY_ROLE', 'CONSIGNEE', 'HI', 'माल पाने वाला (कंसाइनी)', NULL),
+            ('PARTY_ROLE', 'BILLING_PARTY', 'HI', 'बिल पार्टी', NULL),
+            ('LR_PAYMENT_TERM', 'PAID', 'HI', 'पेड', NULL),
+            ('LR_PAYMENT_TERM', 'TO_PAY', 'HI', 'टू-पे', NULL),
+            ('LR_PAYMENT_TERM', 'TBB', 'HI', 'टू-बी-बिल्ड (TBB)', NULL),
+            ('SHIFTING_TYPE', 'HOUSE', 'HI', 'घर शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'OFFICE', 'HI', 'ऑफिस शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'FACTORY', 'HI', 'फैक्ट्री शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'MALL', 'HI', 'मॉल शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'SHOP', 'HI', 'दुकान शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'WAREHOUSE', 'HI', 'गोदाम शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'GOODS', 'HI', 'माल शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'GOVT', 'HI', 'सरकारी शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'MEDICAL', 'HI', 'मेडिकल सामान शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'ELECTRONIC', 'HI', 'इलेक्ट्रॉनिक सामान शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'LIQUID', 'HI', 'तरल सामान शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'INDUSTRIAL', 'HI', 'औद्योगिक सामान शिफ्टिंग', NULL),
+            ('SHIFTING_TYPE', 'OTHERS', 'HI', 'अन्य', NULL),
+            ('DOCUMENT_TYPE', 'CUSTOMER', 'HI', 'ग्राहक कोड', NULL),
+            ('DOCUMENT_TYPE', 'QUOTATION', 'HI', 'कोटेशन', NULL),
+            ('DOCUMENT_TYPE', 'PACKING_LIST', 'HI', 'पैकिंग लिस्ट', NULL),
+            ('DOCUMENT_TYPE', 'LR', 'HI', 'एलआर / बिल्टी', NULL),
+            ('DOCUMENT_TYPE', 'CONSIGNMENT', 'HI', 'कंसाइनमेंट', NULL),
+            ('DOCUMENT_TYPE', 'CHALLAN', 'HI', 'गाड़ी भाड़ा चालान', NULL),
+            ('DOCUMENT_TYPE', 'INVOICE', 'HI', 'टैक्स इनवॉइस', NULL),
+            ('DOCUMENT_TYPE', 'RECEIPT', 'HI', 'रसीद', NULL),
+            ('COUNTRY_DIAL_CODE', '+91', 'HI', 'भारत', NULL),
+            ('COUNTRY_DIAL_CODE', '+1', 'HI', 'अमेरिका / कनाडा', NULL),
+            ('COUNTRY_DIAL_CODE', '+44', 'HI', 'ब्रिटेन', NULL),
+            ('COUNTRY_DIAL_CODE', '+971', 'HI', 'यूएई', NULL),
+            ('COUNTRY_DIAL_CODE', '+61', 'HI', 'ऑस्ट्रेलिया', NULL),
+            ('COUNTRY_DIAL_CODE', '+65', 'HI', 'सिंगापुर', NULL),
+            ('COUNTRY_DIAL_CODE', '+60', 'HI', 'मलेशिया', NULL),
+            ('COUNTRY_DIAL_CODE', '+82', 'HI', 'कोरिया', NULL),
+            ('COUNTRY_DIAL_CODE', '+81', 'HI', 'जापान', NULL),
+            ('COUNTRY_DIAL_CODE', '+49', 'HI', 'जर्मनी', NULL),
+            ('COUNTRY_DIAL_CODE', '+33', 'HI', 'फ्रांस', NULL),
+            ('COUNTRY_DIAL_CODE', '+39', 'HI', 'इटली', NULL),
+            ('COUNTRY_DIAL_CODE', '+34', 'HI', 'स्पेन', NULL),
+            ('COUNTRY_DIAL_CODE', '+55', 'HI', 'ब्राज़ील', NULL),
+            ('COUNTRY_DIAL_CODE', '+7', 'HI', 'रूस', NULL),
+            ('COUNTRY_DIAL_CODE', '+86', 'HI', 'चीन', NULL),
+            ('COUNTRY_DIAL_CODE', '+27', 'HI', 'दक्षिण अफ्रीका', NULL),
+            ('COUNTRY_DIAL_CODE', '+52', 'HI', 'मेक्सिको', NULL),
+            ('COUNTRY_DIAL_CODE', '+880', 'HI', 'बांग्लादेश', NULL),
+            ('COUNTRY_DIAL_CODE', '+92', 'HI', 'पाकिस्तान', NULL),
+            ('COUNTRY_DIAL_CODE', '+977', 'HI', 'नेपाल', NULL),
+            ('COUNTRY_DIAL_CODE', '+94', 'HI', 'श्रीलंका', NULL),
+            ('TEMPLATE_STYLE', 'CLASSIC', 'HI', 'क्लासिक', NULL),
+            ('TEMPLATE_STYLE', 'MODERN', 'HI', 'मॉडर्न', NULL),
+            ('TEMPLATE_STYLE', 'MINIMAL', 'HI', 'सादा', NULL),
+            ('PACKING_CONDITION', 'GOOD', 'HI', 'अच्छा', NULL),
+            ('PACKING_CONDITION', 'NEW', 'HI', 'नया', NULL),
+            ('PACKING_CONDITION', 'MINOR_SCRATCH', 'HI', 'हल्की खरोंच', NULL),
+            ('PACKING_CONDITION', 'MINOR_DENT', 'HI', 'हल्का डेंट', NULL),
+            ('PACKING_CONDITION', 'CHIPPED', 'HI', 'किनारा टूटा', NULL),
+            ('PACKING_CONDITION', 'WORN', 'HI', 'घिसा हुआ', NULL),
+            ('PACKING_CONDITION', 'STAINED', 'HI', 'दाग लगा', NULL),
+            ('PACKING_CONDITION', 'DAMAGED', 'HI', 'टूटा-फूटा', NULL),
+            ('PACKING_CONDITION', 'FRAGILE', 'HI', 'नाज़ुक', NULL),
+            ('PACKING_CONDITION', 'OWNER_PACKED', 'HI', 'मालिक द्वारा पैक', NULL),
+            ('INVOICE_KIND', 'TAX_INVOICE', 'HI', 'टैक्स इनवॉइस', NULL),
+            ('INVOICE_KIND', 'BILL_OF_SUPPLY', 'HI', 'बिल ऑफ सप्लाई', NULL),
+            ('INVOICE_KIND', 'BILL', 'HI', 'बिल', NULL),
+            ('INVOICE_STATUS', 'DRAFT', 'HI', 'ड्राफ्ट', NULL),
+            ('INVOICE_STATUS', 'ISSUED', 'HI', 'जारी', NULL),
+            ('INVOICE_STATUS', 'PARTLY_PAID', 'HI', 'आंशिक भुगतान', NULL),
+            ('INVOICE_STATUS', 'PAID', 'HI', 'भुगतान हुआ', NULL),
+            ('INVOICE_STATUS', 'CANCELLED', 'HI', 'रद्द', NULL),
+            ('INVOICE_SOURCE', 'QUOTATION', 'HI', 'मंज़ूर कोटेशन', NULL),
+            ('INVOICE_SOURCE', 'LR', 'HI', 'एलआर', NULL),
+            ('INVOICE_SOURCE', 'SHIFTING', 'HI', 'शिफ्टिंग', NULL),
+            ('INVOICE_SOURCE', 'MANUAL', 'HI', 'खाली इनवॉइस', NULL),
+            ('INVOICE_COPY', 'ORIGINAL', 'HI', 'मूल प्रति (प्राप्तकर्ता)', NULL),
+            ('INVOICE_COPY', 'DUPLICATE', 'HI', 'द्वितीय प्रति (ट्रांसपोर्टर)', NULL),
+            ('INVOICE_COPY', 'TRIPLICATE', 'HI', 'तृतीय प्रति (सप्लायर)', NULL),
+            ('INVOICE_CANCEL_REASON', 'DUPLICATE', 'HI', 'डुप्लीकेट इनवॉइस', NULL),
+            ('INVOICE_CANCEL_REASON', 'DATA_ENTRY_MISTAKE', 'HI', 'एंट्री में गलती', NULL),
+            ('INVOICE_CANCEL_REASON', 'ORDER_CANCELLED', 'HI', 'ऑर्डर रद्द', NULL),
+            ('INVOICE_CANCEL_REASON', 'OTHER', 'HI', 'अन्य', NULL),
+            ('PAYMENT_MODE', 'CASH', 'HI', 'नकद', NULL),
+            ('PAYMENT_MODE', 'UPI', 'HI', 'यूपीआई', NULL),
+            ('PAYMENT_MODE', 'BANK_TRANSFER', 'HI', 'बैंक ट्रांसफर (NEFT / IMPS / RTGS)', NULL),
+            ('PAYMENT_MODE', 'CHEQUE', 'HI', 'चेक', NULL),
+            ('PAYMENT_MODE', 'CARD', 'HI', 'कार्ड', NULL),
+            ('PAYMENT_STATUS', 'UNPAID', 'HI', 'बकाया', NULL),
+            ('PAYMENT_STATUS', 'PARTLY_PAID', 'HI', 'आंशिक भुगतान', NULL),
+            ('PAYMENT_STATUS', 'PAID', 'HI', 'भुगतान हुआ', NULL),
+            ('PAYMENT_STATUS', 'OVERDUE', 'HI', 'समय निकल गया', NULL),
+            ('RECEIPT_STATUS', 'RECEIVED', 'HI', 'प्राप्त', NULL),
+            ('RECEIPT_STATUS', 'BOUNCED', 'HI', 'चेक बाउंस', NULL),
+            ('RECEIPT_STATUS', 'CANCELLED', 'HI', 'रद्द', NULL),
+            ('AATO_BAND', 'UPTO_5CR', 'HI', '₹5 करोड़ तक', NULL),
+            ('AATO_BAND', 'FROM_5CR_TO_10CR', 'HI', '₹5 करोड़ से 10 करोड़', NULL),
+            ('AATO_BAND', 'ABOVE_10CR', 'HI', '₹10 करोड़ या अधिक', NULL),
+            ('LR_STATUS', 'DRAFT', 'HI', 'ड्राफ्ट', NULL),
+            ('LR_STATUS', 'BOOKED', 'HI', 'बुक', NULL),
+            ('LR_STATUS', 'IN_TRANSIT', 'HI', 'रास्ते में', NULL),
+            ('LR_STATUS', 'DELIVERED', 'HI', 'डिलीवर', NULL),
+            ('LR_STATUS', 'CANCELLED', 'HI', 'रद्द', NULL),
+            ('PACKING_TYPE', 'BOX', 'HI', 'बॉक्स', NULL),
+            ('PACKING_TYPE', 'CARTON', 'HI', 'कार्टन', NULL),
+            ('PACKING_TYPE', 'BAG', 'HI', 'बोरी / बैग', NULL),
+            ('PACKING_TYPE', 'BUNDLE', 'HI', 'बंडल', NULL),
+            ('PACKING_TYPE', 'DRUM', 'HI', 'ड्रम', NULL),
+            ('PACKING_TYPE', 'CRATE', 'HI', 'क्रेट', NULL),
+            ('PACKING_TYPE', 'PALLET', 'HI', 'पैलेट', NULL),
+            ('PACKING_TYPE', 'ROLL', 'HI', 'रोल', NULL),
+            ('PACKING_TYPE', 'LOOSE', 'HI', 'खुला', NULL),
+            ('PACKING_TYPE', 'HOUSEHOLD', 'HI', 'घरेलू सामान के पैकेज', NULL),
+            ('PACKING_TYPE', 'OTHER', 'HI', 'अन्य', NULL),
+            ('GST_PAYER', 'CONSIGNOR', 'HI', 'कंसाइनर', NULL),
+            ('GST_PAYER', 'CONSIGNEE', 'HI', 'कंसाइनी', NULL),
+            ('GST_PAYER', 'TRANSPORTER', 'HI', 'ट्रांसपोर्टर', NULL),
+            ('RISK_TYPE', 'OWNER', 'HI', 'मालिक के जोखिम पर', NULL),
+            ('RISK_TYPE', 'CARRIER', 'HI', 'ट्रांसपोर्टर के जोखिम पर', NULL),
+            ('LR_COPY', 'CONSIGNOR', 'HI', 'कंसाइनर प्रति', NULL),
+            ('LR_COPY', 'CONSIGNEE', 'HI', 'कंसाइनी प्रति', NULL),
+            ('LR_COPY', 'DRIVER', 'HI', 'ड्राइवर प्रति', NULL),
+            ('LR_COPY', 'OFFICE', 'HI', 'ऑफिस प्रति', NULL),
+            ('POD_CONDITION', 'OK', 'HI', 'सही हालत में डिलीवर', NULL),
+            ('POD_CONDITION', 'SHORT', 'HI', 'कम माल डिलीवर', NULL),
+            ('POD_CONDITION', 'DAMAGED', 'HI', 'नुकसान हुआ', NULL),
+            ('LR_CANCEL_REASON', 'BOOKING_CANCELLED', 'HI', 'बुकिंग रद्द', NULL),
+            ('LR_CANCEL_REASON', 'WRONG_DETAILS', 'HI', 'गलत जानकारी', NULL),
+            ('LR_CANCEL_REASON', 'DUPLICATE', 'HI', 'डुप्लीकेट एलआर', NULL),
+            ('LR_CANCEL_REASON', 'OTHER', 'HI', 'अन्य', NULL),
+            ('LR_BILLING_PARTY', 'CONSIGNOR', 'HI', 'कंसाइनर', NULL),
+            ('LR_BILLING_PARTY', 'CONSIGNEE', 'HI', 'कंसाइनी', NULL),
+            ('LR_BILLING_PARTY', 'OTHER', 'HI', 'कोई और', NULL),
+            ('LR_CHARGE', 'FREIGHT', 'HI', 'भाड़ा', NULL),
+            ('LR_CHARGE', 'HAMALI', 'HI', 'हमाली (लोडिंग/अनलोडिंग)', NULL),
+            ('LR_CHARGE', 'DOOR_COLLECTION', 'HI', 'घर से माल उठाना', NULL),
+            ('LR_CHARGE', 'DOOR_DELIVERY', 'HI', 'घर तक डिलीवरी', NULL),
+            ('LR_CHARGE', 'LR_CHARGE', 'HI', 'एलआर / बिल्टी चार्ज', NULL),
+            ('LR_CHARGE', 'DETENTION', 'HI', 'गाड़ी रुकाई (डिटेंशन)', NULL),
+            ('LR_CHARGE', 'INSURANCE', 'HI', 'बीमा', NULL),
+            ('LR_CHARGE', 'OTHER', 'HI', 'अन्य चार्ज', NULL),
+            ('CHALLAN_STATUS', 'DRAFT', 'HI', 'ड्राफ्ट', NULL),
+            ('CHALLAN_STATUS', 'DISPATCHED', 'HI', 'रवाना', NULL),
+            ('CHALLAN_STATUS', 'ARRIVED', 'HI', 'पहुँच गया', NULL),
+            ('VEHICLE_SOURCE', 'OWN', 'HI', 'अपनी गाड़ी', NULL),
+            ('VEHICLE_SOURCE', 'HIRED', 'HI', 'किराए की / मार्केट गाड़ी', NULL),
+            ('BUSINESS_TYPE', 'PACKERS_MOVERS', 'HI', 'पैकर्स एंड मूवर्स', NULL),
+            ('BUSINESS_TYPE', 'TRANSPORT', 'HI', 'ट्रांसपोर्ट / फ्लीट (GTA)', NULL),
+            ('BUSINESS_TYPE', 'BOTH', 'HI', 'दोनों', NULL),
+            ('GST_REG_TYPE', 'REGULAR', 'HI', 'रेगुलर', NULL),
+            ('GST_REG_TYPE', 'COMPOSITION', 'HI', 'कंपोज़िशन', NULL),
+            ('GST_REG_TYPE', 'UNREGISTERED', 'HI', 'GST में रजिस्टर्ड नहीं', NULL),
+            ('GTA_TAX_MODE', 'RCM', 'HI', 'रिवर्स चार्ज (ग्राहक GST भरेगा)', NULL),
+            ('GTA_TAX_MODE', 'FORWARD_5', 'HI', 'फॉरवर्ड 5%, ITC नहीं', NULL),
+            ('GTA_TAX_MODE', 'FORWARD_18', 'HI', 'फॉरवर्ड 18%, ITC के साथ', NULL),
+            ('BRAND_COLOR', '#1E3A8A', 'HI', 'गहरा नीला', NULL),
+            ('BRAND_COLOR', '#2563EB', 'HI', 'नीला', NULL),
+            ('BRAND_COLOR', '#0F766E', 'HI', 'टील', NULL),
+            ('BRAND_COLOR', '#15803D', 'HI', 'हरा', NULL),
+            ('BRAND_COLOR', '#B45309', 'HI', 'एम्बर', NULL),
+            ('BRAND_COLOR', '#B91C1C', 'HI', 'लाल', NULL),
+            ('BRAND_COLOR', '#7C3AED', 'HI', 'बैंगनी', NULL),
+            ('BRAND_COLOR', '#334155', 'HI', 'स्लेटी', NULL),
+            ('INDIAN_STATE', '01', 'HI', 'जम्मू और कश्मीर', NULL),
+            ('INDIAN_STATE', '02', 'HI', 'हिमाचल प्रदेश', NULL),
+            ('INDIAN_STATE', '03', 'HI', 'पंजाब', NULL),
+            ('INDIAN_STATE', '04', 'HI', 'चंडीगढ़', NULL),
+            ('INDIAN_STATE', '05', 'HI', 'उत्तराखंड', NULL),
+            ('INDIAN_STATE', '06', 'HI', 'हरियाणा', NULL),
+            ('INDIAN_STATE', '07', 'HI', 'दिल्ली', NULL),
+            ('INDIAN_STATE', '08', 'HI', 'राजस्थान', NULL),
+            ('INDIAN_STATE', '09', 'HI', 'उत्तर प्रदेश', NULL),
+            ('INDIAN_STATE', '10', 'HI', 'बिहार', NULL),
+            ('INDIAN_STATE', '11', 'HI', 'सिक्किम', NULL),
+            ('INDIAN_STATE', '12', 'HI', 'अरुणाचल प्रदेश', NULL),
+            ('INDIAN_STATE', '13', 'HI', 'नागालैंड', NULL),
+            ('INDIAN_STATE', '14', 'HI', 'मणिपुर', NULL),
+            ('INDIAN_STATE', '15', 'HI', 'मिज़ोरम', NULL),
+            ('INDIAN_STATE', '16', 'HI', 'त्रिपुरा', NULL),
+            ('INDIAN_STATE', '17', 'HI', 'मेघालय', NULL),
+            ('INDIAN_STATE', '18', 'HI', 'असम', NULL),
+            ('INDIAN_STATE', '19', 'HI', 'पश्चिम बंगाल', NULL),
+            ('INDIAN_STATE', '20', 'HI', 'झारखंड', NULL),
+            ('INDIAN_STATE', '21', 'HI', 'ओडिशा', NULL),
+            ('INDIAN_STATE', '22', 'HI', 'छत्तीसगढ़', NULL),
+            ('INDIAN_STATE', '23', 'HI', 'मध्य प्रदेश', NULL),
+            ('INDIAN_STATE', '24', 'HI', 'गुजरात', NULL),
+            ('INDIAN_STATE', '26', 'HI', 'दादरा और नगर हवेली और दमन और दीव', NULL),
+            ('INDIAN_STATE', '27', 'HI', 'महाराष्ट्र', NULL),
+            ('INDIAN_STATE', '29', 'HI', 'कर्नाटक', NULL),
+            ('INDIAN_STATE', '30', 'HI', 'गोवा', NULL),
+            ('INDIAN_STATE', '31', 'HI', 'लक्षद्वीप', NULL),
+            ('INDIAN_STATE', '32', 'HI', 'केरल', NULL),
+            ('INDIAN_STATE', '33', 'HI', 'तमिलनाडु', NULL),
+            ('INDIAN_STATE', '34', 'HI', 'पुडुचेरी', NULL),
+            ('INDIAN_STATE', '35', 'HI', 'अंडमान और निकोबार द्वीप समूह', NULL),
+            ('INDIAN_STATE', '36', 'HI', 'तेलंगाना', NULL),
+            ('INDIAN_STATE', '37', 'HI', 'आंध्र प्रदेश', NULL),
+            ('INDIAN_STATE', '38', 'HI', 'लद्दाख', NULL),
+            ('GST_MODE', 'PER_CHARGE', 'HI', 'हर चार्ज पर अलग GST', NULL),
+            ('GST_MODE', 'COMMON', 'HI', 'सभी चार्ज पर एक जैसा GST', NULL),
+            ('QUOTE_TYPE', 'MOVE', 'HI', 'घर / ऑफिस शिफ्टिंग', NULL),
+            ('QUOTE_TYPE', 'FREIGHT', 'HI', 'माल भाड़ा', NULL),
+            ('CHARGE_HEAD', 'TRANSPORT', 'HI', 'ट्रांसपोर्टेशन', NULL),
+            ('CHARGE_HEAD', 'PACKING', 'HI', 'पैकिंग', NULL),
+            ('CHARGE_HEAD', 'LOADING', 'HI', 'लोडिंग', NULL),
+            ('CHARGE_HEAD', 'UNLOADING', 'HI', 'अनलोडिंग', NULL),
+            ('CHARGE_HEAD', 'UNPACKING', 'HI', 'अनपैकिंग और सामान जमाना', NULL),
+            ('CHARGE_HEAD', 'CAR_TRANSPORT', 'HI', 'कार / बाइक ट्रांसपोर्ट', NULL),
+            ('CHARGE_HEAD', 'STORAGE', 'HI', 'स्टोरेज', NULL),
+            ('CHARGE_HEAD', 'INSURANCE', 'HI', 'ट्रांज़िट बीमा', NULL),
+            ('CHARGE_HEAD', 'FREIGHT', 'HI', 'भाड़ा', NULL),
+            ('CHARGE_HEAD', 'DETENTION', 'HI', 'गाड़ी रुकाई (डिटेंशन)', NULL),
+            ('CHARGE_HEAD', 'OTHER', 'HI', 'अन्य चार्ज', NULL),
+            ('RATE_BASIS', 'LUMP_SUM', 'HI', 'कुल रकम', NULL),
+            ('RATE_BASIS', 'PER_TRIP', 'HI', 'प्रति ट्रिप', NULL),
+            ('RATE_BASIS', 'PER_TON', 'HI', 'प्रति टन', NULL),
+            ('RATE_BASIS', 'PER_KG', 'HI', 'प्रति किलो', NULL),
+            ('RATE_BASIS', 'PER_KM', 'HI', 'प्रति किमी', NULL),
+            ('RATE_BASIS', 'PER_ARTICLE', 'HI', 'प्रति नग', NULL),
+            ('RATE_BASIS', 'PER_DAY', 'HI', 'प्रति दिन', NULL),
+            ('RATE_BASIS', 'PERCENT', 'HI', 'घोषित मूल्य का प्रतिशत', NULL),
+            ('QUOTATION_STATUS', 'DRAFT', 'HI', 'ड्राफ्ट', NULL),
+            ('QUOTATION_STATUS', 'SENT', 'HI', 'भेजा गया', NULL),
+            ('QUOTATION_STATUS', 'ACCEPTED', 'HI', 'मंज़ूर', NULL),
+            ('QUOTATION_STATUS', 'REJECTED', 'HI', 'नामंज़ूर', NULL),
+            ('QUOTATION_STATUS', 'EXPIRED', 'HI', 'समय सीमा खत्म', NULL),
+            ('QUOTATION_STATUS', 'SUPERSEDED', 'HI', 'नए कोटेशन से बदला', NULL),
+            ('QUOTE_REJECT_REASON', 'PRICE_HIGH', 'HI', 'रेट ज़्यादा है', NULL),
+            ('QUOTE_REJECT_REASON', 'OTHER_VENDOR', 'HI', 'दूसरी कंपनी चुनी', NULL),
+            ('QUOTE_REJECT_REASON', 'CANCELLED', 'HI', 'शिफ्टिंग या लोड रद्द', NULL),
+            ('QUOTE_REJECT_REASON', 'DATES_CHANGED', 'HI', 'तारीख बदल गई', NULL),
+            ('QUOTE_REJECT_REASON', 'OTHER', 'HI', 'अन्य', NULL),
+            ('ITEM_VOLUME', 'SOFA_3', 'HI', 'सोफ़ा (3 सीट)', NULL),
+            ('ITEM_VOLUME', 'SOFA_2', 'HI', 'सोफ़ा (2 सीट)', NULL),
+            ('ITEM_VOLUME', 'SOFA_1', 'HI', 'सोफ़ा (1 सीट)', NULL),
+            ('ITEM_VOLUME', 'BED_DOUBLE', 'HI', 'डबल बेड', NULL),
+            ('ITEM_VOLUME', 'BED_SINGLE', 'HI', 'सिंगल बेड', NULL),
+            ('ITEM_VOLUME', 'MATTRESS', 'HI', 'गद्दा', NULL),
+            ('ITEM_VOLUME', 'WARDROBE_2', 'HI', 'अलमारी (2 दरवाज़े)', NULL),
+            ('ITEM_VOLUME', 'WARDROBE_3', 'HI', 'अलमारी (3 दरवाज़े)', NULL),
+            ('ITEM_VOLUME', 'DINING_TABLE', 'HI', 'डाइनिंग टेबल', NULL),
+            ('ITEM_VOLUME', 'CHAIR', 'HI', 'कुर्सी', NULL),
+            ('ITEM_VOLUME', 'CENTER_TABLE', 'HI', 'सेंटर टेबल', NULL),
+            ('ITEM_VOLUME', 'TV_UNIT', 'HI', 'टीवी यूनिट', NULL),
+            ('ITEM_VOLUME', 'TV', 'HI', 'टेलीविज़न', NULL),
+            ('ITEM_VOLUME', 'FRIDGE_DOUBLE', 'HI', 'फ्रिज (डबल डोर)', NULL),
+            ('ITEM_VOLUME', 'FRIDGE_SINGLE', 'HI', 'फ्रिज (सिंगल डोर)', NULL),
+            ('ITEM_VOLUME', 'WASHING_MACHINE', 'HI', 'वॉशिंग मशीन', NULL),
+            ('ITEM_VOLUME', 'MICROWAVE', 'HI', 'माइक्रोवेव', NULL),
+            ('ITEM_VOLUME', 'AC', 'HI', 'एसी (स्प्लिट)', NULL),
+            ('ITEM_VOLUME', 'BOOKSHELF', 'HI', 'बुकशेल्फ़', NULL),
+            ('ITEM_VOLUME', 'STUDY_TABLE', 'HI', 'स्टडी / ऑफिस टेबल', NULL),
+            ('ITEM_VOLUME', 'CARTON_LARGE', 'HI', 'कार्टन (बड़ा)', NULL),
+            ('ITEM_VOLUME', 'CARTON_MEDIUM', 'HI', 'कार्टन (मध्यम)', NULL),
+            ('ITEM_VOLUME', 'TWO_WHEELER', 'HI', 'दोपहिया वाहन', NULL),
+            ('ITEM_VOLUME', 'GAS_CYLINDER', 'HI', 'गैस सिलेंडर', NULL),
+            ('ITEM_VOLUME', 'OTHER', 'HI', 'अन्य सामान', NULL),
+            ('TRUCK_SIZE', 'MINI', 'HI', 'मिनी ट्रक (टाटा एस)', NULL),
+            ('TRUCK_SIZE', 'PICKUP_8FT', 'HI', 'पिकअप 8 फुट', NULL),
+            ('TRUCK_SIZE', 'TRUCK_14FT', 'HI', '14 फुट ट्रक', NULL),
+            ('TRUCK_SIZE', 'TRUCK_17FT', 'HI', '17 फुट ट्रक', NULL),
+            ('TRUCK_SIZE', 'TRUCK_19FT', 'HI', '19 फुट ट्रक', NULL),
+            ('TRUCK_SIZE', 'CONTAINER_20FT', 'HI', '20 फुट कंटेनर', NULL),
+            ('TRUCK_SIZE', 'TRUCK_22FT', 'HI', '22 फुट ट्रक', NULL),
+            ('TRUCK_SIZE', 'TRUCK_24FT', 'HI', '24 फुट ट्रक', NULL),
+            ('TRUCK_SIZE', 'CONTAINER_32FT', 'HI', '32 फुट कंटेनर', NULL),
+            ('APP_LANGUAGE', 'EN', 'HI', 'English', NULL),
+            ('APP_LANGUAGE', 'HI', 'HI', 'हिन्दी', NULL),
+            ('DOCUMENT_LANGUAGE', 'EN', 'HI', 'अंग्रेज़ी', NULL),
+            ('DOCUMENT_LANGUAGE', 'HI', 'HI', 'हिन्दी', NULL),
+            ('DOCUMENT_LANGUAGE', 'BILINGUAL', 'HI', 'हिन्दी और अंग्रेज़ी दोनों', NULL),
+            ('DOC_STATUS_STAMP', 'DRAFT', 'HI', 'ड्राफ्ट', NULL),
+            ('DOC_STATUS_STAMP', 'CANCELLED', 'HI', 'रद्द', NULL),
+            ('DOC_STATUS_STAMP', 'PAID', 'HI', 'भुगतान हुआ', NULL),
+            ('DOC_STATUS_STAMP', 'ACCEPTED', 'HI', 'मंज़ूर', NULL),
+            ('DOC_STATUS_STAMP', 'REJECTED', 'HI', 'नामंज़ूर', NULL),
+            ('DOC_STATUS_STAMP', 'EXPIRED', 'HI', 'समय सीमा खत्म', NULL),
+            ('DOC_STATUS_STAMP', 'DELIVERED', 'HI', 'डिलीवर', NULL),
+            ('DOC_STATUS_STAMP', 'BOUNCED', 'HI', 'चेक बाउंस', NULL),
+            ('DOC_TITLE', 'QUOTATION', 'HI', 'कोटेशन', NULL),
+            ('DOC_TITLE', 'ESTIMATE', 'HI', 'अनुमान पत्र (एस्टिमेट)', NULL);
+        </sql>
+    </changeSet>
+
+    <changeSet id="I18N_08_HINDI_DESCRIPTIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list_i18n"/>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('BUSINESS_TYPE', 'PACKERS_MOVERS', 'HI', NULL, 'घर और ऑफिस शिफ्टिंग: सर्वे, कोटेशन, पैकिंग लिस्ट, एलआर और इनवॉइस।'),
+            ('BUSINESS_TYPE', 'TRANSPORT', 'HI', NULL, 'व्यापारियों का माल: बुकिंग, एलआर/बिल्टी, चालान, POD और भाड़ा बिल।'),
+            ('BUSINESS_TYPE', 'BOTH', 'HI', NULL, 'आप शिफ्टिंग भी करते हैं और माल भी ढोते हैं। सभी मॉड्यूल मिलेंगे।'),
+            ('GST_REG_TYPE', 'UNREGISTERED', 'HI', NULL, 'बिना GST का सादा बिल बनेगा।'),
+            ('GTA_TAX_MODE', 'RCM', 'HI', NULL, 'ज़्यादातर ट्रांसपोर्टर यही चुनते हैं।'),
+            ('GTA_TAX_MODE', 'FORWARD_5', 'HI', NULL, 'हर साल घोषणा (Annexure V) देनी होती है।'),
+            ('GTA_TAX_MODE', 'FORWARD_18', 'HI', NULL, 'हर साल घोषणा (Annexure V) देनी होती है।'),
+            ('TEMPLATE_STYLE', 'CLASSIC', 'HI', NULL, 'पूरा बॉक्स वाला, छपी बिल्टी या बिल बुक जैसा। फोटोकॉपी में भी साफ़।'),
+            ('TEMPLATE_STYLE', 'MODERN', 'HI', NULL, 'ऊपर आपके ब्रांड रंग की पट्टी। WhatsApp और ईमेल के लिए अच्छा।'),
+            ('TEMPLATE_STYLE', 'MINIMAL', 'HI', NULL, 'काला टेक्स्ट और पतली लाइनें। ब्लैक-एंड-व्हाइट प्रिंटर में सबसे कम स्याही।'),
+            ('DOCUMENT_LANGUAGE', 'BILINGUAL', 'HI', NULL, 'हर लेबल हिन्दी और अंग्रेज़ी दोनों में।')
+            ON DUPLICATE KEY UPDATE description = VALUES(description);
+        </sql>
+    </changeSet>
+
+    <changeSet id="I18N_09_HINDI_G1" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list_i18n"/>
+        </preConditions>
+        <sql>
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('GST_DECLARATION', 'UNREGISTERED', 'HI', 'GST में रजिस्टर्ड नहीं', 'हम GST में रजिस्टर्ड नहीं हैं, इसलिए इस पर कोई GST नहीं लिया गया है।'),
+            ('GST_DECLARATION', 'GTA_FORWARD_5', 'HI', 'GTA घोषणा (फॉरवर्ड चार्ज 5%)', 'घोषणा: हमने इस वित्त वर्ष के लिए माल ढुलाई सेवा पर फॉरवर्ड चार्ज में 5% GST भरना चुना है, और इन सेवाओं में लगे सामान और सेवाओं पर इनपुट टैक्स क्रेडिट नहीं लिया है।'),
+            ('GST_DECLARATION', 'GTA_FORWARD_18', 'HI', 'GTA घोषणा (फॉरवर्ड चार्ज 18%)', 'घोषणा: हमने इस वित्त वर्ष के लिए माल ढुलाई सेवा पर फॉरवर्ड चार्ज में 18% GST भरना चुना है।');
+        </sql>
+    </changeSet>
+</databaseChangeLog>

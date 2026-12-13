@@ -110,6 +110,11 @@
   .ann td { padding: 3px 5px; border-bottom: 1px solid #e1e4ea; }
   .s-classic .tsum th, .s-classic .tsum td { border: 1px solid #222; }
   .s-minimal .tsum th { border-bottom: 1.5px solid #111; }
+  /* Phase G1: verify QR, GST declaration and status stamp */
+  .sig > .s:last-child { order: 2; }
+  .vqr { order: 1; text-align: center; font-size: 8px; color: #777; }
+  .vqr img { width: 52px; height: 52px; display: block; margin: 0 auto 2px; }
+  .decl { font-size: 8.5px; color: #333; margin-top: 7px; border-left: 2px solid var(--brand); padding: 2px 0 2px 7px; break-inside: avoid; }
 </style>
 </head>
 <body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#1f4e79')}"
@@ -174,7 +179,9 @@
     <div class="box" style="margin-top:6px" th:if="${receipt.notes != null and receipt.notes != ''}"><div class="lab">Notes</div><div class="pre" th:text="${receipt.notes}"></div></div>
     <div class="mu sm" style="margin-top:6px" th:if="${receipt.chequeDate != null}">Cheque payments are subject to realisation.</div>
 
+  <div class="decl" th:if="${gstDeclaration != null}" th:text="${gstDeclaration}"></div>
   <div class="sig">
+    <div class="vqr" th:if="${verifyQrBase64 != null}"><img th:src="'data:image/png;base64,' + ${verifyQrBase64}"/><span>Scan to verify</span></div>
     <div class="s"></div>
     <div class="s">
       <img class="seal" th:if="${company.sealBase64 != null}" th:src="'data:image/png;base64,' + ${company.sealBase64}"/>
@@ -186,7 +193,7 @@
   </div>
     <div class="foot"><span th:text="${'Receipt ' + receipt.receiptNo + ' · amounts in Indian Rupees'}"></span><span>This is a computer generated receipt.</span></div>
   </div>
-  <div class="stamp" th:if="${receipt.cancelled}" th:text="${#strings.toUpperCase(receipt.statusLabel)}">CANCELLED</div>
+  <div class="stamp" th:if="${stamp != null}" th:style="${'color:' + stamp.color}" th:text="${stamp.label}">DRAFT</div>
 </div></div>
 </body>
 </html>

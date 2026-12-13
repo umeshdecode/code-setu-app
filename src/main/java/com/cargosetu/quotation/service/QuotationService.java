@@ -488,7 +488,33 @@ public class QuotationService {
         shifting.put("shiftingStartDate", fmt(q.getMoveDate()));
         vars.put("shifting", shifting);
         vars.put("charges", legacyCharges(q));
+
+        // Phase G1: "ESTIMATE" for a business not registered under GST; UPI QR for the advance.
+        Company company = companyRepository.findById(q.getCompanyId()).orElse(null);
+        boolean unregistered = company != null && !taxService.chargesTax(company)
+                && (StringUtils.hasText(company.getGstRegType())
+                ? !options.requiresGstin(company.getGstRegType())
+                : !StringUtils.hasText(company.getGstNumber()));
+        String titleCode = unregistered ? "ESTIMATE" : "QUOTATION";
+        quotation.put("title", options.find(OptionLists.DOC_TITLE, titleCode).map(o -> o.getLabel()).orElse(titleCode));
+        quotation.put("estimate", unregistered);
+        String upiQr = null;
+        BigDecimal advance = nz(q.getAdvanceAmount());
+        if (company != null && StringUtils.hasText(company.getUpiId()) && advance.signum() > 0
+                && !List.of(QuotationStatus.REJECTED, QuotationStatus.EXPIRED, QuotationStatus.SUPERSEDED).contains(q.getStatus())) {
+            String name = StringUtils.hasText(company.getTradeName()) ? company.getTradeName() : company.getCompanyName();
+            String link = "upi://pay?pa=" + enc(company.getUpiId().trim())
+                    + "&pn=" + enc(name == null ? "" : name)
+                    + "&am=" + advance.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+                    + "&cu=INR&tn=" + enc("Advance " + displayNo(q));
+            upiQr = com.cargosetu.utils.QrCodes.pngBase64(link, 240);
+        }
+        vars.put("upiQrBase64", upiQr);
         return vars;
+    }
+
+    private static String enc(String s) {
+        return java.net.URLEncoder.encode(s, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     /** The old charges variables (transportCharge, packingCharge...) built from lines, for older templates. */

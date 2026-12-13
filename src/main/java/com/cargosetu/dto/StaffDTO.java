@@ -33,6 +33,8 @@ public class StaffDTO {
      * Read-only for clients — it is regenerated on every read and ignored on writes.
      */
     private String profileImageUrl;
+    /** APP_LANGUAGE code (EN, HI). Change it with PUT /api/v2/cargosetu/profile/language. */
+    private String preferredLanguage;
     /** Raw S3 object key of the profile photo. This is what is persisted. */
     private String profileImageKey;
     private String alternateMobile;
