@@ -112,6 +112,11 @@
   .ann td { padding: 3px 5px; border-bottom: 1px solid #e1e4ea; }
   .s-classic .tsum th, .s-classic .tsum td { border: 1px solid #222; }
   .s-minimal .tsum th { border-bottom: 1.5px solid #111; }
+  /* Phase G1: verify QR, GST declaration and status stamp */
+  .sig > .s:last-child { order: 2; }
+  .vqr { order: 1; text-align: center; font-size: 8px; color: #777; }
+  .vqr img { width: 52px; height: 52px; display: block; margin: 0 auto 2px; }
+  .decl { font-size: 8.5px; color: #333; margin-top: 7px; border-left: 2px solid var(--brand); padding: 2px 0 2px 7px; break-inside: avoid; }
 </style>
 </head>
 <body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#1f4e79')}"
@@ -127,17 +132,17 @@
       <div class="lg" th:if="${company.legalName != null and company.legalName != '' and company.legalName != coName}" th:text="${company.legalName}"></div>
       <div th:text="${company.address}"></div>
       <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
-      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"> · PAN <span th:text="${company.panNumber}"></span></th:block></div>
+      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"><span th:if="${company.gstNumber != null and company.gstNumber != ''}"> · </span>PAN <span th:text="${company.panNumber}"></span></th:block></div>
       <div><span th:text="${company.contactNo1}"></span><span th:if="${company.companyEmail != null and company.companyEmail != ''}" th:text="${' · ' + company.companyEmail}"></span><span th:if="${company.website != null and company.website != ''}" th:text="${' · ' + company.website}"></span></div>
     </div>
     <div class="dt">
       <h1 th:text="${invoice.title}">TAX INVOICE</h1>
       <div class="copy" th:style="${copy.color != null ? '--copy:' + copy.color : null}" th:text="${copy.label}">Original for recipient</div>
       <table class="kv">
-        <tr><td class="mu">Invoice no.</td><td class="v" th:text="${invoice.displayNo}"></td></tr>
+        <tr><td class="mu" th:text="${invoice.plainBill == true ? 'Bill no.' : 'Invoice no.'}">Invoice no.</td><td class="v" th:text="${invoice.displayNo}"></td></tr>
         <tr><td class="mu">Date</td><td class="v" th:text="${invoice.invoiceDate}"></td></tr>
         <tr th:if="${invoice.dueDate != null}"><td class="mu">Due date</td><td class="v" th:text="${invoice.dueDate}"></td></tr>
-        <tr th:if="${invoice.placeOfSupplyName != null}"><td class="mu">Place of supply</td><td class="v" th:text="${invoice.placeOfSupplyName}"></td></tr>
+        <tr th:if="${invoice.placeOfSupplyName != null and invoice.plainBill != true}"><td class="mu">Place of supply</td><td class="v" th:text="${invoice.placeOfSupplyName}"></td></tr>
         <tr th:unless="${invoice.billOfSupply}"><td class="mu">Reverse charge</td><td class="v" th:text="${invoice.reverseChargeText}"></td></tr>
       </table>
     </div>
@@ -169,14 +174,14 @@
 
     <table class="lines">
       <thead><tr>
-        <th>#</th><th>Description</th><th>SAC</th><th class="r">Qty</th><th class="r">Rate</th>
+        <th>#</th><th>Description</th><th th:unless="${invoice.plainBill == true}">SAC</th><th class="r">Qty</th><th class="r">Rate</th>
         <th class="r" th:if="${invoice.taxMode != 'NONE'}">GST</th><th class="r">Amount</th>
       </tr></thead>
       <tbody>
       <tr th:each="l, s : ${lines}">
         <td th:text="${s.count}"></td>
         <td><b th:text="${l.description}"></b><span th:if="${l.reverseCharge}" class="mu sm"> (reverse charge)</span></td>
-        <td th:text="${l.sacCode}"></td>
+        <td th:unless="${invoice.plainBill == true}" th:text="${l.sacCode}"></td>
         <td class="r nw" th:text="${l.quantityText}"></td>
         <td class="r nw" th:text="${l.rateText != null ? l.rateText : inr.format(l.rate)}"></td>
         <td class="r nw" th:if="${invoice.taxMode != 'NONE'}" th:text="${l.gstApplicable == false ? 'No GST' : l.gstRate + '%'}"></td>
@@ -199,7 +204,7 @@
         </table>
         <div class="mu sm" style="margin-top:4px" th:if="${invoice.rcmNote != null}" th:text="${invoice.rcmNote}"></div>
         <div class="mu sm" style="margin-top:4px" th:if="${invoice.compositionNote != null}" th:text="${invoice.compositionNote}"></div>
-        <div class="mu sm" style="margin-top:4px" th:if="${invoice.billOfSupply and invoice.compositionNote == null}">GST is not charged on this bill of supply.</div>
+        <div class="mu sm" style="margin-top:4px" th:if="${invoice.billOfSupply and invoice.compositionNote == null and invoice.plainBill != true}">GST is not charged on this bill of supply.</div>
         <div class="box" style="margin-top:6px" th:if="${invoice.notes != null and invoice.notes != ''}"><div class="lab">Notes</div><div class="pre" th:text="${invoice.notes}"></div></div>
       </div>
       <table class="tot">
@@ -239,7 +244,9 @@
       <img th:if="${einvoiceQrBase64 != null}" th:src="'data:image/png;base64,' + ${einvoiceQrBase64}"/>
       <div class="irn"><div class="lab">E-invoice</div><div th:text="${'IRN ' + invoice.irn}"></div></div>
     </div>
+  <div class="decl" th:if="${gstDeclaration != null}" th:text="${gstDeclaration}"></div>
   <div class="sig">
+    <div class="vqr" th:if="${verifyQrBase64 != null}"><img th:src="'data:image/png;base64,' + ${verifyQrBase64}"/><span>Scan to verify</span></div>
     <div class="s"><div class="ln">Receiver's signature<div class="mu">Name and date</div></div></div>
     <div class="s">
       <img class="seal" th:if="${company.sealBase64 != null}" th:src="'data:image/png;base64,' + ${company.sealBase64}"/>
@@ -249,11 +256,9 @@
         <div class="mu" th:text="${company.signatoryDesignation != null ? company.signatoryDesignation : 'Authorised signatory'}"></div></div>
     </div>
   </div>
-    <div class="foot"><span th:text="${invoice.title + ' ' + invoice.displayNo + ' · amounts in Indian Rupees'}"></span><span>This is a computer generated invoice.</span></div>
+    <div class="foot"><span th:text="${invoice.title + ' ' + invoice.displayNo + ' · amounts in Indian Rupees'}"></span><span th:text="${invoice.plainBill == true ? 'This is a computer generated bill.' : 'This is a computer generated invoice.'}">This is a computer generated invoice.</span></div>
   </div>
-  <div class="stamp" th:if="${invoice.draft}">DRAFT</div>
-  <div class="stamp" th:if="${invoice.cancelled}">CANCELLED</div>
-  <div class="stamp paid" th:if="${invoice.paid}">PAID</div>
+  <div class="stamp" th:if="${stamp != null}" th:style="${'color:' + stamp.color}" th:text="${stamp.label}">DRAFT</div>
 </div></div>
 
 <div class="page" th:if="${lrs != null and !#lists.isEmpty(lrs)}"><div class="frame"><div class="body">

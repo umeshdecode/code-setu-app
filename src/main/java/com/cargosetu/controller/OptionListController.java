@@ -1,6 +1,10 @@
 package com.cargosetu.controller;
 
+import com.cargosetu.i18n.I18nService;
+import com.cargosetu.i18n.Lang;
 import com.cargosetu.model.OptionItem;
+import com.cargosetu.model.OptionItemI18n;
+import com.cargosetu.repo.OptionItemI18nRepository;
 import com.cargosetu.repo.OptionItemRepository;
 import com.cargosetu.service.OptionCatalog;
 import com.cargosetu.service.OptionListService;
@@ -19,7 +23,8 @@ import java.util.regex.Pattern;
 
 /**
  * Dropdown/option lists served from {@code tblm_option_list}.
- * Apps: GET /api/v2/cargosetu/options/{listCode} or ?lists=A,B.
+ * Apps: GET /api/v2/cargosetu/options/{listCode} or ?lists=A,B. Labels follow Accept-Language
+ * (hi gives Hindi from {@code tblm_option_list_i18n}, falling back to English); labelEn is always English.
  * Admin: /api/admin/options (SUPERADMIN) to add, edit or deactivate options without a release.
  */
 @RestController
@@ -32,12 +37,15 @@ public class OptionListController {
     private final OptionListService optionListService;
     private final OptionCatalog optionCatalog;
     private final OptionItemRepository repository;
+    private final OptionItemI18nRepository i18nRepository;
+    private final I18nService i18n;
 
     @GetMapping("/api/v2/cargosetu/options/{listCode}")
     public ResponseEntity<GenericDataDTO> getList(@PathVariable String listCode) {
         List<Map<String, Object>> rows = new ArrayList<>();
+        String lang = Lang.current();
         for (OptionItem o : optionListService.list(listCode.toUpperCase())) {
-            rows.add(OptionListService.view(o));
+            rows.add(localized(o, lang));
         }
         GenericDataDTO response = ok("Options fetched");
         response.setDataList(rows);
@@ -48,11 +56,12 @@ public class OptionListController {
     @GetMapping("/api/v2/cargosetu/options")
     public ResponseEntity<GenericDataDTO> getLists(@RequestParam("lists") List<String> lists) {
         Map<String, Object> result = new LinkedHashMap<>();
+        String lang = Lang.current();
         for (String code : lists) {
             String listCode = code.trim().toUpperCase();
             List<Map<String, Object>> rows = new ArrayList<>();
             for (OptionItem o : optionListService.list(listCode)) {
-                rows.add(OptionListService.view(o));
+                rows.add(localized(o, lang));
             }
             result.put(listCode, rows);
         }
@@ -109,6 +118,61 @@ public class OptionListController {
         GenericDataDTO response = ok("Option updated");
         response.setData(OptionListService.view(optionCatalog.save(existing)));
         return ResponseEntity.ok(response);
+    }
+
+    /** Translations of one option: GET [{lang,label,description}], PUT /{lang} {label, description}. */
+    @GetMapping("/api/admin/options/{id}/i18n")
+    public ResponseEntity<GenericDataDTO> translations(@PathVariable Long id) {
+        OptionItem o = repository.findById(id).orElse(null);
+        if (o == null) return badRequest("Option not found");
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (OptionItemI18n t : i18nRepository.findByListCodeAndLang(o.getListCode(), Lang.HI)) {
+            if (!t.getCode().equals(o.getCode())) continue;
+            Map<String, Object> v = new LinkedHashMap<>();
+            v.put("lang", t.getLang());
+            v.put("label", t.getLabel());
+            v.put("description", t.getDescription());
+            rows.add(v);
+        }
+        GenericDataDTO response = ok("Translations fetched");
+        response.setDataList(rows);
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/api/admin/options/{id}/i18n/{lang}")
+    public ResponseEntity<GenericDataDTO> saveTranslation(@PathVariable Long id, @PathVariable String lang,
+                                                          @RequestBody Map<String, String> body) {
+        OptionItem o = repository.findById(id).orElse(null);
+        if (o == null) return badRequest("Option not found");
+        String code = lang == null ? null : lang.trim().toUpperCase();
+        if (code == null || Lang.EN.equals(code) || !optionListService.isValid("APP_LANGUAGE", code)) {
+            return badRequest("Unknown language: " + lang);
+        }
+        String label = body.get("label");
+        if (label != null && label.length() > 150) return badRequest("label is too long (max 150 characters)");
+        OptionItemI18n t = i18nRepository.findByListCodeAndCodeAndLang(o.getListCode(), o.getCode(), code)
+                .orElseGet(OptionItemI18n::new);
+        t.setListCode(o.getListCode());
+        t.setCode(o.getCode());
+        t.setLang(code);
+        t.setLabel(label == null || label.isBlank() ? null : label.trim());
+        String description = body.get("description");
+        t.setDescription(description == null || description.isBlank() ? null : description.trim());
+        OptionItemI18n saved = optionCatalog.saveTranslation(t);
+        GenericDataDTO response = ok("Translation saved");
+        response.setData(Map.of("lang", saved.getLang(), "label", String.valueOf(saved.getLabel())));
+        return ResponseEntity.ok(response);
+    }
+
+    /** The option with label and description in {@code lang}; labelEn keeps the English label. */
+    private Map<String, Object> localized(OptionItem o, String lang) {
+        Map<String, Object> v = OptionListService.view(o);
+        v.put("labelEn", o.getLabel());
+        if (!Lang.isEnglish(lang)) {
+            v.put("label", i18n.optionLabel(o, lang));
+            v.put("description", i18n.optionDescription(o, lang));
+        }
+        return v;
     }
 
     private static String validate(OptionItem o) {

@@ -83,11 +83,13 @@ public class PaymentController {
     @PreAuthorize(VIEW)
     @GetMapping(value = "/{uuid}/pdf", produces = {MediaType.APPLICATION_PDF_VALUE, MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<?> pdf(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid,
-                                 @RequestParam(required = false) Long templateId) {
+                                 @RequestParam(required = false) Long templateId,
+                                 @RequestParam(required = false) String lang) {
         return file("Receipt PDF", MediaType.APPLICATION_PDF, null, () -> {
             Payment p = service.entity(user, uuid);
             return templateService.renderDocument(p.getCompanyId(), "RECEIPT", STANDARD_TEMPLATE, templateId,
-                    service.templateVariables(p));
+                    service.templateVariables(p), com.cargosetu.template.DocumentPrint.of(lang, p.getStatus(),
+                            com.cargosetu.verify.DocumentVerifyService.RECEIPT, p.getUuid()));
         });
     }
 }

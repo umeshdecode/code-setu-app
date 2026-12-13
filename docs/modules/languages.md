@@ -1,0 +1,56 @@
+# Hindi and English (Phase G2)
+
+Each user runs the apps in English or Hindi. Printed PDFs have their own language
+(English, Hindi or both), set per company and changeable at print time.
+
+## How the language travels
+
+| What | Where |
+|---|---|
+| User's choice | `tblm_staff.preferred_language` (APP_LANGUAGE code `EN` / `HI`; null = not chosen, apps use the phone language) |
+| Change it | `GET` / `PUT /api/v2/cargosetu/profile/language` body `{"language":"HI"}` (customers update `tblm_customers.preferred_language`) |
+| Login | `TokenResponse.preferredLanguage`; `/staff/myprofile` has `preferredLanguage` too |
+| Every call | the apps send `Accept-Language: hi` or `en` (`LocaleConfig`, `Lang.current()`) |
+| Customer messages | `tblm_customers.preferred_language` (CustomerDTO `preferredLanguage`) |
+| PDFs | `tblmcompany.document_language` (DOCUMENT_LANGUAGE: `EN`, `HI`, `BILINGUAL`); every PDF endpoint takes `?lang=` to override |
+
+`GET /api/v2/cargosetu/options/APP_LANGUAGE` is public (login screen). Its meta has
+`locale` (`en`, `hi`) and `native` (the language's own name).
+
+## Option lists
+
+`tblm_option_list_i18n (list_code, code, lang, label, description)` holds translations.
+`GET /options...` returns `label` / `description` in the caller's language with English
+fallback, and always `labelEn`. Apps keep storing codes, never labels.
+
+Admin (SUPERADMIN): `GET /api/admin/options/{id}/i18n`, `PUT /api/admin/options/{id}/i18n/HI`
+`{"label": "...", "description": "..."}`. The table is utf8mb4 even on a latin1 database.
+
+The Hindi seeded by `i18n.changelog.xml` is a draft: review it with a native speaker.
+
+## Server messages
+
+Controllers keep writing English. `ApiMessageLocalizer` (a `ResponseBodyAdvice`) translates
+`responseMessege` / `responseMessage` of `GenericDataDTO` and `ApiResponseDto` when the caller
+asked for Hindi. Phrases live in `src/main/resources/i18n/phrases_hi.tsv`:
+
+```
+English<TAB>Hindi
+{} not found<TAB>{} नहीं मिला
+```
+
+Matching ignores case and extra spaces. `{}` keeps the words in that place (translated as well
+when they are a known phrase). A message without a phrase stays English.
+
+## PDFs
+
+`TemplateService.renderDocument(..., DocumentPrint)` renders the template in English, then
+`DocumentLocalizer` replaces every text between tags that matches a phrase (the phrase file plus
+every translated option label). Text people typed has no phrase and stays as written.
+Bilingual prints fixed labels as `English / हिन्दी` and data-holding text once, in Hindi.
+Hindi output embeds Noto Sans Devanagari (`src/main/resources/fonts`, SIL OFL) with a
+Devanagari-only `unicode-range`, so the server needs no Hindi fonts.
+
+When you add an English label to a built-in template, add its Hindi to `phrases_hi.tsv`:
+`LocalizedDocumentsTest.everyBuiltInLabelHasHindi` fails otherwise. Set `PDF_OUT=/some/dir`
+and run that test class to write sample PDFs.

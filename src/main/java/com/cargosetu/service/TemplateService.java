@@ -64,6 +64,8 @@ public class TemplateService {
     private final OptionListService optionListService;
     private final com.cargosetu.quotation.repository.QuotationRepository quotationRepository;
     private final com.cargosetu.lr.repository.LorryReceiptRepository lorryReceiptRepository;
+    private final com.cargosetu.i18n.I18nService i18nService;
+    private final com.cargosetu.verify.DocumentVerifyService verifyService;
 
     /** S3 config key — maps to bucket "cargosetu-uploads", folder prefix "documents/" */
     private static final String S3_CONFIG_KEY = "DOCUMENTS";
@@ -290,6 +292,11 @@ public class TemplateService {
         return renderDocument(companyId, "QUOTATION", STANDARD_QUOTATION_TEMPLATE, templateId, variables);
     }
 
+    public byte[] renderQuotationRecord(Integer companyId, Long templateId, Map<String, Object> variables,
+                                        com.cargosetu.template.DocumentPrint print) throws Exception {
+        return renderDocument(companyId, "QUOTATION", STANDARD_QUOTATION_TEMPLATE, templateId, variables, print);
+    }
+
     /** Names of the built-in LR and challan templates (Phase D). */
     public static final String STANDARD_LR_TEMPLATE = "Standard LR";
     public static final String STANDARD_CHALLAN_TEMPLATE = "Standard truck hire challan";
@@ -301,6 +308,15 @@ public class TemplateService {
      */
     public byte[] renderDocument(Integer companyId, String type, String standardName, Long templateId,
                                  Map<String, Object> variables) throws Exception {
+        return renderDocument(companyId, type, standardName, templateId, variables, null);
+    }
+
+    /**
+     * Same, plus how to print it: language (EN, HI, BILINGUAL; null = the company default),
+     * a status stamp and the verify QR. Built-in templates get "Page x of y" on A4 pages.
+     */
+    public byte[] renderDocument(Integer companyId, String type, String standardName, Long templateId,
+                                 Map<String, Object> variables, com.cargosetu.template.DocumentPrint print) throws Exception {
         SecurityUtils.verifyCompanyAccess(companyId);
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new RuntimeException("Company not found"));
@@ -342,10 +358,56 @@ public class TemplateService {
         // Built-in templates hold every style; the template row's style code picks one (s-classic, s-modern...).
         String style = tmpl.getStyleCode() != null ? tmpl.getStyleCode() : (defaultStyle != null ? defaultStyle : "MODERN");
         ctx.setVariable("docStyle", "s-" + style.toLowerCase(java.util.Locale.ROOT));
+        String docLang = com.cargosetu.i18n.DocumentLocalizer.normalize(
+                print != null && print.language() != null ? print.language() : company.getDocumentLanguage());
+        ctx.setVariable("docLang", docLang);
+        boolean unregistered = isUnregistered(company);
+        ctx.setVariable("unregistered", unregistered);
+        ctx.setVariable("gstDeclaration", gstDeclaration(company, type, unregistered));
+        ctx.setVariable("stamp", print == null ? null : stamp(print.status()));
+        ctx.setVariable("verifyQrBase64", print == null || print.verifyKind() == null ? null
+                : verifyService.qrBase64(print.verifyKind(), print.uuid()));
         for (Map.Entry<String, Object> e : variables.entrySet()) {
             ctx.setVariable(e.getKey(), e.getValue());
         }
-        return pdfGenerator.generatePdf(renderTemplate(htmlContent, ctx));
+        String html = renderTemplate(htmlContent, ctx);
+        html = com.cargosetu.i18n.DocumentLocalizer.localize(html, i18nService.documentPhrases(com.cargosetu.i18n.Lang.HI), docLang);
+        String footer = com.cargosetu.i18n.DocumentLocalizer.EN.equals(docLang) ? PdfGenerator.FOOTER_EN : PdfGenerator.FOOTER_NUMBERS;
+        return pdfGenerator.generateDocumentPdf(html, footer);
+    }
+
+    /** Not registered under GST: prints a plain Bill or Estimate with no GST fields. */
+    public boolean isUnregistered(Company company) {
+        if (company.getGstRegType() != null && !company.getGstRegType().isBlank()) {
+            return !optionListService.requiresGstin(company.getGstRegType());
+        }
+        return company.getGstNumber() == null || company.getGstNumber().isBlank();
+    }
+
+    /** GST_DECLARATION text for the document: "not registered", or the GTA forward-charge declaration on invoices. */
+    private String gstDeclaration(Company company, String type, boolean unregistered) {
+        String code = null;
+        if (unregistered) {
+            code = "UNREGISTERED";
+        } else if ("INVOICE".equals(type) && company.getGtaTaxMode() != null
+                && optionListService.isGtaBusiness(company.getBusinessType())) {
+            code = "GTA_" + company.getGtaTaxMode();
+        }
+        if (code == null) return null;
+        return optionListService.find(OptionLists.GST_DECLARATION, code)
+                .map(o -> o.getDescription() != null ? o.getDescription() : o.getLabel())
+                .orElse(null);
+    }
+
+    /** {label, color} of the DOC_STATUS_STAMP for a status, or null when that status gets no stamp. */
+    private Map<String, Object> stamp(String status) {
+        if (status == null) return null;
+        return optionListService.find(OptionLists.DOC_STATUS_STAMP, status).map(o -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("label", o.getLabel());
+            m.put("color", OptionListService.parseMeta(o).path("color").asText("rgba(200,0,0,.16)"));
+            return m;
+        }).orElse(null);
     }
 
     /** Sends a quotation PDF to the customer's email. */
@@ -582,12 +644,18 @@ public class TemplateService {
      */
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public byte[] generatePackingListPdf(Long shiftingId, Long templateId) throws Exception {
+        return generatePackingListPdf(shiftingId, templateId, null);
+    }
+
+    /** {@code lang}: EN, HI or BILINGUAL; null uses the company's document language. */
+    public byte[] generatePackingListPdf(Long shiftingId, Long templateId, String lang) throws Exception {
         Shifting shifting = shiftingRepository.findShiftingWithCustomerAndCharges(shiftingId)
                 .orElseThrow(() -> new RuntimeException("Shifting not found"));
         Customer customer = shifting.getCustomer();
         Integer companyId = shifting.getCompanyId() != null ? shifting.getCompanyId() : customer.getCompanyId();
         SecurityUtils.verifyCompanyAccess(companyId);
-        return renderDocument(companyId, "PACKING_LIST", null, templateId, packingListVariables(shifting));
+        return renderDocument(companyId, "PACKING_LIST", null, templateId, packingListVariables(shifting),
+                com.cargosetu.template.DocumentPrint.of(lang, null, null, null));
     }
 
     Map<String, Object> packingListVariables(Shifting shifting) {

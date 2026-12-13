@@ -105,6 +105,8 @@ public class CompanyDTO {
     private String upiId;
     @Pattern(regexp = "^$|#[0-9A-Fa-f]{6}", message = "Brand colour must look like #1A73E8")
     private String brandColor;
+    /** DOCUMENT_LANGUAGE code: EN, HI or BILINGUAL. */
+    private String documentLanguage;
     @Size(max = 2000)
     private String defaultTerms;
     @Size(max = 150)
@@ -164,6 +166,7 @@ public class CompanyDTO {
                 .udyamNo(c.getUdyamNo())
                 .upiId(c.getUpiId())
                 .brandColor(c.getBrandColor())
+                .documentLanguage(c.getDocumentLanguage())
                 .defaultTerms(c.getDefaultTerms())
                 .signatoryName(c.getSignatoryName())
                 .signatoryDesignation(c.getSignatoryDesignation())

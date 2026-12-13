@@ -634,6 +634,7 @@ public class CompanyServImpl implements CompanyService {
                 .udyamNo(company.getUdyamNo())
                 .upiId(company.getUpiId())
                 .brandColor(company.getBrandColor())
+                .documentLanguage(company.getDocumentLanguage())
                 .defaultTerms(company.getDefaultTerms())
                 .signatoryName(company.getSignatoryName())
                 .signatoryDesignation(company.getSignatoryDesignation())
@@ -764,6 +765,12 @@ public class CompanyServImpl implements CompanyService {
         if (c.getBrandColor() != null) {
             c.setBrandColor(blankToNull(c.getBrandColor().toUpperCase()));
         }
+        if (c.getDocumentLanguage() != null) {
+            c.setDocumentLanguage(blankToNull(c.getDocumentLanguage().toUpperCase()));
+            if (c.getDocumentLanguage() != null && !optionListService.isValid(OptionLists.DOCUMENT_LANGUAGE, c.getDocumentLanguage())) {
+                return "Unknown document language: " + c.getDocumentLanguage();
+            }
+        }
         return null;
     }
 
@@ -784,6 +791,7 @@ public class CompanyServImpl implements CompanyService {
         if (dto.getUdyamNo() != null) existing.setUdyamNo(blankToNull(dto.getUdyamNo()));
         if (dto.getUpiId() != null) existing.setUpiId(blankToNull(dto.getUpiId()));
         if (dto.getBrandColor() != null) existing.setBrandColor(blankToNull(dto.getBrandColor()));
+        if (dto.getDocumentLanguage() != null) existing.setDocumentLanguage(blankToNull(dto.getDocumentLanguage()));
         if (dto.getDefaultTerms() != null) existing.setDefaultTerms(blankToNull(dto.getDefaultTerms()));
         if (dto.getSignatoryName() != null) existing.setSignatoryName(blankToNull(dto.getSignatoryName()));
         if (dto.getSignatoryDesignation() != null) {

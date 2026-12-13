@@ -128,6 +128,10 @@ public class Company extends AbstractModel {
     @Column(name = "brand_color", length = 9)
     private String brandColor;
 
+    /** Code from option list DOCUMENT_LANGUAGE (EN, HI, BILINGUAL): the language of printed PDFs. */
+    @Column(name = "document_language", length = 20)
+    private String documentLanguage;
+
     @Column(name = "default_terms", length = 2000)
     private String defaultTerms;
 
@@ -193,6 +197,7 @@ public class Company extends AbstractModel {
         this.udyamNo = companyDto.getUdyamNo();
         this.upiId = companyDto.getUpiId();
         this.brandColor = companyDto.getBrandColor();
+        this.documentLanguage = companyDto.getDocumentLanguage();
         this.defaultTerms = companyDto.getDefaultTerms();
         this.signatoryName = companyDto.getSignatoryName();
         this.signatoryDesignation = companyDto.getSignatoryDesignation();

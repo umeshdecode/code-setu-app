@@ -97,12 +97,17 @@
   .s-minimal .lines td { padding-left: 0; }
   .s-minimal .lines .tf td { background: none; border-top: 1.5px solid #111; }
   .s-minimal .tot .g td { border-top: 1.5px solid #111; }
+  /* Phase G1: verify QR, GST declaration and status stamp */
+  .sig > .s:last-child { order: 2; }
+  .vqr { order: 1; text-align: center; font-size: 8px; color: #777; }
+  .vqr img { width: 52px; height: 52px; display: block; margin: 0 auto 2px; }
+  .decl { font-size: 8.5px; color: #333; margin-top: 7px; border-left: 2px solid var(--brand); padding: 2px 0 2px 7px; break-inside: avoid; }
 </style>
 </head>
 <body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#1f4e79')}"
       th:with="coName=${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">
 <div class="page" th:each="copy : ${copies}" th:style="${'--paper:' + (copy.paper != null ? copy.paper : '#ffffff')}">
-  <div class="stamp" th:if="${lr.cancelled}">CANCELLED</div>
+  <div class="stamp" th:if="${stamp != null}" th:style="${'color:' + stamp.color}" th:text="${stamp.label}">DRAFT</div>
   <div class="frame">
   <div class="hd">
     <div class="logo">
@@ -114,7 +119,7 @@
       <div class="lg" th:if="${company.legalName != null and company.legalName != '' and company.legalName != coName}" th:text="${company.legalName}"></div>
       <div th:text="${company.address}"></div>
       <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
-      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"> · PAN <span th:text="${company.panNumber}"></span></th:block></div>
+      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"><span th:if="${company.gstNumber != null and company.gstNumber != ''}"> · </span>PAN <span th:text="${company.panNumber}"></span></th:block></div>
       <div><span th:text="${company.contactNo1}"></span><span th:if="${company.companyEmail != null and company.companyEmail != ''}" th:text="${' · ' + company.companyEmail}"></span><span th:if="${company.website != null and company.website != ''}" th:text="${' · ' + company.website}"></span></div>
     </div>
     <div class="dt">
@@ -222,6 +227,7 @@
       </div>
     </div>
   <div class="sig">
+    <div class="vqr" th:if="${verifyQrBase64 != null}"><img th:src="'data:image/png;base64,' + ${verifyQrBase64}"/><span>Scan to verify</span></div>
     <div class="s"><div class="ln">Consignor's signature</div></div>
     <div class="s">
       <img class="seal" th:if="${company.sealBase64 != null}" th:src="'data:image/png;base64,' + ${company.sealBase64}"/>

@@ -1,0 +1,300 @@
+# English<TAB>Hindi. {} keeps the words in that place. Matching ignores case and extra spaces.
+# Draft translations: review with a native speaker before release.
+# Document (PDF) labels
+(reverse charge)	(रिवर्स चार्ज)
+A/c	खाता
+Accepted by customer	ग्राहक द्वारा स्वीकृत
+Actual wt	वास्तविक वज़न
+Advance paid	अग्रिम दिया
+Advance received	अग्रिम मिला
+Advance to confirm	बुकिंग के लिए अग्रिम
+Against invoice	इनवॉइस के बदले
+All packages received	सभी पैकेज मिले
+Amount	रकम
+Amount received	मिली रकम
+At delivery	डिलीवरी पर
+Balance	बाकी
+Balance due	बकाया रकम
+Balance payable	देय बाकी
+Bank	बैंक
+Bank details	बैंक विवरण
+Bill to	बिल किसके नाम
+Billing party	बिल पार्टी
+CANCELLED	रद्द
+CONSIGNMENT NOTE	बिल्टी (कंसाइनमेंट नोट)
+Challan no.	चालान नं.
+Charged wt	चार्ज वज़न
+Cheque date	चेक तारीख
+Cheque payments are subject to realisation.	चेक से भुगतान, चेक क्लियर होने पर ही मान्य।
+Company	कंपनी
+Cond.	हालत
+Condition codes:	हालत कोड:
+Consignee	माल पाने वाला (कंसाइनी)
+Consignee's name, signature, date and stamp	कंसाइनी का नाम, हस्ताक्षर, तारीख और मोहर
+Consignment note	बिल्टी
+Consignor	माल भेजने वाला (कंसाइनर)
+Consignor's signature	कंसाइनर के हस्ताक्षर
+Copy	प्रति
+Customer	ग्राहक
+Customer at delivery	डिलीवरी पर ग्राहक
+Customer at loading	लोडिंग पर ग्राहक
+Customer declaration at loading	लोडिंग पर ग्राहक की घोषणा
+DRAFT	ड्राफ्ट
+Damage or shortage noted below	नुकसान या कमी नीचे लिखी है
+Date	तारीख
+Declared value	घोषित मूल्य
+Deliver to	डिलीवरी पता
+Description	विवरण
+Discount	छूट
+Driver	ड्राइवर
+Driver / owner signature	ड्राइवर / मालिक के हस्ताक्षर
+Due date	देय तारीख
+E-invoice	ई-इनवॉइस
+E-way bill	ई-वे बिल
+For	की ओर से
+Freight	भाड़ा
+Freight as agreed	तय भाड़ा
+From	कहाँ से
+GST is charged on the tax invoice, not on this note.	GST टैक्स इनवॉइस पर लगेगा, इस बिल्टी पर नहीं।
+GST is not charged on this bill of supply.	इस बिल ऑफ सप्लाई पर GST नहीं लिया गया है।
+GST is not charged on this quotation.	इस कोटेशन पर GST नहीं लिया गया है।
+GST payable by	GST कौन भरेगा
+GST rate	GST दर
+Goods invoice	माल का इनवॉइस
+I have checked this list. The items, package count and condition noted above are correct. No cash, jewellery, documents or hazardous goods are packed.	मैंने यह लिस्ट जाँच ली है। ऊपर लिखा सामान, पैकेज की गिनती और हालत सही है। नकद, गहने, कागज़ात या खतरनाक सामान पैक नहीं किया गया है।
+Insurance	बीमा
+Invoice	इनवॉइस
+Invoice / declared value	इनवॉइस / घोषित मूल्य
+Invoice date	इनवॉइस तारीख
+Invoice no.	इनवॉइस नं.
+Item	सामान
+Items listed	सामान की संख्या
+Account name: {}	खाते का नाम: {}
+Annexure to {}	{} का अनुलग्नक
+Authorised signatory	अधिकृत हस्ताक्षरकर्ता
+Customer code {}	ग्राहक कोड {}
+DISPATCH CHALLAN	डिस्पैच चालान
+FREIGHT	भाड़ा
+IRN {}	IRN {}
+{} LRs, see annexure	{} एलआर, अनुलग्नक देखें
+No GST	GST नहीं
+Policy {}	पॉलिसी {}
+Rs {} kept as an advance on account.	रु. {} खाते में अग्रिम के रूप में रखे गए।
+Receipt {} · amounts in Indian Rupees	रसीद {} · राशि भारतीय रुपये में
+Quotation {} · amounts in Indian Rupees	कोटेशन {} · राशि भारतीय रुपये में
+Estimate {} · amounts in Indian Rupees	एस्टिमेट {} · राशि भारतीय रुपये में
+{} · amounts in Indian Rupees	{} · राशि भारतीय रुपये में
+Rs {}	रु. {}
+State code {}	राज्य कोड {}
+Subject to {} jurisdiction	{} न्यायक्षेत्र के अधीन
+UPI: {}	UPI: {}
+Valid till {}	{} तक मान्य
+{} items	{} सामान
+· {} rooms	· {} कमरे
+· about {} cft	· लगभग {} cft
+, {} trips	, {} ट्रिप
+{} kg	{} किलो
+LORRY HIRE CHALLAN	लॉरी भाड़ा चालान
+LR	एलआर
+LR no.	एलआर नं.
+LRs	एलआर
+Licence:	लाइसेंस:
+List no.	लिस्ट नं.
+Lorry hire	लॉरी भाड़ा
+MONEY RECEIPT	रसीद
+Material	माल
+Mode	माध्यम
+Money receipt	रसीद
+Move date	शिफ्टिंग की तारीख
+Move details	शिफ्टिंग विवरण
+Name and date	नाम और तारीख
+Name, date and signature	नाम, तारीख और हस्ताक्षर
+No items on this packing list yet.	इस पैकिंग लिस्ट में अभी कोई सामान नहीं है।
+Not insured	बीमा नहीं
+Notes	टिप्पणी
+Notes, with tag numbers:	टिप्पणी, टैग नंबर के साथ:
+Owner / broker:	मालिक / ब्रोकर:
+PACKING LIST	पैकिंग लिस्ट
+PAID	भुगतान हुआ
+PAN:	PAN:
+Packages	पैकेज
+Packed at	पैकिंग स्थान
+Packing	पैकिंग
+Packing list	पैकिंग लिस्ट
+Packing supervisor	पैकिंग सुपरवाइज़र
+Paid	भुगतान हुआ
+Payment	भुगतान
+Payment details	भुगतान विवरण
+Phone:	फ़ोन:
+Pkgs	पैकेज
+Place of supply	आपूर्ति का स्थान
+Proof of delivery	डिलीवरी का प्रमाण
+QUOTATION	कोटेशन
+ESTIMATE	एस्टिमेट
+TAX INVOICE	टैक्स इनवॉइस
+BILL OF SUPPLY	बिल ऑफ सप्लाई
+BILL	बिल
+Qty	मात्रा
+Quotation	कोटेशन
+Quotation for	कोटेशन किसके लिए
+Estimate for	एस्टिमेट किसके लिए
+Quotation no.	कोटेशन नं.
+Estimate no.	एस्टिमेट नं.
+Bill no.	बिल नं.
+Rate	दर
+Receipt no.	रसीद नं.
+Received	मिला
+Received by	प्राप्तकर्ता
+Received from	किससे मिला
+Received the above goods in good condition.	ऊपर लिखा माल सही हालत में मिला।
+Received with thanks the sum of	धन्यवाद सहित रकम प्राप्त की
+Receiver's signature	प्राप्तकर्ता के हस्ताक्षर
+Reference	संदर्भ
+Remarks	टिप्पणी
+Remarks and conditions of carriage	टिप्पणी और ढुलाई की शर्तें
+Reverse charge	रिवर्स चार्ज
+Risk	जोखिम
+Room	कमरा
+Rooms	कमरे
+Round off	राउंड ऑफ
+Route	रूट
+Said to contain	अंदर का माल (बताए अनुसार)
+Scan to pay the balance by UPI.	बकाया रकम UPI से भरने के लिए स्कैन करें।
+Scan to pay the advance by UPI.	अग्रिम रकम UPI से भरने के लिए स्कैन करें।
+Scan to verify	जाँच के लिए स्कैन करें
+Signature and date	हस्ताक्षर और तारीख
+Signature, date and time	हस्ताक्षर, तारीख और समय
+Subtotal	उप-योग
+Supply details	आपूर्ति विवरण
+Survey	सर्वे
+TDS deducted	TDS कटौती
+Tag no.	टैग नं.
+Tag numbers match the labels on each package.	टैग नंबर हर पैकेज के लेबल से मिलते हैं।
+Taxable value	कर योग्य मूल्य
+Terms and conditions	नियम और शर्तें
+This is a computer generated consignment note.	यह कंप्यूटर से बनी बिल्टी है।
+This is a computer generated invoice.	यह कंप्यूटर से बना इनवॉइस है।
+This is a computer generated packing list.	यह कंप्यूटर से बनी पैकिंग लिस्ट है।
+This is a computer generated quotation.	यह कंप्यूटर से बना कोटेशन है।
+This is a computer generated estimate.	यह कंप्यूटर से बना एस्टिमेट है।
+This is a computer generated bill.	यह कंप्यूटर से बना बिल है।
+This is a computer generated receipt.	यह कंप्यूटर से बनी रसीद है।
+This is a computer generated challan.	यह कंप्यूटर से बना चालान है।
+To	कहाँ तक
+Total	कुल
+Total freight	कुल भाड़ा
+Total packages	कुल पैकेज
+Truck	ट्रक
+Truck hire challan	ट्रक भाड़ा चालान
+Valid till	मान्य तिथि
+Value (Rs)	मूल्य (रु.)
+Vehicle	गाड़ी
+Vehicle no.	गाड़ी नंबर
+Weight	वज़न
+Weight (kg)	वज़न (किलो)
+Wt (kg)	वज़न (किलो)
+# Server messages (API responses)
+An unexpected error occurred.	कुछ गड़बड़ हो गई। कृपया दोबारा कोशिश करें।
+Something went wrong. Please try again later	कुछ गड़बड़ हो गई। कृपया थोड़ी देर बाद कोशिश करें।
+Something went wrong!!	कुछ गड़बड़ हो गई!
+Something went wrong	कुछ गड़बड़ हो गई
+Authentication required	कृपया लॉगिन करें
+Unauthorized	अनुमति नहीं है
+Unauthorized access	अनुमति नहीं है
+Access denied	अनुमति नहीं है
+Invalid request data	गलत जानकारी भेजी गई
+Validation failed	जानकारी सही नहीं है
+Resource not found	नहीं मिला
+Duplicate record found	यह रिकॉर्ड पहले से है
+Service temporarily unavailable	सेवा अभी उपलब्ध नहीं है
+Request processed successfully	हो गया
+Success	हो गया
+Please Create your Company	कृपया पहले अपनी कंपनी बनाएँ
+Company not found	कंपनी नहीं मिली
+Staff not found	स्टाफ नहीं मिला
+Staff not found or deleted	स्टाफ नहीं मिला या हटा दिया गया है
+Role not found	रोल नहीं मिला
+Permission not found	अनुमति नहीं मिली
+Booking not found	बुकिंग नहीं मिली
+Truck post not found	ट्रक पोस्ट नहीं मिली
+Load post not found	लोड पोस्ट नहीं मिली
+Listing not found	लिस्टिंग नहीं मिली
+Request body cannot be null	जानकारी खाली नहीं हो सकती
+Username/email already exists	यह यूज़रनेम/ईमेल पहले से है
+Email already in use	यह ईमेल पहले से इस्तेमाल में है
+First name cannot be blank	पहला नाम खाली नहीं हो सकता
+Last name cannot be blank	उपनाम खाली नहीं हो सकता
+Invalid request	गलत अनुरोध
+Draft deleted	ड्राफ्ट हटाया गया
+Calculated	हिसाब हो गया
+Options fetched	विकल्प मिल गए
+Profile fetched successfully	प्रोफ़ाइल मिल गई
+Profile updated successfully	प्रोफ़ाइल अपडेट हो गई
+Unable to update profile.	प्रोफ़ाइल अपडेट नहीं हो सकी।
+Unable to fetch profile.	प्रोफ़ाइल नहीं मिल सकी।
+Company fetched successfully	कंपनी की जानकारी मिल गई
+Language updated	भाषा बदल दी गई
+Unknown language	यह भाषा उपलब्ध नहीं है
+You are registered successfully!	आपका रजिस्ट्रेशन हो गया!
+Account is inactive or deactivated.	खाता बंद है।
+Invalid username or password	यूज़रनेम या पासवर्ड गलत है
+Quotation saved	कोटेशन सेव हो गया
+Quotation sent	कोटेशन भेज दिया गया
+Quotation accepted	कोटेशन मंज़ूर हुआ
+Quotation rejected	कोटेशन नामंज़ूर हुआ
+Quotation not found	कोटेशन नहीं मिला
+Quotation PDF	कोटेशन PDF
+LR saved	एलआर सेव हो गया
+LR booked	एलआर बुक हो गया
+LR cancelled	एलआर रद्द हो गया
+LR not found	एलआर नहीं मिला
+Challan saved	चालान सेव हो गया
+Challan not found	चालान नहीं मिला
+Invoice saved	इनवॉइस सेव हो गया
+Invoice issued	इनवॉइस जारी हो गया
+Invoice cancelled	इनवॉइस रद्द हो गया
+Invoice not found	इनवॉइस नहीं मिला
+Receipt saved	रसीद सेव हो गई
+Receipt cancelled	रसीद रद्द हो गई
+Cheque marked bounced	चेक बाउंस दर्ज किया गया
+Customer saved	ग्राहक सेव हो गया
+Customer not found	ग्राहक नहीं मिला
+{} not found with ID: {}	{} नहीं मिला (ID: {})
+{} not found	{} नहीं मिला
+{} saved	{} सेव हो गया
+{} fetched successfully!	{} मिल गए
+{} fetched successfully	{} मिल गए
+{} fetched	{} मिल गए
+{} created successfully	{} बन गया
+{} updated successfully	{} अपडेट हो गया
+{} deleted successfully	{} हटा दिया गया
+{} deleted	{} हटा दिया गया
+Upload failed: {}	अपलोड नहीं हो सका: {}
+# Verify page
+Document not found	दस्तावेज़ नहीं मिला
+This document is not in our records. Please check with the company that sent it.	यह दस्तावेज़ हमारे रिकॉर्ड में नहीं है। कृपया भेजने वाली कंपनी से पूछें।
+This document was cancelled	यह दस्तावेज़ रद्द कर दिया गया है
+This is a draft, not an issued document	यह ड्राफ्ट है, जारी किया गया दस्तावेज़ नहीं
+Document verified	दस्तावेज़ सही है
+Issued by	जारी करने वाला
+Document	दस्तावेज़
+Number	नंबर
+Status	स्थिति
+Sent	भेजा गया
+Accepted	मंज़ूर
+Rejected	नामंज़ूर
+Expired	समय सीमा खत्म
+Superseded	नए कोटेशन से बदला
+Draft	ड्राफ्ट
+Issued	जारी
+Partly paid	आंशिक भुगतान
+Cancelled	रद्द
+Booked	बुक
+In transit	रास्ते में
+Delivered	डिलीवर
+Dispatched	रवाना
+Arrived	पहुँच गया
+Bounced	चेक बाउंस
+Original for recipient	मूल प्रति (प्राप्तकर्ता)
+Yes	हाँ
+No	नहीं

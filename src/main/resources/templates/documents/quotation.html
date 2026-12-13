@@ -97,6 +97,11 @@
   .s-minimal .lines td { padding-left: 0; }
   .s-minimal .lines .tf td { background: none; border-top: 1.5px solid #111; }
   .s-minimal .tot .g td { border-top: 1.5px solid #111; }
+  /* Phase G1: verify QR, GST declaration and status stamp */
+  .sig > .s:last-child { order: 2; }
+  .vqr { order: 1; text-align: center; font-size: 8px; color: #777; }
+  .vqr img { width: 52px; height: 52px; display: block; margin: 0 auto 2px; }
+  .decl { font-size: 8.5px; color: #333; margin-top: 7px; border-left: 2px solid var(--brand); padding: 2px 0 2px 7px; break-inside: avoid; }
 </style>
 </head>
 <body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#1f4e79')}"
@@ -112,18 +117,18 @@
       <div class="lg" th:if="${company.legalName != null and company.legalName != '' and company.legalName != coName}" th:text="${company.legalName}"></div>
       <div th:text="${company.address}"></div>
       <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
-      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"> · PAN <span th:text="${company.panNumber}"></span></th:block></div>
+      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"><span th:if="${company.gstNumber != null and company.gstNumber != ''}"> · </span>PAN <span th:text="${company.panNumber}"></span></th:block></div>
       <div><span th:text="${company.contactNo1}"></span><span th:if="${company.companyEmail != null and company.companyEmail != ''}" th:text="${' · ' + company.companyEmail}"></span><span th:if="${company.website != null and company.website != ''}" th:text="${' · ' + company.website}"></span></div>
     </div>
     <div class="dt">
-      <h1>QUOTATION</h1>
+      <h1 th:text="${quotation.title != null ? quotation.title : 'QUOTATION'}">QUOTATION</h1>
       
       <table class="kv">
-        <tr><td class="mu">Quotation no.</td><td class="v" th:text="${quotation.displayNo}"></td></tr>
+        <tr><td class="mu" th:text="${quotation.estimate == true ? 'Estimate no.' : 'Quotation no.'}">Quotation no.</td><td class="v" th:text="${quotation.displayNo}"></td></tr>
         <tr><td class="mu">Date</td><td class="v" th:text="${quotation.quoteDate}"></td></tr>
         <tr th:if="${quotation.validTill != null}"><td class="mu">Valid till</td><td class="v" th:text="${quotation.validTill}"></td></tr>
         <tr th:if="${quotation.moveDate != null}"><td class="mu">Move date</td><td class="v" th:text="${quotation.moveDate}"></td></tr>
-        <tr th:if="${quotation.placeOfSupplyName != null}"><td class="mu">Place of supply</td><td class="v" th:text="${quotation.placeOfSupplyName}"></td></tr>
+        <tr th:if="${quotation.placeOfSupplyName != null and unregistered != true}"><td class="mu">Place of supply</td><td class="v" th:text="${quotation.placeOfSupplyName}"></td></tr>
       </table>
     </div>
   </div>
@@ -131,7 +136,7 @@
   <div class="body">
     <div class="row c2">
       <div class="box">
-        <div class="lab">Quotation for</div>
+        <div class="lab" th:text="${quotation.estimate == true ? 'Estimate for' : 'Quotation for'}">Quotation for</div>
         <div class="pn" th:text="${customer.displayName}"></div>
         <div th:if="${customer.legalName != null and customer.legalName != customer.displayName}" th:text="${customer.legalName}"></div>
         <div th:text="${customer.billingAddress}"></div>
@@ -156,14 +161,14 @@
 
     <table class="lines">
       <thead><tr>
-        <th>#</th><th>Description</th><th>SAC</th><th class="r">Qty</th><th class="r">Rate</th>
+        <th>#</th><th>Description</th><th th:unless="${unregistered}">SAC</th><th class="r">Qty</th><th class="r">Rate</th>
         <th class="r" th:if="${quotation.taxMode != 'NONE'}">GST</th><th class="r">Amount</th>
       </tr></thead>
       <tbody>
       <tr th:each="l, s : ${lines}">
         <td th:text="${s.count}"></td>
         <td><b th:text="${l.description}"></b><span th:if="${l.reverseCharge}" class="mu sm"> (reverse charge)</span></td>
-        <td th:text="${l.sacCode}"></td>
+        <td th:unless="${unregistered}" th:text="${l.sacCode}"></td>
         <td class="r nw" th:text="${l.quantityText}"></td>
         <td class="r nw" th:text="${l.percentOfDeclared and l.rate != null ? l.rate.stripTrailingZeros().toPlainString() + '%' : inr.format(l.rate)}"></td>
         <td class="r nw" th:if="${quotation.taxMode != 'NONE'}" th:text="${l.gstApplicable == false ? 'No GST' : l.gstRate}"></td>
@@ -176,7 +181,7 @@
       <div>
         <div class="box" th:if="${quotation.notes != null and quotation.notes != ''}"><div class="lab">Notes</div><div class="pre" th:text="${quotation.notes}"></div></div>
         <div class="mu sm" style="margin-top:4px" th:if="${quotation.rcmNote != null}" th:text="${quotation.rcmNote}"></div>
-        <div class="mu sm" style="margin-top:4px" th:if="${quotation.taxMode == 'NONE'}">GST is not charged on this quotation.</div>
+        <div class="mu sm" style="margin-top:4px" th:if="${quotation.taxMode == 'NONE' and unregistered != true}">GST is not charged on this quotation.</div>
       </div>
       <table class="tot">
         <tr><td>Subtotal</td><td class="r nw" th:text="${inr.format(quotation.subtotal)}"></td></tr>
@@ -194,15 +199,24 @@
 
     <div class="row c2">
       <div class="box" th:if="${quotation.terms != null and quotation.terms != ''}"><div class="lab">Terms and conditions</div><div class="pre sm" th:text="${quotation.terms}"></div></div>
-      <div class="box" th:if="${company.bankName != null and company.bankName != ''}">
+      <div class="box" th:if="${(company.bankName != null and company.bankName != '') or upiQrBase64 != null}">
         <div class="lab">Bank details</div>
+        <div style="display:flex; gap:8px; justify-content:space-between; align-items:flex-start">
+        <div>
+        <th:block th:if="${company.bankName != null and company.bankName != ''}">
         <div><span th:text="${company.bankName}"></span><span th:if="${company.bankBranch != null}" th:text="${', ' + company.bankBranch}"></span></div>
         <div>A/c <b th:text="${company.accountNo}"></b> · IFSC <b th:text="${company.ifscCode}"></b></div>
         <div th:if="${company.accountHolder != null and company.accountHolder != ''}" th:text="${'Account name: ' + company.accountHolder}"></div>
+        </th:block>
         <div th:if="${company.upiId != null and company.upiId != ''}" th:text="${'UPI: ' + company.upiId}"></div>
+        </div>
+        <div th:if="${upiQrBase64 != null}" style="text-align:center; width:92px; flex:none"><img th:src="'data:image/png;base64,' + ${upiQrBase64}" style="width:72px;height:72px;display:block;margin:0 auto"/><div class="mu sm">Scan to pay the advance by UPI.</div></div>
+        </div>
       </div>
     </div>
+  <div class="decl" th:if="${gstDeclaration != null}" th:text="${gstDeclaration}"></div>
   <div class="sig">
+    <div class="vqr" th:if="${verifyQrBase64 != null}"><img th:src="'data:image/png;base64,' + ${verifyQrBase64}"/><span>Scan to verify</span></div>
     <div class="s"><div class="ln">Accepted by customer<div class="mu">Name, date and signature</div></div></div>
     <div class="s">
       <img class="seal" th:if="${company.sealBase64 != null}" th:src="'data:image/png;base64,' + ${company.sealBase64}"/>
@@ -212,8 +226,9 @@
         <div class="mu" th:text="${company.signatoryDesignation != null ? company.signatoryDesignation : 'Authorised signatory'}"></div></div>
     </div>
   </div>
-    <div class="foot"><span th:text="${'Quotation ' + quotation.displayNo + ' · amounts in Indian Rupees'}"></span><span>This is a computer generated quotation.</span></div>
+    <div class="foot"><span th:text="${(quotation.estimate == true ? 'Estimate ' : 'Quotation ') + quotation.displayNo + ' · amounts in Indian Rupees'}"></span><span th:text="${quotation.estimate == true ? 'This is a computer generated estimate.' : 'This is a computer generated quotation.'}">This is a computer generated quotation.</span></div>
   </div>
+  <div class="stamp" th:if="${stamp != null}" th:style="${'color:' + stamp.color}" th:text="${stamp.label}">DRAFT</div>
 </div></div>
 </body>
 </html>

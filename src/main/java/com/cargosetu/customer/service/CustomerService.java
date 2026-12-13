@@ -95,6 +95,7 @@ public class CustomerService {
     /** Copies the party-profile fields of an update; null means "leave unchanged". */
     private void copyProfile(CustomerDTO d, Customer c) {
         if (d.getCustomerType() != null) c.setCustomerType(d.getCustomerType());
+        if (d.getPreferredLanguage() != null) c.setPreferredLanguage(d.getPreferredLanguage().isBlank() ? null : d.getPreferredLanguage().trim().toUpperCase());
         if (d.getDisplayName() != null) c.setDisplayName(d.getDisplayName());
         if (d.getLegalName() != null) c.setLegalName(d.getLegalName());
         if (d.getGstin() != null) c.setGstin(d.getGstin());

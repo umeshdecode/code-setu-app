@@ -156,12 +156,15 @@ public class LrController {
     @GetMapping(value = "/{uuid}/pdf", produces = {MediaType.APPLICATION_PDF_VALUE, MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<?> pdf(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid,
                                  @RequestParam(required = false) String copies,
-                                 @RequestParam(required = false) Long templateId) {
+                                 @RequestParam(required = false) Long templateId,
+                                 @RequestParam(required = false) String lang) {
         return file("LR PDF", MediaType.APPLICATION_PDF, null, () -> {
             LorryReceipt lr = service.entity(user, uuid);
             List<String> codes = StringUtils.hasText(copies) ? Arrays.stream(copies.split(",")).map(String::trim).toList() : List.of();
             return templateService.renderDocument(lr.getCompanyId(), "LR", TemplateService.STANDARD_LR_TEMPLATE,
-                    templateId != null ? templateId : lr.getTemplateId(), service.templateVariables(lr, codes));
+                    templateId != null ? templateId : lr.getTemplateId(), service.templateVariables(lr, codes),
+                    com.cargosetu.template.DocumentPrint.of(lang, lr.getStatus(),
+                            com.cargosetu.verify.DocumentVerifyService.LR, lr.getUuid()));
         });
     }
 }
