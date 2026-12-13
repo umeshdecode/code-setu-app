@@ -53,6 +53,26 @@ class QuotationTaxServiceTest {
     }
 
     @Test
+    void optionalAndAtActualsLinesStayOutOfTheTotal() {
+        QuotationLine storage = line("STORAGE", "LUMP_SUM", "1", "2000", "18");
+        storage.setChargeTreatment("OPTIONAL");
+        QuotationLine toll = line("OTHER", "LUMP_SUM", "1", "500", "18");
+        toll.setChargeTreatment("EXTRA_ACTUALS");
+        Quotation q = quotation(line("TRANSPORT", "LUMP_SUM", "1", "10000", "18"), storage, toll);
+        q.setDiscountAmount(new BigDecimal("1000"));
+        tax.calculate(q, tax.context(company("REGULAR", "27", null), customer(null), "27"));
+        eq("10000", q.getSubtotal());
+        eq("9000", q.getTaxableTotal());
+        eq("10620", q.getGrandTotal());
+        eq("2000", storage.getAmount());
+        eq("0", storage.getTaxableValue());
+        eq("0", storage.getDiscount());
+        eq("0", storage.getCgst());
+        assertTrue(tax.isCounted(q.getLines().get(0)));
+        assertFalse(tax.isCounted(storage));
+    }
+
+    @Test
     void sameStateSplitsIntoCgstAndSgst() {
         Quotation q = quotation(line("TRANSPORT", "LUMP_SUM", "1", "10000", "18"), line("PACKING", "LUMP_SUM", "1", "5000", "18"));
         tax.calculate(q, tax.context(company("REGULAR", "27", null), customer(null), "27"));

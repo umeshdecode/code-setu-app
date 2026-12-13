@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @NoArgsConstructor
-public class QuotationLine {
+public class QuotationLine implements com.cargosetu.tax.GstLine {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,4 +63,7 @@ public class QuotationLine {
     /** True when the customer pays this line's GST under reverse charge. */
     @Column(name = "reverse_charge")
     private Boolean reverseCharge = false;
+    /** CHARGE_TREATMENT code (INCLUDED, EXTRA_ACTUALS, OPTIONAL, NOT_INCLUDED); null = included. */
+    @Column(name = "charge_treatment", length = 30)
+    private String chargeTreatment;
 }

@@ -138,7 +138,7 @@ public class QuotationController {
                 try {
                     Quotation q = service.entity(user, uuid);
                     byte[] pdf = templateService.renderQuotationRecord(q.getCompanyId(), q.getTemplateId(),
-                            service.templateVariables(q));
+                            service.templateVariables(q), print(q, null));
                     templateService.emailQuotationPdf(email, companyName(q), d.getQuotationNo(), pdf);
                 } catch (IllegalArgumentException e) {
                     throw e;
@@ -173,11 +173,12 @@ public class QuotationController {
     @PreAuthorize(VIEW)
     @GetMapping(value = "/{uuid}/pdf", produces = {MediaType.APPLICATION_PDF_VALUE, MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<?> pdf(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid,
-                                 @RequestParam(required = false) Long templateId) {
+                                 @RequestParam(required = false) Long templateId,
+                                 @RequestParam(required = false) String lang) {
         try {
             Quotation q = service.entity(user, uuid);
             byte[] pdf = templateService.renderQuotationRecord(q.getCompanyId(),
-                    templateId != null ? templateId : q.getTemplateId(), service.templateVariables(q));
+                    templateId != null ? templateId : q.getTemplateId(), service.templateVariables(q), print(q, lang));
             String name = (StringUtils.hasText(q.getQuotationNo()) ? q.getQuotationNo() : "draft").replace('/', '-');
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"quotation-" + name + ".pdf\"")
@@ -266,5 +267,11 @@ public class QuotationController {
         r.setResponseCode(code);
         r.setResponseMessege(message);
         return r;
+    }
+
+    /** Language (null = company default), status stamp and verify QR of a quotation PDF. */
+    private static com.cargosetu.template.DocumentPrint print(Quotation q, String lang) {
+        return com.cargosetu.template.DocumentPrint.of(lang, q.getStatus(),
+                com.cargosetu.verify.DocumentVerifyService.QUOTATION, q.getUuid());
     }
 }

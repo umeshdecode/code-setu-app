@@ -343,6 +343,7 @@ public class QuotationService {
             c.setRate(l.getRate());
             c.setGstRate(l.getGstRate());
             c.setGstApplicable(l.getGstApplicable());
+            c.setChargeTreatment(l.getChargeTreatment());
             lines.add(c);
         }
         q.replaceLines(lines);
@@ -453,6 +454,8 @@ public class QuotationService {
         quotation.put("tokenMoney", q.getAdvanceAmount());
 
         List<Map<String, Object>> lines = new ArrayList<>();
+        List<Map<String, Object>> rateCard = new ArrayList<>();
+        Map<String, Object> vars = new HashMap<>();
         for (QuotationLineData l : data.getLines()) {
             Map<String, Object> m = new HashMap<>();
             m.put("description", l.getDescription());
@@ -466,9 +469,22 @@ public class QuotationService {
             m.put("quantityText", Boolean.TRUE.equals(l.getPercentOfDeclared()) ? "on declared value"
                     : (l.getQuantity() == null ? "1" : l.getQuantity().stripTrailingZeros().toPlainString())
                     + unitOf(l.getRateBasis()));
+            m.put("treatment", treatmentView(l.getChargeTreatment()));
+            m.put("counted", !Boolean.FALSE.equals(l.getCounted()));
             lines.add(m);
+            String unit = unitOf(l.getRateBasis()).trim();
+            if (!unit.isEmpty() && !Boolean.TRUE.equals(l.getPercentOfDeclared()) && l.getRate() != null && l.getRate().signum() > 0
+                    && !Boolean.FALSE.equals(l.getCounted())) {
+                Map<String, Object> r = new HashMap<>();
+                r.put("description", l.getDescription());
+                r.put("rate", l.getRate());
+                r.put("basis", options.find(OptionLists.RATE_BASIS, l.getRateBasis()).map(OptionItem::getLabel).orElse(unit));
+                rateCard.add(r);
+            }
         }
-        Map<String, Object> vars = new HashMap<>();
+        // Freight quotes print a rate card (per trip, per ton, per km) above the lines.
+        vars.put("rateCard", "FREIGHT".equals(q.getQuoteType()) ? rateCard : List.of());
+        vars.put("hasUncounted", lines.stream().anyMatch(m -> Boolean.FALSE.equals(m.get("counted"))));
         vars.put("quotation", quotation);
         vars.put("lines", lines);
         Map<String, Object> cust = customerSnapshot(customer);
@@ -488,7 +504,50 @@ public class QuotationService {
         shifting.put("shiftingStartDate", fmt(q.getMoveDate()));
         vars.put("shifting", shifting);
         vars.put("charges", legacyCharges(q));
+
+        // Phase G1: "ESTIMATE" for a business not registered under GST; UPI QR for the advance.
+        Company company = companyRepository.findById(q.getCompanyId()).orElse(null);
+        boolean unregistered = company != null && !taxService.chargesTax(company)
+                && (StringUtils.hasText(company.getGstRegType())
+                ? !options.requiresGstin(company.getGstRegType())
+                : !StringUtils.hasText(company.getGstNumber()));
+        String titleCode = unregistered ? "ESTIMATE" : "QUOTATION";
+        quotation.put("title", options.find(OptionLists.DOC_TITLE, titleCode).map(o -> o.getLabel()).orElse(titleCode));
+        quotation.put("estimate", unregistered);
+        String upiQr = null;
+        BigDecimal advance = nz(q.getAdvanceAmount());
+        if (company != null && StringUtils.hasText(company.getUpiId()) && advance.signum() > 0
+                && !List.of(QuotationStatus.REJECTED, QuotationStatus.EXPIRED, QuotationStatus.SUPERSEDED).contains(q.getStatus())) {
+            String name = StringUtils.hasText(company.getTradeName()) ? company.getTradeName() : company.getCompanyName();
+            String link = "upi://pay?pa=" + enc(company.getUpiId().trim())
+                    + "&pn=" + enc(name == null ? "" : name)
+                    + "&am=" + advance.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+                    + "&cu=INR&tn=" + enc("Advance " + displayNo(q));
+            upiQr = com.cargosetu.utils.QrCodes.pngBase64(link, 240);
+        }
+        vars.put("upiQrBase64", upiQr);
         return vars;
+    }
+
+    /** {code, label, color, counted, atActuals, hideAmount} of a CHARGE_TREATMENT, or null when included. */
+    private Map<String, Object> treatmentView(String code) {
+        if (!StringUtils.hasText(code)) return null;
+        return options.find(OptionLists.CHARGE_TREATMENT, code).map(o -> {
+            var meta = OptionListService.parseMeta(o);
+            if (meta.path("counted").asBoolean(true) && "INCLUDED".equals(o.getCode())) return null;
+            Map<String, Object> t = new HashMap<>();
+            t.put("code", o.getCode());
+            t.put("label", o.getLabel());
+            t.put("color", meta.path("color").asText("#6b7280"));
+            t.put("counted", meta.path("counted").asBoolean(true));
+            t.put("atActuals", meta.path("atActuals").asBoolean(false));
+            t.put("hideAmount", meta.path("hideAmount").asBoolean(false));
+            return t;
+        }).orElse(null);
+    }
+
+    private static String enc(String s) {
+        return java.net.URLEncoder.encode(s, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     /** The old charges variables (transportCharge, packingCharge...) built from lines, for older templates. */
@@ -637,6 +696,11 @@ public class QuotationService {
         }
         l.setGstRate(gst);
         l.setGstApplicable(d.getGstApplicable() == null || d.getGstApplicable());
+        String treatment = trim(d.getChargeTreatment());
+        if (treatment != null && !options.isValid(OptionLists.CHARGE_TREATMENT, treatment)) {
+            throw new IllegalArgumentException("Unknown charge treatment " + treatment + " on line " + order);
+        }
+        l.setChargeTreatment(treatment);
         return l;
     }
 
@@ -889,6 +953,8 @@ public class QuotationService {
             ld.setIgst(l.getIgst());
             ld.setReverseCharge(l.getReverseCharge());
             ld.setPercentOfDeclared(taxService.isPercentOfDeclared(l));
+            ld.setChargeTreatment(l.getChargeTreatment());
+            ld.setCounted(taxService.isCounted(l));
             lines.add(ld);
         }
         d.setLines(lines);

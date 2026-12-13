@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Phase G3: template details. Company tagline and watermark, certification badges,
+         charge treatment on quotation lines, LR driver licence and demurrage. -->
+    <changeSet id="G3_01_COMPANY_TAGLINE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+            <not><columnExists tableName="tblmcompany" columnName="tagline"/></not>
+        </preConditions>
+        <addColumn tableName="tblmcompany">
+            <column name="tagline" type="VARCHAR(200)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G3_02_COMPANY_WATERMARK" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+            <not><columnExists tableName="tblmcompany" columnName="watermark_mode"/></not>
+        </preConditions>
+        <addColumn tableName="tblmcompany">
+            <column name="watermark_mode" type="VARCHAR(20)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G3_03_COMPANY_BADGE_TABLE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblm_company_badge"/></not>
+        </preConditions>
+        <createTable tableName="tblm_company_badge">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="badge_code" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="certificate_no" type="VARCHAR(100)"/>
+            <column name="valid_till" type="DATE"/>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"/>
+            <column name="created_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G3_03B_COMPANY_BADGE_INDEX" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_company_badge"/>
+            <not><indexExists tableName="tblm_company_badge" indexName="uk_company_badge"/></not>
+        </preConditions>
+        <addUniqueConstraint tableName="tblm_company_badge" columnNames="company_id, badge_code" constraintName="uk_company_badge"/>
+    </changeSet>
+
+    <changeSet id="G3_04_QUOTATION_LINE_TREATMENT" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_quotation_line"/>
+            <not><columnExists tableName="tbl_quotation_line" columnName="charge_treatment"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_quotation_line">
+            <column name="charge_treatment" type="VARCHAR(30)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G3_05_LR_DRIVER_LICENCE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_lr"/>
+            <not><columnExists tableName="tbl_lr" columnName="driver_license_no"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_lr">
+            <column name="driver_license_no" type="VARCHAR(30)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G3_06_LR_DEMURRAGE_DAYS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_lr"/>
+            <not><columnExists tableName="tbl_lr" columnName="demurrage_free_days"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_lr">
+            <column name="demurrage_free_days" type="INT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="G3_07_LR_DEMURRAGE_RATE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tbl_lr"/>
+            <not><columnExists tableName="tbl_lr" columnName="demurrage_per_day"/></not>
+        </preConditions>
+        <addColumn tableName="tbl_lr">
+            <column name="demurrage_per_day" type="DECIMAL(12,2)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- Option lists. CHARGE_TREATMENT meta counted=false keeps a line out of the totals. -->
+    <changeSet id="G3_08_OPTION_LISTS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'CHARGE_TREATMENT'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT IGNORE INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('CHARGE_TREATMENT', 'INCLUDED', 'Included', 'Counted in the total.', NULL, 1, TRUE, TRUE, '{"counted":true,"color":"#15803d"}'),
+            ('CHARGE_TREATMENT', 'EXTRA_ACTUALS', 'Extra at actuals', 'Paid at actual cost, not in the total.', NULL, 2, FALSE, TRUE, '{"counted":false,"atActuals":true,"color":"#b45309"}'),
+            ('CHARGE_TREATMENT', 'OPTIONAL', 'Optional', 'Customer can add it; not in the total.', NULL, 3, FALSE, TRUE, '{"counted":false,"color":"#1d4ed8"}'),
+            ('CHARGE_TREATMENT', 'NOT_INCLUDED', 'Not included', 'Not part of this quotation.', NULL, 4, FALSE, TRUE, '{"counted":false,"hideAmount":true,"color":"#6b7280"}'),
+
+            ('COMPANY_BADGE', 'MSME', 'MSME registered', 'Udyam registration', NULL, 1, FALSE, TRUE, '{"short":"MSME","color":"#1d4ed8"}'),
+            ('COMPANY_BADGE', 'IBA_APPROVED', 'IBA approved', 'Indian Banks Association approved transporter', NULL, 2, FALSE, TRUE, '{"short":"IBA","color":"#15803d"}'),
+            ('COMPANY_BADGE', 'ISO_9001', 'ISO 9001:2015', 'Quality management certified', NULL, 3, FALSE, TRUE, '{"short":"ISO","color":"#7c3aed"}'),
+            ('COMPANY_BADGE', 'GST_REGISTERED', 'GST registered', NULL, NULL, 4, FALSE, TRUE, '{"short":"GST","color":"#0f766e"}'),
+            ('COMPANY_BADGE', 'INSURED', 'Transit insurance available', NULL, NULL, 5, FALSE, TRUE, '{"short":"INS","color":"#b45309"}'),
+
+            ('WATERMARK_MODE', 'NONE', 'No watermark', NULL, NULL, 1, TRUE, TRUE, NULL),
+            ('WATERMARK_MODE', 'LOGO', 'Faint company logo', 'Your logo, faint, behind every page.', NULL, 2, FALSE, TRUE, '{"logo":true}'),
+            ('WATERMARK_MODE', 'COPY', 'COPY', 'The word COPY across every page.', NULL, 3, FALSE, TRUE, '{"text":"COPY"}'),
+
+            ('LR_RULE', 'DEFAULT_TERMS_HOUSEHOLD', 'Terms printed on a household goods LR', 'Used for LRs of a shifting when the company has not written its own.', NULL, 2, FALSE, TRUE,
+             '{"value":"1. Household goods used for personal use, not for sale.\\n2. Goods are carried at owner''s risk unless insured.\\n3. The company is not responsible for damage caused by poor packing done by the owner.\\n4. Delivery will be made against this consignment note only.\\n5. Subject to local jurisdiction."}'),
+            ('LR_RULE', 'DEMURRAGE_FREE_DAYS', 'Free days before demurrage', 'Days after arrival before demurrage starts.', NULL, 3, FALSE, TRUE, '{"value":"2"}');
+        ]]></sql>
+    </changeSet>
+
+    <changeSet id="G3_09_OPTION_HINDI" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list_i18n"/>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('CHARGE_TREATMENT', 'INCLUDED', 'HI', 'शामिल', 'कुल राशि में जोड़ा गया।'),
+            ('CHARGE_TREATMENT', 'EXTRA_ACTUALS', 'HI', 'वास्तविक खर्च पर अलग', 'वास्तविक खर्च के अनुसार, कुल में नहीं।'),
+            ('CHARGE_TREATMENT', 'OPTIONAL', 'HI', 'वैकल्पिक', 'ग्राहक चाहे तो जोड़ें; कुल में नहीं।'),
+            ('CHARGE_TREATMENT', 'NOT_INCLUDED', 'HI', 'शामिल नहीं', 'इस कोटेशन का हिस्सा नहीं।'),
+            ('COMPANY_BADGE', 'MSME', 'HI', 'MSME पंजीकृत', 'उद्यम पंजीकरण'),
+            ('COMPANY_BADGE', 'IBA_APPROVED', 'HI', 'IBA स्वीकृत', 'इंडियन बैंक्स एसोसिएशन स्वीकृत ट्रांसपोर्टर'),
+            ('COMPANY_BADGE', 'ISO_9001', 'HI', 'ISO 9001:2015', 'गुणवत्ता प्रबंधन प्रमाणित'),
+            ('COMPANY_BADGE', 'GST_REGISTERED', 'HI', 'GST पंजीकृत', NULL),
+            ('COMPANY_BADGE', 'INSURED', 'HI', 'ट्रांजिट बीमा उपलब्ध', NULL),
+            ('WATERMARK_MODE', 'NONE', 'HI', 'कोई वॉटरमार्क नहीं', NULL),
+            ('WATERMARK_MODE', 'LOGO', 'HI', 'हल्का कंपनी लोगो', 'हर पेज के पीछे आपका हल्का लोगो।'),
+            ('WATERMARK_MODE', 'COPY', 'HI', 'कॉपी', 'हर पेज पर COPY शब्द।'),
+            ('LR_RULE', 'DEFAULT_TERMS_HOUSEHOLD', 'HI', 'घरेलू सामान की बिल्टी पर छपने वाली शर्तें', NULL),
+            ('LR_RULE', 'DEMURRAGE_FREE_DAYS', 'HI', 'डेमरेज से पहले मुफ्त दिन', NULL);
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

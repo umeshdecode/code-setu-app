@@ -64,6 +64,8 @@ public class TemplateService {
     private final OptionListService optionListService;
     private final com.cargosetu.quotation.repository.QuotationRepository quotationRepository;
     private final com.cargosetu.lr.repository.LorryReceiptRepository lorryReceiptRepository;
+    private final com.cargosetu.i18n.I18nService i18nService;
+    private final com.cargosetu.verify.DocumentVerifyService verifyService;
 
     /** S3 config key — maps to bucket "cargosetu-uploads", folder prefix "documents/" */
     private static final String S3_CONFIG_KEY = "DOCUMENTS";
@@ -72,6 +74,9 @@ public class TemplateService {
     private ClientServiceRepo clientServiceRepo;
     @Autowired
     private PdfGenerator pdfGenerator;
+    /** Optional so older unit tests that build this service by hand keep working. */
+    @Autowired(required = false)
+    private CompanyBadgeService badgeService;
 
     public void createTemplate(MultipartFile file, Template template) {
         try {
@@ -290,6 +295,11 @@ public class TemplateService {
         return renderDocument(companyId, "QUOTATION", STANDARD_QUOTATION_TEMPLATE, templateId, variables);
     }
 
+    public byte[] renderQuotationRecord(Integer companyId, Long templateId, Map<String, Object> variables,
+                                        com.cargosetu.template.DocumentPrint print) throws Exception {
+        return renderDocument(companyId, "QUOTATION", STANDARD_QUOTATION_TEMPLATE, templateId, variables, print);
+    }
+
     /** Names of the built-in LR and challan templates (Phase D). */
     public static final String STANDARD_LR_TEMPLATE = "Standard LR";
     public static final String STANDARD_CHALLAN_TEMPLATE = "Standard truck hire challan";
@@ -301,6 +311,15 @@ public class TemplateService {
      */
     public byte[] renderDocument(Integer companyId, String type, String standardName, Long templateId,
                                  Map<String, Object> variables) throws Exception {
+        return renderDocument(companyId, type, standardName, templateId, variables, null);
+    }
+
+    /**
+     * Same, plus how to print it: language (EN, HI, BILINGUAL; null = the company default),
+     * a status stamp and the verify QR. Built-in templates get "Page x of y" on A4 pages.
+     */
+    public byte[] renderDocument(Integer companyId, String type, String standardName, Long templateId,
+                                 Map<String, Object> variables, com.cargosetu.template.DocumentPrint print) throws Exception {
         SecurityUtils.verifyCompanyAccess(companyId);
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new RuntimeException("Company not found"));
@@ -339,13 +358,81 @@ public class TemplateService {
         ctx.setVariable("inr", new IndianMoney());
         ctx.setVariable("company", companyDTO);
         ctx.setVariable("extras", java.util.Collections.emptyList());
+        // Phase G3: header badges and the watermark.
+        ctx.setVariable("badges", badgeService == null ? List.of() : badgeService.forDocument(companyId));
+        ctx.setVariable("watermark", watermark(company, companyDTO));
         // Built-in templates hold every style; the template row's style code picks one (s-classic, s-modern...).
         String style = tmpl.getStyleCode() != null ? tmpl.getStyleCode() : (defaultStyle != null ? defaultStyle : "MODERN");
         ctx.setVariable("docStyle", "s-" + style.toLowerCase(java.util.Locale.ROOT));
+        String docLang = com.cargosetu.i18n.DocumentLocalizer.normalize(
+                print != null && print.language() != null ? print.language() : company.getDocumentLanguage());
+        ctx.setVariable("docLang", docLang);
+        boolean unregistered = isUnregistered(company);
+        ctx.setVariable("unregistered", unregistered);
+        ctx.setVariable("gstDeclaration", gstDeclaration(company, type, unregistered));
+        ctx.setVariable("stamp", print == null ? null : stamp(print.status()));
+        ctx.setVariable("verifyQrBase64", print == null || print.verifyKind() == null ? null
+                : verifyService.qrBase64(print.verifyKind(), print.uuid()));
         for (Map.Entry<String, Object> e : variables.entrySet()) {
             ctx.setVariable(e.getKey(), e.getValue());
         }
-        return pdfGenerator.generatePdf(renderTemplate(htmlContent, ctx));
+        String html = renderTemplate(htmlContent, ctx);
+        html = com.cargosetu.i18n.DocumentLocalizer.localize(html, i18nService.documentPhrases(com.cargosetu.i18n.Lang.HI), docLang);
+        String footer = com.cargosetu.i18n.DocumentLocalizer.EN.equals(docLang) ? PdfGenerator.FOOTER_EN : PdfGenerator.FOOTER_NUMBERS;
+        return pdfGenerator.generateDocumentPdf(html, footer);
+    }
+
+    /** Not registered under GST: prints a plain Bill or Estimate with no GST fields. */
+    public boolean isUnregistered(Company company) {
+        if (company.getGstRegType() != null && !company.getGstRegType().isBlank()) {
+            return !optionListService.requiresGstin(company.getGstRegType());
+        }
+        return company.getGstNumber() == null || company.getGstNumber().isBlank();
+    }
+
+    /** GST_DECLARATION text for the document: "not registered", or the GTA forward-charge declaration on invoices. */
+    private String gstDeclaration(Company company, String type, boolean unregistered) {
+        String code = null;
+        if (unregistered) {
+            code = "UNREGISTERED";
+        } else if ("INVOICE".equals(type) && company.getGtaTaxMode() != null
+                && optionListService.isGtaBusiness(company.getBusinessType())) {
+            code = "GTA_" + company.getGtaTaxMode();
+        }
+        if (code == null) return null;
+        return optionListService.find(OptionLists.GST_DECLARATION, code)
+                .map(o -> o.getDescription() != null ? o.getDescription() : o.getLabel())
+                .orElse(null);
+    }
+
+    /** {text} or {logo} for the company's WATERMARK_MODE, or null for none. */
+    Map<String, Object> watermark(Company company, CompanyDTO dto) {
+        String mode = company.getWatermarkMode();
+        if (mode == null || mode.isBlank()) return null;
+        var meta = optionListService.meta(OptionLists.WATERMARK_MODE, mode);
+        Map<String, Object> m = new HashMap<>();
+        m.put("logo", null);
+        m.put("text", null);
+        if (meta.path("logo").asBoolean(false)) {
+            if (dto.getLogoBase64() == null) return null;
+            m.put("logo", dto.getLogoBase64());
+            return m;
+        }
+        String text = meta.path("text").asText(null);
+        if (text == null || text.isBlank()) return null;
+        m.put("text", text);
+        return m;
+    }
+
+    /** {label, color} of the DOC_STATUS_STAMP for a status, or null when that status gets no stamp. */
+    private Map<String, Object> stamp(String status) {
+        if (status == null) return null;
+        return optionListService.find(OptionLists.DOC_STATUS_STAMP, status).map(o -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("label", o.getLabel());
+            m.put("color", OptionListService.parseMeta(o).path("color").asText("rgba(200,0,0,.16)"));
+            return m;
+        }).orElse(null);
     }
 
     /** Sends a quotation PDF to the customer's email. */
@@ -582,12 +669,75 @@ public class TemplateService {
      */
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public byte[] generatePackingListPdf(Long shiftingId, Long templateId) throws Exception {
+        return generatePackingListPdf(shiftingId, templateId, null);
+    }
+
+    /** {@code lang}: EN, HI or BILINGUAL; null uses the company's document language. */
+    public byte[] generatePackingListPdf(Long shiftingId, Long templateId, String lang) throws Exception {
         Shifting shifting = shiftingRepository.findShiftingWithCustomerAndCharges(shiftingId)
                 .orElseThrow(() -> new RuntimeException("Shifting not found"));
         Customer customer = shifting.getCustomer();
         Integer companyId = shifting.getCompanyId() != null ? shifting.getCompanyId() : customer.getCompanyId();
         SecurityUtils.verifyCompanyAccess(companyId);
-        return renderDocument(companyId, "PACKING_LIST", null, templateId, packingListVariables(shifting));
+        return renderDocument(companyId, "PACKING_LIST", null, templateId, packingListVariables(shifting),
+                com.cargosetu.template.DocumentPrint.of(lang, null, null, null));
+    }
+
+    /** Box label sheet of a shifting: one sticker per package (Phase G3). */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public byte[] generateBoxLabelsPdf(Long shiftingId, String lang) throws Exception {
+        Shifting shifting = shiftingRepository.findShiftingWithCustomerAndCharges(shiftingId)
+                .orElseThrow(() -> new RuntimeException("Shifting not found"));
+        Customer customer = shifting.getCustomer();
+        Integer companyId = shifting.getCompanyId() != null ? shifting.getCompanyId() : customer.getCompanyId();
+        SecurityUtils.verifyCompanyAccess(companyId);
+        return renderDocument(companyId, "BOX_LABELS", null, null, boxLabelVariables(shifting),
+                com.cargosetu.template.DocumentPrint.of(lang, null, null, null));
+    }
+
+    /** Most stickers on one sheet run, so a mistyped quantity can't make thousands of pages. */
+    static final int MAX_LABELS = 500;
+
+    Map<String, Object> boxLabelVariables(Shifting shifting) {
+        Map<String, Object> vars = packingListVariables(shifting);
+        @SuppressWarnings("unchecked") Map<String, Object> list = (Map<String, Object>) vars.get("packingList");
+        @SuppressWarnings("unchecked") List<Map<String, Object>> groups = (List<Map<String, Object>>) vars.get("roomGroups");
+        // Words that mark a package fragile; other stickers get a tick box the packer can mark.
+        List<String> fragileWords = List.of("glass", "fragile", "mirror", "crockery", "tv", "television", "idol", "showpiece", "lamp");
+        List<Map<String, Object>> labels = new ArrayList<>();
+        int box = 0;
+        for (Map<String, Object> g : groups) {
+            @SuppressWarnings("unchecked") List<Map<String, Object>> items = (List<Map<String, Object>>) g.get("items");
+            for (Map<String, Object> it : items) {
+                int qty = (Integer) it.get("quantity");
+                String name = (String) it.get("itemName");
+                String text = ((name == null ? "" : name) + " " + (it.get("category") == null ? "" : it.get("category"))
+                        + " " + (it.get("packing") == null ? "" : it.get("packing"))).toLowerCase(java.util.Locale.ROOT);
+                boolean fragile = fragileWords.stream().anyMatch(w -> java.util.Arrays.asList(text.split("[^a-z]+")).contains(w));
+                for (int i = 1; i <= qty && labels.size() < MAX_LABELS; i++) {
+                    box++;
+                    String tag = (String) it.get("tagNo");
+                    String boxNo = tag != null && !tag.isBlank() ? (qty > 1 ? tag + "-" + i : tag) : String.valueOf(box);
+                    Map<String, Object> l = new HashMap<>();
+                    l.put("boxNo", boxNo);
+                    l.put("part", qty > 1 ? i + "/" + qty : null);
+                    l.put("itemName", name);
+                    l.put("room", "Other items".equals(g.get("name")) ? null : g.get("name"));
+                    l.put("fragile", fragile);
+                    l.put("barcodeBase64", com.cargosetu.utils.QrCodes.code128Base64(boxNo, 240, 44));
+                    labels.add(l);
+                }
+            }
+        }
+        Map<String, Object> info = new HashMap<>();
+        info.put("customerName", list.get("customerName"));
+        info.put("fromCity", list.get("fromCity"));
+        info.put("toCity", list.get("toCity"));
+        info.put("lrNo", list.get("lrNo"));
+        Map<String, Object> out = new HashMap<>();
+        out.put("labels", labels);
+        out.put("labelInfo", info);
+        return out;
     }
 
     Map<String, Object> packingListVariables(Shifting shifting) {
@@ -599,7 +749,12 @@ public class TemplateService {
         List<Map<String, Object>> rows = new ArrayList<>();
         int packages = 0;
         double value = 0;
+        double totalCft = 0;
+        boolean anyCft = false;
+        String fallbackType = optionListService.defaultCode(OptionLists.ITEM_VOLUME);
         java.util.Set<String> rooms = new java.util.LinkedHashSet<>();
+        // Phase G3: items grouped by room, in the order rooms first appear.
+        Map<String, Map<String, Object>> groups = new java.util.LinkedHashMap<>();
         for (var it : items) {
             Map<String, Object> r = new HashMap<>();
             int qty = it.getQuantity() == null || it.getQuantity() < 1 ? 1 : it.getQuantity();
@@ -619,10 +774,38 @@ public class TemplateService {
             r.put("remarks", it.getRemarks());
             r.put("value", it.getDeclaredValue());
             r.put("unloaded", Boolean.TRUE.equals(it.getUnloaded()));
+            Double one = it.getCft();
+            if (one == null) {
+                String type = it.getItemType() != null && !it.getItemType().isBlank() ? it.getItemType() : fallbackType;
+                var v = type == null ? null : optionListService.meta(OptionLists.ITEM_VOLUME, type).path("cft");
+                if (v != null && v.isNumber()) one = v.asDouble();
+            }
+            Double cft = one == null ? null : Math.round(one * qty * 10) / 10.0;
+            r.put("cft", cft);
+            r.put("photo", photoSrc(it));
             rows.add(r);
             packages += qty;
             if (it.getDeclaredValue() != null) value += it.getDeclaredValue();
+            if (cft != null) { totalCft += cft; anyCft = true; }
             if (it.getRoomName() != null) rooms.add(it.getRoomName());
+            String room = it.getRoomName() == null || it.getRoomName().isBlank() ? "Other items" : it.getRoomName().trim();
+            Map<String, Object> g = groups.computeIfAbsent(room.toLowerCase(java.util.Locale.ROOT), k -> {
+                Map<String, Object> n = new HashMap<>();
+                n.put("name", room);
+                n.put("items", new ArrayList<Map<String, Object>>());
+                n.put("packages", 0);
+                n.put("cft", 0d);
+                return n;
+            });
+            @SuppressWarnings("unchecked") List<Map<String, Object>> gi = (List<Map<String, Object>>) g.get("items");
+            gi.add(r);
+            g.put("packages", (Integer) g.get("packages") + qty);
+            if (cft != null) g.put("cft", Math.round(((Double) g.get("cft") + cft) * 10) / 10.0);
+        }
+        int serial = 0;
+        for (Map<String, Object> g : groups.values()) {
+            @SuppressWarnings("unchecked") List<Map<String, Object>> gi = (List<Map<String, Object>>) g.get("items");
+            for (Map<String, Object> r : gi) r.put("serial", ++serial);
         }
         List<Map<String, Object>> legend = new ArrayList<>();
         for (var c : conditions) {
@@ -655,16 +838,31 @@ public class TemplateService {
         list.put("packageCount", packages);
         list.put("roomCount", rooms.size());
         list.put("declaredValue", java.math.BigDecimal.valueOf(value));
+        list.put("totalCft", anyCft ? Math.round(totalCft * 10) / 10.0 : null);
+        list.put("hasPhotos", rows.stream().anyMatch(r -> r.get("photo") != null));
 
         Map<String, Object> vars = new HashMap<>();
         vars.put("packingList", list);
         vars.put("items", rows);
+        vars.put("roomGroups", new ArrayList<>(groups.values()));
         vars.put("conditions", legend);
         // Older uploaded packing list templates read these.
         vars.put("customer", getCustomerMap(customer));
         vars.put("shifting", getShiftingMap(shifting));
         vars.put("totalItems", rows.size());
         return vars;
+    }
+
+    /** First photo of an item usable in a PDF: an https URL or a data URI; storage keys are skipped. */
+    static String photoSrc(com.cargosetu.shifting.entity.ShiftInventoryItem it) {
+        if (it.getShiftInventoryPhotos() == null) return null;
+        for (var p : it.getShiftInventoryPhotos()) {
+            String u = p.getPhotoUrl();
+            if (u == null) continue;
+            u = u.trim();
+            if (u.startsWith("https://") || u.startsWith("data:image/")) return u;
+        }
+        return null;
     }
 
     /** Matches a stored condition (a code, or a label typed by older app versions) to PACKING_CONDITION. */

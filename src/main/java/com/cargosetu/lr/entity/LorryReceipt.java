@@ -118,6 +118,13 @@ public class LorryReceipt {
     private String driverName;
     @Column(name = "driver_phone", length = 20)
     private String driverPhone;
+    @Column(name = "driver_license_no", length = 30)
+    private String driverLicenseNo;
+    /** Days after arrival before demurrage is charged (Phase G3). */
+    @Column(name = "demurrage_free_days")
+    private Integer demurrageFreeDays;
+    @Column(name = "demurrage_per_day")
+    private BigDecimal demurragePerDay;
 
     @Column(name = "goods_invoice_no", length = 50)
     private String goodsInvoiceNo;

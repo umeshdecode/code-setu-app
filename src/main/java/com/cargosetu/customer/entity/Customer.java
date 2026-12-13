@@ -66,6 +66,10 @@ public class Customer {
     @Column(name = "customer_code", length = 30)
     private String customerCode;
 
+    /** APP_LANGUAGE code (EN, HI) for messages sent to this customer; null means English. */
+    @Column(name = "preferred_language", length = 10)
+    private String preferredLanguage;
+
     /** Code from option list CUSTOMER_TYPE (e.g. INDIVIDUAL, BUSINESS). */
     @Column(name = "customer_type", length = 30)
     private String customerType;

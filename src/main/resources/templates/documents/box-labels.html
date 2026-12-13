@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<title>Box labels</title>
+<!-- Built-in CargoSetu template: one sticker per package, 10 per A4 page (2 x 5), cut along the dotted lines. -->
+<style>
+  :root { --brand: #1f4e79; }
+  @page { size: A4; margin: 8mm 8mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10px; color: #111; margin: 0; }
+  .sheet { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 54mm; gap: 0; }
+  .lbl { border: 1px dashed #999; padding: 4mm 5mm; display: flex; flex-direction: column; break-inside: avoid; position: relative; overflow: hidden; }
+  .top { display: flex; align-items: center; gap: 6px; border-bottom: 2px solid var(--brand); padding-bottom: 3px; }
+  .top img { height: 22px; max-width: 50px; object-fit: contain; }
+  .top .co { font-weight: 700; font-size: 11px; color: var(--brand); flex: 1; line-height: 1.1; }
+  .top .ph { font-size: 8.5px; color: #555; text-align: right; }
+  .mid { display: flex; align-items: center; gap: 8px; margin-top: 3px; flex: 1; }
+  .no { font-size: 30px; font-weight: 800; color: var(--brand); line-height: 1; min-width: 70px; }
+  .no small { display: block; font-size: 8.5px; color: #666; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .info { flex: 1; font-size: 9.5px; line-height: 1.35; }
+  .info b { font-size: 10.5px; }
+  .bot { display: flex; justify-content: space-between; align-items: flex-end; gap: 6px; }
+  .bot img.bc { height: 22px; width: 120px; }
+  .frag { border: 1.5px solid #c00; color: #c00; font-weight: 800; font-size: 9px; padding: 1px 6px; border-radius: 3px; letter-spacing: .05em; }
+  .frag .tick { display: inline-block; width: 9px; height: 9px; border: 1.2px solid #c00; margin-right: 3px; vertical-align: -1px; }
+  .s-minimal .top { border-bottom-color: #111; } .s-minimal .no, .s-minimal .top .co { color: #111; }
+  .s-classic .lbl { border: 1.5px solid #222; }
+</style>
+</head>
+<body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#1f4e79')}"
+      th:with="coName=${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">
+<div class="sheet">
+  <div class="lbl" th:each="b : ${labels}">
+    <div class="top">
+      <img th:if="${company.logoBase64 != null}" th:src="'data:image/png;base64,' + ${company.logoBase64}"/>
+      <div class="co" th:text="${coName}">Company</div>
+      <div class="ph" th:text="${company.contactNo1}"></div>
+    </div>
+    <div class="mid">
+      <div class="no"><small>Box no.</small><span th:text="${b.boxNo}">1</span></div>
+      <div class="info">
+        <div><b th:text="${b.itemName}">Item</b><span class="mu" th:if="${b.part != null}" th:text="${' (' + b.part + ')'}"></span></div>
+        <div th:if="${b.room != null}"><span>Room</span>: <span th:text="${b.room}"></span></div>
+        <div><span th:text="${labelInfo.customerName}"></span></div>
+        <div><span th:text="${labelInfo.fromCity}"></span> → <b th:text="${labelInfo.toCity}"></b></div>
+        <div th:if="${labelInfo.lrNo != null}"><span>LR no.</span> <b th:text="${labelInfo.lrNo}"></b></div>
+      </div>
+    </div>
+    <div class="bot">
+      <img class="bc" th:if="${b.barcodeBase64 != null}" th:src="'data:image/png;base64,' + ${b.barcodeBase64}"/>
+      <span class="frag" th:if="${b.fragile}">FRAGILE · HANDLE WITH CARE</span>
+      <span class="frag" th:unless="${b.fragile}"><span class="tick"></span>FRAGILE</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

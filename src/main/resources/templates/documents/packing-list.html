@@ -97,10 +97,28 @@
   .s-minimal .lines td { padding-left: 0; }
   .s-minimal .lines .tf td { background: none; border-top: 1.5px solid #111; }
   .s-minimal .tot .g td { border-top: 1.5px solid #111; }
+  /* Phase G3: tagline, badges and watermark */
+  .co .tagl { font-size: 9.5px; font-style: italic; color: #555; margin: 0 0 2px; }
+  .s-modern .co .tagl { color: rgba(255,255,255,.85); }
+  .bdgs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .s-classic .bdgs { justify-content: center; }
+  .bdg { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--bc, #1f4e79); border-radius: 9px; padding: 0 6px 0 0; font-size: 8px; color: #222; background: #fff; line-height: 14px; }
+  .bdg b { background: var(--bc, #1f4e79); color: #fff; border-radius: 9px 0 0 9px; padding: 0 5px; font-size: 7.5px; letter-spacing: .03em; }
+  .bdg img { height: 14px; }
+  .wm { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 0; }
+  .wm img { width: 55%; opacity: .06; }
+  .wm span { font-size: 110px; font-weight: 700; color: rgba(0,0,0,.06); transform: rotate(-30deg); letter-spacing: .1em; }
+  /* Phase G3: room groups, photos and CFT */
+  .c5 { grid-template-columns: repeat(5, 1fr); }
+  .lines tr.room td { background: color-mix(in srgb, var(--brand) 9%, #fff); padding-top: 5px; border-bottom: 1px solid color-mix(in srgb, var(--brand) 30%, #fff); }
+  .s-minimal .lines tr.room td { background: none; border-bottom: 1px solid #111; padding-left: 0; }
+  .itm { display: flex; align-items: center; gap: 5px; }
+  .itm img.ph { width: 30px; height: 30px; object-fit: cover; border-radius: 3px; border: 1px solid #ddd; }
 </style>
 </head>
 <body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#1f4e79')}"
       th:with="coName=${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">
+<div class="wm" th:if="${watermark != null}"><img th:if="${watermark['logo'] != null}" th:src="'data:image/png;base64,' + ${watermark['logo']}"/><span th:if="${watermark['text'] != null}" th:text="${watermark['text']}">COPY</span></div>
 <div class="page"><div class="frame">
   <div class="hd">
     <div class="logo">
@@ -109,11 +127,13 @@
     </div>
     <div class="co">
       <div class="nm" th:text="${coName}">Company</div>
+      <div class="tagl" th:if="${company.tagline != null and company.tagline != ''}" th:text="${company.tagline}"></div>
       <div class="lg" th:if="${company.legalName != null and company.legalName != '' and company.legalName != coName}" th:text="${company.legalName}"></div>
       <div th:text="${company.address}"></div>
       <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
-      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"> · PAN <span th:text="${company.panNumber}"></span></th:block></div>
+      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"><span th:if="${company.gstNumber != null and company.gstNumber != ''}"> · </span>PAN <span th:text="${company.panNumber}"></span></th:block></div>
       <div><span th:text="${company.contactNo1}"></span><span th:if="${company.companyEmail != null and company.companyEmail != ''}" th:text="${' · ' + company.companyEmail}"></span><span th:if="${company.website != null and company.website != ''}" th:text="${' · ' + company.website}"></span></div>
+      <div class="bdgs" th:if="${badges != null and !badges.isEmpty()}"><span class="bdg" th:each="b : ${badges}" th:style="${'--bc:' + b.color}"><img th:if="${b.image != null}" th:src="${b.image}"/><b th:unless="${b.image != null}" th:text="${b.short}">MSME</b><span th:text="${b.label}"></span><span th:if="${b.certificateNo != null}" class="mu" th:text="${b.certificateNo}"></span></span></div>
     </div>
     <div class="dt">
       <h1>PACKING LIST</h1>
@@ -136,31 +156,35 @@
     </div>
 
     <table class="lines">
-      <thead><tr><th>#</th><th>Tag no.</th><th>Room</th><th>Item</th><th>Packing</th><th class="r">Qty</th><th class="c">Cond.</th><th>Remarks</th><th class="r">Value (Rs)</th><th class="c">At delivery</th></tr></thead>
+      <thead><tr><th>#</th><th>Tag no.</th><th>Item</th><th>Packing</th><th class="r">Qty</th><th class="r">CFT</th><th class="c">Cond.</th><th>Remarks</th><th class="r">Value (Rs)</th><th class="c">At delivery</th></tr></thead>
       <tbody>
-      <tr th:each="it, s : ${items}">
-        <td th:text="${s.count}"></td>
+      <th:block th:each="g : ${roomGroups}">
+      <tr class="room"><td colspan="10"><b th:text="${g.name}">Room</b><span class="mu" th:text="${' · ' + g.items.size() + ' items · ' + g.packages + ' packages'}"></span><span class="mu" th:if="${g.cft > 0}" th:text="${' · ' + g.cft + ' cft'}"></span></td></tr>
+      <tr th:each="it : ${g.items}">
+        <td th:text="${it['serial']}"></td>
         <td class="nw" th:text="${it.tagNo}"></td>
-        <td th:text="${it.room}"></td>
-        <td><b th:text="${it.itemName}"></b></td>
+        <td><div class="itm"><img class="ph" th:if="${it['photo'] != null}" th:src="${it['photo']}"/><b th:text="${it.itemName}"></b></div></td>
         <td th:text="${it.packing}"></td>
         <td class="r" th:text="${it.quantity}"></td>
+        <td class="r nw" th:text="${it['cft'] != null ? it['cft'] : ''}"></td>
         <td class="c"><b th:text="${it.conditionCode}" th:title="${it.conditionLabel}"></b></td>
         <td class="sm" th:text="${it.remarks}"></td>
         <td class="r nw" th:text="${it.value != null ? inr.number(it.value) : ''}"></td>
         <td class="c"><span class="tick" th:text="${it.unloaded ? '✓' : ''}"></span></td>
       </tr>
+      </th:block>
       <tr th:if="${#lists.isEmpty(items)}"><td colspan="10" class="c mu">No items on this packing list yet.</td></tr>
-      <tr class="tf"><td colspan="5">Total</td><td class="r" th:text="${packingList.packageCount}"></td><td colspan="2"></td><td class="r nw" th:text="${inr.number(packingList.declaredValue)}"></td><td></td></tr>
+      <tr class="tf"><td colspan="4">Total</td><td class="r" th:text="${packingList.packageCount}"></td><td class="r nw" th:text="${packingList['totalCft'] != null ? packingList['totalCft'] : ''}"></td><td colspan="2"></td><td class="r nw" th:text="${inr.number(packingList.declaredValue)}"></td><td></td></tr>
       </tbody>
     </table>
     <div class="sm" style="margin-top:4px" th:if="${!#lists.isEmpty(conditions)}"><b>Condition codes:</b>
       <span th:each="c, s : ${conditions}" th:text="${c.code + ' ' + c.label + (s.last ? '' : ' · ')}"></span></div>
 
-    <div class="row c4">
+    <div class="row c5">
       <div class="box"><div class="lab">Items listed</div><div class="big" th:text="${packingList.itemCount}"></div></div>
       <div class="box"><div class="lab">Packages</div><div class="big" th:text="${packingList.packageCount}"></div></div>
       <div class="box"><div class="lab">Rooms</div><div class="big" th:text="${packingList.roomCount}"></div></div>
+      <div class="box" th:if="${packingList['totalCft'] != null}"><div class="lab">Total volume</div><div class="big" th:text="${packingList['totalCft'] + ' cft'}"></div></div>
       <div class="box"><div class="lab">Declared value</div><div class="big" th:text="${'Rs ' + inr.number(packingList.declaredValue)}"></div></div>
     </div>
     <div class="row c2">

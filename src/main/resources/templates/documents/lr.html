@@ -97,12 +97,35 @@
   .s-minimal .lines td { padding-left: 0; }
   .s-minimal .lines .tf td { background: none; border-top: 1.5px solid #111; }
   .s-minimal .tot .g td { border-top: 1.5px solid #111; }
+  /* Phase G1: verify QR, GST declaration and status stamp */
+  .sig > .s:last-child { order: 2; }
+  .vqr { order: 1; text-align: center; font-size: 8px; color: #777; }
+  .vqr img { width: 52px; height: 52px; display: block; margin: 0 auto 2px; }
+  .decl { font-size: 8.5px; color: #333; margin-top: 7px; border-left: 2px solid var(--brand); padding: 2px 0 2px 7px; break-inside: avoid; }
+  /* Phase G3: tagline, badges and watermark */
+  .co .tagl { font-size: 9.5px; font-style: italic; color: #555; margin: 0 0 2px; }
+  .s-modern .co .tagl { color: rgba(255,255,255,.85); }
+  .bdgs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .s-classic .bdgs { justify-content: center; }
+  .bdg { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--bc, #1f4e79); border-radius: 9px; padding: 0 6px 0 0; font-size: 8px; color: #222; background: #fff; line-height: 14px; }
+  .bdg b { background: var(--bc, #1f4e79); color: #fff; border-radius: 9px 0 0 9px; padding: 0 5px; font-size: 7.5px; letter-spacing: .03em; }
+  .bdg img { height: 14px; }
+  .wm { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 0; }
+  .wm img { width: 55%; opacity: .06; }
+  .wm span { font-size: 110px; font-weight: 700; color: rgba(0,0,0,.06); transform: rotate(-30deg); letter-spacing: .1em; }
+  /* Phase G3: LR barcode, driver block and demurrage */
+  .bc { text-align: right; margin-top: 3px; }
+  .bc img { height: 26px; width: 150px; }
+  .s-modern .bc img { background: #fff; padding: 2px; border-radius: 3px; }
+  .s-classic .bc { text-align: center; }
+  .dem { margin-top: 3px; font-weight: 700; }
 </style>
 </head>
 <body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#1f4e79')}"
       th:with="coName=${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">
+<div class="wm" th:if="${watermark != null}"><img th:if="${watermark['logo'] != null}" th:src="'data:image/png;base64,' + ${watermark['logo']}"/><span th:if="${watermark['text'] != null}" th:text="${watermark['text']}">COPY</span></div>
 <div class="page" th:each="copy : ${copies}" th:style="${'--paper:' + (copy.paper != null ? copy.paper : '#ffffff')}">
-  <div class="stamp" th:if="${lr.cancelled}">CANCELLED</div>
+  <div class="stamp" th:if="${stamp != null}" th:style="${'color:' + stamp.color}" th:text="${stamp.label}">DRAFT</div>
   <div class="frame">
   <div class="hd">
     <div class="logo">
@@ -111,11 +134,13 @@
     </div>
     <div class="co">
       <div class="nm" th:text="${coName}">Company</div>
+      <div class="tagl" th:if="${company.tagline != null and company.tagline != ''}" th:text="${company.tagline}"></div>
       <div class="lg" th:if="${company.legalName != null and company.legalName != '' and company.legalName != coName}" th:text="${company.legalName}"></div>
       <div th:text="${company.address}"></div>
       <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
-      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"> · PAN <span th:text="${company.panNumber}"></span></th:block></div>
+      <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"><span th:if="${company.gstNumber != null and company.gstNumber != ''}"> · </span>PAN <span th:text="${company.panNumber}"></span></th:block></div>
       <div><span th:text="${company.contactNo1}"></span><span th:if="${company.companyEmail != null and company.companyEmail != ''}" th:text="${' · ' + company.companyEmail}"></span><span th:if="${company.website != null and company.website != ''}" th:text="${' · ' + company.website}"></span></div>
+      <div class="bdgs" th:if="${badges != null and !badges.isEmpty()}"><span class="bdg" th:each="b : ${badges}" th:style="${'--bc:' + b.color}"><img th:if="${b.image != null}" th:src="${b.image}"/><b th:unless="${b.image != null}" th:text="${b.short}">MSME</b><span th:text="${b.label}"></span><span th:if="${b.certificateNo != null}" class="mu" th:text="${b.certificateNo}"></span></span></div>
     </div>
     <div class="dt">
       <h1>CONSIGNMENT NOTE</h1>
@@ -127,6 +152,7 @@
         <tr><td class="mu">To</td><td class="v" th:text="${lr.toCity + (lr.toStateName != null ? ' (' + lr.toStateName + ')' : '')}"></td></tr>
         <tr th:if="${lr.vehicleNo != null}"><td class="mu">Vehicle no.</td><td class="v" th:text="${lr.vehicleNo}"></td></tr>
       </table>
+      <div class="bc" th:if="${lr['barcodeBase64'] != null}"><img th:src="'data:image/png;base64,' + ${lr['barcodeBase64']}"/></div>
     </div>
   </div>
   <div class="juris" th:if="${company.city != null}" th:text="${'Subject to ' + company.city + ' jurisdiction'}"></div>
@@ -154,6 +180,11 @@
       <div class="box"><div class="lab">Billing party</div><div th:text="${lr.payer.name}"></div><div class="mu sm" th:if="${lr.payer.gstin != null}" th:text="${'GSTIN ' + lr.payer.gstin}"></div></div>
       <div class="box"><div class="lab">GST payable by</div><div th:text="${lr.gstPayerLabel}"></div></div>
       <div class="box"><div class="lab">Risk</div><div th:text="${lr.riskTypeLabel}"></div></div>
+    </div>
+    <div class="row c3" th:if="${lr.driverName != null or lr['driverLicenseNo'] != null}">
+      <div class="box"><div class="lab">Driver</div><div class="pn" th:text="${lr.driverName != null ? lr.driverName : '-'}"></div></div>
+      <div class="box"><div class="lab">Driving licence</div><div th:text="${lr['driverLicenseNo'] != null ? lr['driverLicenseNo'] : '-'}"></div></div>
+      <div class="box"><div class="lab">Driver mobile</div><div th:text="${lr.driverPhone != null ? lr.driverPhone : '-'}"></div></div>
     </div>
     <div class="row c4">
       <div class="box"><div class="lab">E-way bill</div><div th:text="${lr.ewayBillNo != null ? lr.ewayBillNo : '-'}"></div><div class="mu sm" th:if="${lr.ewayBillValidTill != null}" th:text="${'Valid till ' + lr.ewayBillValidTill}"></div></div>
@@ -204,6 +235,7 @@
       <div class="box" style="min-height:64px">
         <div class="lab">Remarks and conditions of carriage</div>
         <div th:if="${lr.remarks != null}" th:text="${lr.remarks}" style="margin-bottom:3px"></div>
+        <div class="dem" th:if="${lr['demurragePerDay'] != null and lr['demurragePerDay'].signum() > 0}" th:text="${'Demurrage: Rs ' + inr.format(lr['demurragePerDay']) + ' per day after ' + (lr['demurrageFreeDays'] != null ? lr['demurrageFreeDays'] : 0) + ' free days from arrival.'}"></div>
         <div class="sm pre" th:text="${lr.terms}"></div>
       </div>
       <div class="box" style="min-height:64px">
@@ -222,6 +254,7 @@
       </div>
     </div>
   <div class="sig">
+    <div class="vqr" th:if="${verifyQrBase64 != null}"><img th:src="'data:image/png;base64,' + ${verifyQrBase64}"/><span>Scan to verify</span></div>
     <div class="s"><div class="ln">Consignor's signature</div></div>
     <div class="s">
       <img class="seal" th:if="${company.sealBase64 != null}" th:src="'data:image/png;base64,' + ${company.sealBase64}"/>
@@ -231,7 +264,7 @@
         <div class="mu" th:text="${company.signatoryDesignation != null ? company.signatoryDesignation : 'Authorised signatory'}"></div></div>
     </div>
   </div>
-    <div class="foot"><span><span th:text="${copy.label}"></span><span th:if="${lr.driverName != null}" th:text="${' · Driver ' + lr.driverName + (lr.driverPhone != null ? ' ' + lr.driverPhone : '')}"></span></span><span>This is a computer generated consignment note.</span></div>
+    <div class="foot"><span><span th:text="${copy.label}"></span></span><span>This is a computer generated consignment note.</span></div>
   </div>
   </div>
 </div>

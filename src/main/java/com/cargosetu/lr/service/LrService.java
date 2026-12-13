@@ -108,11 +108,19 @@ public class LrService {
 
     /**
      * List with filters. {@code forChallan=true} returns booked LRs that are not on a challan yet,
-     * for the challan's LR picker. Cancelled LRs show only when that status is asked for.
+     * for the challan's LR picker. {@code forInvoice=true} returns booked, in-transit and delivered
+     * LRs that are on no invoice (except cancelled ones), for the invoice's LR picker. Cancelled LRs
+     * show only when that status is asked for.
      */
     @Transactional(readOnly = true)
     public Page<LrData> list(LoggedInUser user, String status, Long customerId, Long shiftingId, Long quotationId,
                              Boolean forChallan, String q, LocalDate from, LocalDate to, int page, int size) {
+        return list(user, status, customerId, shiftingId, quotationId, forChallan, false, q, from, to, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<LrData> list(LoggedInUser user, String status, Long customerId, Long shiftingId, Long quotationId,
+                             Boolean forChallan, Boolean forInvoice, String q, LocalDate from, LocalDate to, int page, int size) {
         Integer companyId = user.getCompanyId();
         Specification<LorryReceipt> spec = (root, query, cb) -> {
             List<Predicate> p = new ArrayList<>();
@@ -121,6 +129,16 @@ public class LrService {
             if (Boolean.TRUE.equals(forChallan)) {
                 p.add(cb.equal(root.get("status"), LrStatus.BOOKED));
                 p.add(cb.isNull(root.get("challanId")));
+            } else if (Boolean.TRUE.equals(forInvoice)) {
+                p.add(root.get("status").in(LrStatus.BOOKED, LrStatus.IN_TRANSIT, LrStatus.DELIVERED));
+                var billed = query.subquery(Long.class);
+                var inv = billed.from(com.cargosetu.invoice.entity.Invoice.class);
+                var lrId = inv.join("lrIds");
+                billed.select(inv.get("invoiceId")).where(
+                        cb.equal(lrId, root.get("lrId")),
+                        cb.isFalse(inv.get("isDelete")),
+                        cb.notEqual(inv.get("status"), "CANCELLED"));
+                p.add(cb.not(cb.exists(billed)));
             } else if (StringUtils.hasText(status)) {
                 p.add(root.get("status").in(Arrays.asList(status.split(","))));
             } else {
@@ -188,6 +206,15 @@ public class LrService {
         }
         if (quotation != null) fromQuotation(lr, quotation);
         if (shifting != null) fromShifting(lr, shifting, quotation == null);
+        if (lr.getShiftingId() != null) {
+            // Household goods: owner's risk and the household terms (Phase G3).
+            lr.setTerms(defaultTerms(true));
+            if (options.isValid(OptionLists.RISK_TYPE, "OWNER")) lr.setRiskType("OWNER");
+        }
+        if (lr.getDemurrageFreeDays() == null) {
+            String free = options.meta(OptionLists.LR_RULE, "DEMURRAGE_FREE_DAYS").path("value").asText(null);
+            if (StringUtils.hasText(free) && free.matches("\\d{1,2}")) lr.setDemurrageFreeDays(Integer.parseInt(free));
+        }
         if (lr.getCharges().isEmpty()) {
             LrCharge c = new LrCharge();
             c.setChargeCode(options.defaultCode(OptionLists.LR_CHARGE));
@@ -519,6 +546,10 @@ public class LrService {
         m.put("consignee", partyView(lr.getConsignee()));
         m.put("payer", partyView(lr.payer()));
         m.put("billingPartyLabel", label(OptionLists.LR_BILLING_PARTY, lr.getBillingParty()));
+        // Phase G3: barcode of the LR number and the demurrage line.
+        m.put("barcodeBase64", lr.getLrNo() == null ? null : com.cargosetu.utils.QrCodes.code128Base64(lr.getLrNo(), 360, 60));
+        m.put("demurragePerDay", lr.getDemurragePerDay());
+        m.put("demurrageFreeDays", lr.getDemurrageFreeDays());
 
         List<Map<String, Object>> packages = new ArrayList<>();
         for (LrPackage p : lr.getPackages()) {
@@ -690,7 +721,7 @@ public class LrService {
         lr.replaceCharges(charges);
         lr.setAdvanceReceived(nonNegative(d.getAdvanceReceived(), "Advance"));
         lr.setRemarks(trim(d.getRemarks()));
-        lr.setTerms(d.getTerms() != null ? trim(d.getTerms()) : (lr.getTerms() != null ? lr.getTerms() : defaultTerms()));
+        lr.setTerms(d.getTerms() != null ? trim(d.getTerms()) : (lr.getTerms() != null ? lr.getTerms() : defaultTerms(lr.getShiftingId() != null)));
         lr.setTemplateId(d.getTemplateId());
         totals(lr);
         if (lr.getAdvanceReceived() != null && lr.getAdvanceReceived().compareTo(lr.getFreightTotal()) > 0) {
@@ -716,11 +747,18 @@ public class LrService {
             lr.setDriverId(dr.getId());
             lr.setDriverName(dr.getName());
             lr.setDriverPhone(phone(dr.getPhoneCountryCode(), dr.getPhoneNumber()));
+            lr.setDriverLicenseNo(StringUtils.hasText(d.getDriverLicenseNo()) ? licence(d.getDriverLicenseNo()) : licence(dr.getLicenseNumber()));
         } else {
             lr.setDriverId(null);
             lr.setDriverName(trim(d.getDriverName()));
             lr.setDriverPhone(trim(d.getDriverPhone()));
+            lr.setDriverLicenseNo(licence(d.getDriverLicenseNo()));
         }
+        if (d.getDemurrageFreeDays() != null && (d.getDemurrageFreeDays() < 0 || d.getDemurrageFreeDays() > 90)) {
+            throw new IllegalArgumentException("Free days before demurrage must be 0 to 90.");
+        }
+        lr.setDemurrageFreeDays(d.getDemurrageFreeDays());
+        lr.setDemurragePerDay(nonNegative(d.getDemurragePerDay(), "Demurrage per day"));
     }
 
     /** Amounts per charge and the LR's totals. */
@@ -787,6 +825,9 @@ public class LrService {
         d.setDriverId(lr.getDriverId());
         d.setDriverName(lr.getDriverName());
         d.setDriverPhone(lr.getDriverPhone());
+        d.setDriverLicenseNo(lr.getDriverLicenseNo());
+        d.setDemurrageFreeDays(lr.getDemurrageFreeDays());
+        d.setDemurragePerDay(lr.getDemurragePerDay());
         d.setGoodsInvoiceNo(lr.getGoodsInvoiceNo());
         d.setGoodsInvoiceDate(lr.getGoodsInvoiceDate());
         d.setGoodsValue(lr.getGoodsValue());
@@ -896,29 +937,7 @@ public class LrService {
 
     /** A customer as a party: billing address, or the default billing/delivery address. */
     LrParty party(Customer c) {
-        LrParty p = new LrParty();
-        p.setCustomerId(c.getCustomerId());
-        String name = StringUtils.hasText(c.getDisplayName()) ? c.getDisplayName()
-                : (Optional.ofNullable(c.getFirstName()).orElse("") + " " + Optional.ofNullable(c.getLastName()).orElse("")).trim();
-        p.setName(StringUtils.hasText(c.getLegalName()) && StringUtils.hasText(c.getGstin()) ? c.getLegalName() : name);
-        p.setGstin(c.getGstin());
-        p.setStateCode(c.getStateCode());
-        p.setPhone(phone(c.getMobileCountryCode(), c.getMobileNo()));
-        if (StringUtils.hasText(c.getBillingAddress()) || StringUtils.hasText(c.getBillingCity())) {
-            p.setAddress(c.getBillingAddress());
-            p.setCity(c.getBillingCity());
-            p.setPincode(c.getBillingPincode());
-        } else if (c.getAddresses() != null && !c.getAddresses().isEmpty()) {
-            CustomerAddress a = c.getAddresses().stream().filter(x -> Boolean.TRUE.equals(x.getDefaultBilling())).findFirst()
-                    .orElse(c.getAddresses().get(0));
-            p.setAddress(a.getAddress());
-            p.setCity(a.getCity());
-            p.setPincode(a.getPincode());
-            if (a.getStateCode() != null) p.setStateCode(a.getStateCode());
-            if (a.getGstin() != null) p.setGstin(a.getGstin());
-        }
-        if (p.getPincode() != null && !p.getPincode().matches("\\d{6}")) p.setPincode(null);
-        return p;
+        return Parties.fromCustomer(c);
     }
 
     private static LrParty withPlace(LrParty p, String address, String city, String stateCode, String pincode) {
@@ -930,17 +949,7 @@ public class LrService {
     }
 
     static LrParty copy(LrParty in) {
-        LrParty p = new LrParty();
-        if (in == null) return p;
-        p.setCustomerId(in.getCustomerId());
-        p.setName(in.getName());
-        p.setAddress(in.getAddress());
-        p.setCity(in.getCity());
-        p.setStateCode(in.getStateCode());
-        p.setPincode(in.getPincode());
-        p.setGstin(in.getGstin());
-        p.setPhone(in.getPhone());
-        return p;
+        return Parties.copy(in);
     }
 
     private Map<String, Object> partyView(LrParty p) {
@@ -1030,8 +1039,22 @@ public class LrService {
     }
 
     private String defaultTerms() {
-        String t = options.meta(OptionLists.LR_RULE, "DEFAULT_TERMS").path("value").asText(null);
+        return defaultTerms(false);
+    }
+
+    /** LR_RULE terms; household moves use DEFAULT_TERMS_HOUSEHOLD when it exists. */
+    private String defaultTerms(boolean household) {
+        String t = household ? options.meta(OptionLists.LR_RULE, "DEFAULT_TERMS_HOUSEHOLD").path("value").asText(null) : null;
+        if (!StringUtils.hasText(t)) t = options.meta(OptionLists.LR_RULE, "DEFAULT_TERMS").path("value").asText(null);
         return StringUtils.hasText(t) ? t : null;
+    }
+
+    private static String licence(String no) {
+        String v = trim(no);
+        if (v == null) return null;
+        v = v.toUpperCase(java.util.Locale.ROOT);
+        if (v.length() > 30) throw new IllegalArgumentException("Driving licence number is too long.");
+        return v;
     }
 
     private void checkOption(String list, String code, String what) {

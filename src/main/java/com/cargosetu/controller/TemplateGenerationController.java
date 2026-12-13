@@ -176,9 +176,10 @@ public class TemplateGenerationController {
             "T(com.cargosetu.utils.PermissionConstants).SHIFT_READ)")
     @GetMapping(value = "/packing-list/{shiftingId}/pdf", produces = {MediaType.APPLICATION_PDF_VALUE, MediaType.APPLICATION_JSON_VALUE, MediaType.ALL_VALUE})
     public ResponseEntity<?> packingListPdf(@PathVariable Long shiftingId,
-                                            @RequestParam(required = false) Long templateId) {
+                                            @RequestParam(required = false) Long templateId,
+                                            @RequestParam(required = false) String lang) {
         try {
-            byte[] pdf = templateService.generatePackingListPdf(shiftingId, templateId);
+            byte[] pdf = templateService.generatePackingListPdf(shiftingId, templateId, lang);
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION,
                             "inline; filename=\"packing-list-" + shiftingId + ".pdf\"")
@@ -191,6 +192,39 @@ public class TemplateGenerationController {
             return ResponseEntity.status(403).contentType(MediaType.APPLICATION_JSON).body(errorResponse);
         } catch (Exception e) {
             log.error("Error generating packing list PDF: {}", e.getMessage(), e);
+            GenericDataDTO errorResponse = new GenericDataDTO();
+            errorResponse.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
+            errorResponse.setResponseMessege(e.getMessage() != null ? e.getMessage() : CommonStatusCode.MSG_INTERNAL_SERVER_ERROR);
+            errorResponse.setErrors(new Object[]{e.getMessage()});
+            return ResponseEntity.internalServerError()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(errorResponse);
+        }
+    }
+
+    /** Box label sheet: one sticker per package with box no., room, LR no. and route (Phase G3). */
+    @PreAuthorize("hasAnyAuthority(" +
+            "T(com.cargosetu.utils.PermissionConstants).COMPANY_CREATE, " +
+            "T(com.cargosetu.utils.PermissionConstants).COMPANY_READ, " +
+            "T(com.cargosetu.utils.PermissionConstants).CUSTOMER_VIEW, " +
+            "T(com.cargosetu.utils.PermissionConstants).SHIFT_READ)")
+    @GetMapping(value = "/packing-list/{shiftingId}/labels/pdf", produces = {MediaType.APPLICATION_PDF_VALUE, MediaType.APPLICATION_JSON_VALUE, MediaType.ALL_VALUE})
+    public ResponseEntity<?> boxLabelsPdf(@PathVariable Long shiftingId,
+                                            @RequestParam(required = false) String lang) {
+        try {
+            byte[] pdf = templateService.generateBoxLabelsPdf(shiftingId, lang);
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "inline; filename=\"box-labels-" + shiftingId + ".pdf\"")
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .body(pdf);
+        } catch (ForbiddenAccessException e) {
+            GenericDataDTO errorResponse = new GenericDataDTO();
+            errorResponse.setResponseCode(CommonStatusCode.FORBIDDEN);
+            errorResponse.setResponseMessege(e.getMessage());
+            return ResponseEntity.status(403).contentType(MediaType.APPLICATION_JSON).body(errorResponse);
+        } catch (Exception e) {
+            log.error("Error generating box labels PDF: {}", e.getMessage(), e);
             GenericDataDTO errorResponse = new GenericDataDTO();
             errorResponse.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
             errorResponse.setResponseMessege(e.getMessage() != null ? e.getMessage() : CommonStatusCode.MSG_INTERNAL_SERVER_ERROR);

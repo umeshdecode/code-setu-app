@@ -128,6 +128,18 @@ public class Company extends AbstractModel {
     @Column(name = "brand_color", length = 9)
     private String brandColor;
 
+    /** Code from option list DOCUMENT_LANGUAGE (EN, HI, BILINGUAL): the language of printed PDFs. */
+    @Column(name = "document_language", length = 20)
+    private String documentLanguage;
+
+    /** One line under the company name on documents, e.g. "Trusted movers since 2005". */
+    @Column(name = "tagline", length = 200)
+    private String tagline;
+
+    /** Code from option list WATERMARK_MODE (NONE, LOGO, COPY). */
+    @Column(name = "watermark_mode", length = 20)
+    private String watermarkMode;
+
     @Column(name = "default_terms", length = 2000)
     private String defaultTerms;
 
@@ -140,6 +152,18 @@ public class Company extends AbstractModel {
     /** Days a new quotation stays valid; null uses QUOTATION_RULE VALIDITY_DAYS. */
     @Column(name = "quotation_validity_days")
     private Integer quotationValidityDays;
+
+    /** Days a customer has to pay an invoice when they have no credit days; null uses INVOICE_RULE DEFAULT_DUE_DAYS. */
+    @Column(name = "invoice_due_days")
+    private Integer invoiceDueDays;
+
+    /** Terms printed on invoices; null uses INVOICE_RULE DEFAULT_TERMS. */
+    @Column(name = "invoice_terms", columnDefinition = "TEXT")
+    private String invoiceTerms;
+
+    /** AATO_BAND option code: aggregate yearly turnover band (SAC digits, e-invoice). */
+    @Column(name = "aato_band", length = 20)
+    private String aatoBand;
 
     public Company() {
     }
@@ -181,6 +205,9 @@ public class Company extends AbstractModel {
         this.udyamNo = companyDto.getUdyamNo();
         this.upiId = companyDto.getUpiId();
         this.brandColor = companyDto.getBrandColor();
+        this.documentLanguage = companyDto.getDocumentLanguage();
+        this.tagline = companyDto.getTagline();
+        this.watermarkMode = companyDto.getWatermarkMode();
         this.defaultTerms = companyDto.getDefaultTerms();
         this.signatoryName = companyDto.getSignatoryName();
         this.signatoryDesignation = companyDto.getSignatoryDesignation();

@@ -24,6 +24,7 @@ For the broader picture, see also (one level up, in `docs/`):
 | Document Management | [`document-management.md`](./document-management.md) | DocumentMaster/DocumentUpload, plus the separate generic FileController |
 | Fleet & Trip | [`fleet-trip.md`](./fleet-trip.md) | Trip execution, Driver, Vehicle, GPS location, assignments — the most mature module |
 | Template & Quotation PDF | [`template-quotation.md`](./template-quotation.md) | HTML→PDF rendering for quotations/invoices (no persisted Quotation entity yet) |
+| GST invoices & payments | [`invoice.md`](./invoice.md) | Tax invoice / bill of supply, issue numbering, cancel, payments with allocation, money receipts (Phase E1) |
 | Inquiry (Lead Capture) | [`inquiry-lead-capture.md`](./inquiry-lead-capture.md) | The public contact-form endpoint — today's only "lead" mechanism |
 | Notification Engine | [`notification-engine.md`](./notification-engine.md) | Event-driven Email/SMS/WhatsApp/Push dispatch, retry, audit |
 | System Config & Plans | [`system-config-plans.md`](./system-config-plans.md) | Generic key/value config (`Clientservice`) + subscription `Plans` |

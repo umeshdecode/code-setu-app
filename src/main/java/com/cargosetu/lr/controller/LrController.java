@@ -55,13 +55,14 @@ public class LrController {
                                @RequestParam(required = false) Long shiftingId,
                                @RequestParam(required = false) Long quotationId,
                                @RequestParam(required = false) Boolean forChallan,
+                               @RequestParam(required = false) Boolean forInvoice,
                                @RequestParam(required = false) String q,
                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                                @RequestParam(defaultValue = "0") int page,
                                @RequestParam(defaultValue = "20") int size) {
         return page("LRs fetched", () -> service.list(user, status, customerId, shiftingId, quotationId, forChallan,
-                q, from, to, page, size));
+                forInvoice, q, from, to, page, size));
     }
 
     @PreAuthorize(VIEW)
@@ -155,12 +156,15 @@ public class LrController {
     @GetMapping(value = "/{uuid}/pdf", produces = {MediaType.APPLICATION_PDF_VALUE, MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<?> pdf(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid,
                                  @RequestParam(required = false) String copies,
-                                 @RequestParam(required = false) Long templateId) {
+                                 @RequestParam(required = false) Long templateId,
+                                 @RequestParam(required = false) String lang) {
         return file("LR PDF", MediaType.APPLICATION_PDF, null, () -> {
             LorryReceipt lr = service.entity(user, uuid);
             List<String> codes = StringUtils.hasText(copies) ? Arrays.stream(copies.split(",")).map(String::trim).toList() : List.of();
             return templateService.renderDocument(lr.getCompanyId(), "LR", TemplateService.STANDARD_LR_TEMPLATE,
-                    templateId != null ? templateId : lr.getTemplateId(), service.templateVariables(lr, codes));
+                    templateId != null ? templateId : lr.getTemplateId(), service.templateVariables(lr, codes),
+                    com.cargosetu.template.DocumentPrint.of(lang, lr.getStatus(),
+                            com.cargosetu.verify.DocumentVerifyService.LR, lr.getUuid()));
         });
     }
 }

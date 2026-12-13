@@ -24,9 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Renders every built-in document template in every style with sample data, so a wrong variable
  * name fails here instead of on a customer's PDF. Set the TEMPLATES_OUT environment variable to a folder to write the HTML out.
  */
-class BuiltInTemplatesRenderTest {
+public class BuiltInTemplatesRenderTest {
 
-    static final List<String> STYLES = List.of("s-classic", "s-modern", "s-minimal");
+    public static final List<String> STYLES = List.of("s-classic", "s-modern", "s-minimal");
 
     @Test
     void quotationRendersInEveryStyle() throws Exception {
@@ -58,7 +58,12 @@ class BuiltInTemplatesRenderTest {
         }
     }
 
-    static String render(String file, String style, Map<String, Object> vars) throws Exception {
+    public static String render(String file, String style, Map<String, Object> vars) throws Exception {
+        return render(file, style, vars, true);
+    }
+
+    /** With fillMissing false the variables are used as given, as the real service builds them. */
+    public static String render(String file, String style, Map<String, Object> vars, boolean fillMissing) throws Exception {
         String src = new String(new ClassPathResource("templates/documents/" + file + ".html").getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         StringTemplateResolver resolver = new StringTemplateResolver();
         resolver.setTemplateMode(TemplateMode.HTML);
@@ -72,9 +77,9 @@ class BuiltInTemplatesRenderTest {
         // The samples here only set some; add the others the template reads as null.
         // (A separate check compares template keys against the DTO fields.)
         for (Map.Entry<String, Object> e : vars.entrySet()) {
-            if (e.getValue() instanceof Map<?, ?> map) fillKeys(src, e.getKey(), map);
+            if (fillMissing && e.getValue() instanceof Map<?, ?> map) fillKeys(src, e.getKey(), map);
         }
-        if (vars.get("lr") instanceof Map<?, ?> lr) {
+        if (fillMissing && vars.get("lr") instanceof Map<?, ?> lr) {
             for (String party : List.of("consignor", "consignee", "payer")) {
                 if (lr.get(party) instanceof Map<?, ?> pm) fillKeys(src, "lr." + party, pm);
             }
@@ -115,6 +120,7 @@ class BuiltInTemplatesRenderTest {
         c.setUpiId("setumovers@hdfcbank");
         c.setSignatoryName("Umesh Sharma");
         c.setSignatoryDesignation("Proprietor");
+        c.setTagline("Trusted household movers since 2005");
         return c;
     }
 
@@ -210,6 +216,17 @@ class BuiltInTemplatesRenderTest {
                 "fromAddress", "Flat 702, Kumar Classic, Baner, Pune, 411045", "fromFloor", "3rd floor, lift",
                 "toAddress", "Villa 18, Prestige Lakeside, Whitefield, Bengaluru, 560066", "toFloor", "2nd floor, lift",
                 "itemCount", items.size(), "packageCount", 36, "roomCount", 6, "declaredValue", d("269500"));
-        return m("packingList", list, "items", items, "conditions", conditions);
+        // Grouped by room, as TemplateService.packingListVariables builds it.
+        Map<String, Map<String, Object>> groups = new java.util.LinkedHashMap<>();
+        int serial = 0;
+        for (Map<String, Object> it : items) {
+            it.put("serial", ++serial);
+            String room = String.valueOf(it.get("room"));
+            Map<String, Object> g = groups.computeIfAbsent(room, k -> new java.util.HashMap<>(Map.of("name", k, "items", new ArrayList<Map<String, Object>>(), "packages", 0, "cft", 0d)));
+            @SuppressWarnings("unchecked") List<Map<String, Object>> gi = (List<Map<String, Object>>) g.get("items");
+            gi.add(it);
+            g.put("packages", (Integer) g.get("packages") + ((Number) it.get("quantity")).intValue());
+        }
+        return m("packingList", list, "items", items, "conditions", conditions, "roomGroups", new ArrayList<>(groups.values()));
     }
 }

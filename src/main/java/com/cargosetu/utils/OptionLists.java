@@ -43,6 +43,26 @@ public final class OptionLists {
     public static final String LR_RULE = "LR_RULE";
     public static final String TEMPLATE_STYLE = "TEMPLATE_STYLE";
     public static final String PACKING_CONDITION = "PACKING_CONDITION";
+    public static final String INVOICE_KIND = "INVOICE_KIND";
+    public static final String INVOICE_STATUS = "INVOICE_STATUS";
+    public static final String INVOICE_SOURCE = "INVOICE_SOURCE";
+    public static final String INVOICE_COPY = "INVOICE_COPY";
+    public static final String INVOICE_CANCEL_REASON = "INVOICE_CANCEL_REASON";
+    public static final String INVOICE_RULE = "INVOICE_RULE";
+    public static final String PAYMENT_MODE = "PAYMENT_MODE";
+    public static final String PAYMENT_STATUS = "PAYMENT_STATUS";
+    public static final String RECEIPT_STATUS = "RECEIPT_STATUS";
+    public static final String AATO_BAND = "AATO_BAND";
+    // Phase G: languages, stamps, titles and declarations on documents
+    public static final String APP_LANGUAGE = "APP_LANGUAGE";
+    public static final String DOCUMENT_LANGUAGE = "DOCUMENT_LANGUAGE";
+    public static final String DOC_STATUS_STAMP = "DOC_STATUS_STAMP";
+    public static final String DOC_TITLE = "DOC_TITLE";
+    public static final String GST_DECLARATION = "GST_DECLARATION";
+    // Phase G3: template details
+    public static final String CHARGE_TREATMENT = "CHARGE_TREATMENT";
+    public static final String COMPANY_BADGE = "COMPANY_BADGE";
+    public static final String WATERMARK_MODE = "WATERMARK_MODE";
 
     private OptionLists() {
     }

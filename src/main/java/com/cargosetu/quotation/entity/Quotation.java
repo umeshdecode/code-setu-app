@@ -20,7 +20,7 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
-public class Quotation {
+public class Quotation implements com.cargosetu.tax.GstDocument {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

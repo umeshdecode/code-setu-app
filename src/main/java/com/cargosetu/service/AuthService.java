@@ -130,6 +130,7 @@ public class AuthService {
         tokenResponse.setStaffId(staff.getStaffId());
         tokenResponse.setUserName(staff.getUserName());
         tokenResponse.setEmail(staff.getEmail());
+        tokenResponse.setPreferredLanguage(staff.getPreferredLanguage());
         tokenResponse.setRoles(staffRoles);
         tokenResponse.setPermissions(staffPermissions);
 
@@ -165,6 +166,7 @@ public class AuthService {
         tokenResponse.setStaffId(customer.getCustomerId());
         tokenResponse.setUserName(userName);
         tokenResponse.setEmail(customer.getEmail());
+        tokenResponse.setPreferredLanguage(customer.getPreferredLanguage());
         if (customer.getCompanyId() != null) {
             tokenResponse.setCompanyId(customer.getCompanyId());
         }
