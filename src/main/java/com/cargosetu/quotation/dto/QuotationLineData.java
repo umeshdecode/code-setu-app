@@ -27,4 +27,8 @@ public class QuotationLineData {
     private BigDecimal igst;
     private Boolean reverseCharge;
     private Boolean percentOfDeclared;
+    /** CHARGE_TREATMENT code; null = included in the total. */
+    private String chargeTreatment;
+    /** Read-only: false when the line is not added to the total. */
+    private Boolean counted;
 }

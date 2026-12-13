@@ -49,6 +49,10 @@ public class LrData {
     private Long driverId;
     private String driverName;
     private String driverPhone;
+    private String driverLicenseNo;
+    /** Free days after arrival before demurrage starts; demurragePerDay in rupees per day. */
+    private Integer demurrageFreeDays;
+    private BigDecimal demurragePerDay;
 
     private String goodsInvoiceNo;
     private LocalDate goodsInvoiceDate;

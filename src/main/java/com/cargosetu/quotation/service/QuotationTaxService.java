@@ -95,6 +95,7 @@ public class QuotationTaxService {
         List<? extends GstLine> lines = q.getLines();
         BigDecimal declared = nz(q.getDeclaredValue());
         BigDecimal subtotal = BigDecimal.ZERO;
+        List<GstLine> counted = new java.util.ArrayList<>();
         for (GstLine l : lines) {
             BigDecimal rate = nz(l.getRate());
             BigDecimal amount;
@@ -105,6 +106,8 @@ public class QuotationTaxService {
                 amount = qty.multiply(rate).setScale(2, RoundingMode.HALF_UP);
             }
             l.setAmount(amount);
+            if (!isCounted(l)) continue;
+            counted.add(l);
             subtotal = subtotal.add(amount);
         }
         q.setSubtotal(subtotal);
@@ -116,13 +119,23 @@ public class QuotationTaxService {
         if (discount.signum() < 0) discount = BigDecimal.ZERO;
         if (discount.compareTo(subtotal) > 0) discount = subtotal;
         q.setDiscountAmount(discount);
-        allocateDiscount(lines, subtotal, discount);
+        allocateDiscount(counted, subtotal, discount);
 
         BigDecimal taxable = BigDecimal.ZERO, cgst = BigDecimal.ZERO, sgst = BigDecimal.ZERO,
                 igst = BigDecimal.ZERO, rcm = BigDecimal.ZERO;
         boolean intra = ctx.intraState();
         boolean common = isCommonGst(q.getGstMode()) && q.getCommonGstRate() != null;
         for (GstLine l : lines) {
+            if (!isCounted(l)) {
+                // Optional, extra-at-actuals and not-included lines are shown but add nothing.
+                l.setDiscount(BigDecimal.ZERO);
+                l.setTaxableValue(BigDecimal.ZERO);
+                l.setCgst(BigDecimal.ZERO);
+                l.setSgst(BigDecimal.ZERO);
+                l.setIgst(BigDecimal.ZERO);
+                l.setReverseCharge(false);
+                continue;
+            }
             if (common) l.setGstRate(q.getCommonGstRate());
             BigDecimal value = l.getAmount().subtract(nz(l.getDiscount()));
             l.setTaxableValue(value);
@@ -186,6 +199,12 @@ public class QuotationTaxService {
             l.setDiscount(share);
             left = left.subtract(share);
         }
+    }
+
+    /** False when the line's CHARGE_TREATMENT keeps it out of the totals (meta counted=false). */
+    public boolean isCounted(GstLine l) {
+        String t = l.getChargeTreatment();
+        return !StringUtils.hasText(t) || options.meta(OptionLists.CHARGE_TREATMENT, t).path("counted").asBoolean(true);
     }
 
     /** True when the GST_MODE option puts one rate on every charge. */

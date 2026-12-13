@@ -117,10 +117,23 @@
   .vqr { order: 1; text-align: center; font-size: 8px; color: #777; }
   .vqr img { width: 52px; height: 52px; display: block; margin: 0 auto 2px; }
   .decl { font-size: 8.5px; color: #333; margin-top: 7px; border-left: 2px solid var(--brand); padding: 2px 0 2px 7px; break-inside: avoid; }
+
+  /* Phase G3: tagline, badges and watermark */
+  .co .tagl { font-size: 9.5px; font-style: italic; color: #555; margin: 0 0 2px; }
+  .s-modern .co .tagl { color: rgba(255,255,255,.85); }
+  .bdgs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .s-classic .bdgs { justify-content: center; }
+  .bdg { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--bc, #1f4e79); border-radius: 9px; padding: 0 6px 0 0; font-size: 8px; color: #222; background: #fff; line-height: 14px; }
+  .bdg b { background: var(--bc, #1f4e79); color: #fff; border-radius: 9px 0 0 9px; padding: 0 5px; font-size: 7.5px; letter-spacing: .03em; }
+  .bdg img { height: 14px; }
+  .wm { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 0; }
+  .wm img { width: 55%; opacity: .06; }
+  .wm span { font-size: 110px; font-weight: 700; color: rgba(0,0,0,.06); transform: rotate(-30deg); letter-spacing: .1em; }
 </style>
 </head>
 <body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#1f4e79')}"
       th:with="coName=${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">
+<div class="wm" th:if="${watermark != null}"><img th:if="${watermark['logo'] != null}" th:src="'data:image/png;base64,' + ${watermark['logo']}"/><span th:if="${watermark['text'] != null}" th:text="${watermark['text']}">COPY</span></div>
 <div class="page" th:each="copy : ${copies}"><div class="frame">
   <div class="hd">
     <div class="logo">
@@ -129,11 +142,13 @@
     </div>
     <div class="co">
       <div class="nm" th:text="${coName}">Company</div>
+      <div class="tagl" th:if="${company.tagline != null and company.tagline != ''}" th:text="${company.tagline}"></div>
       <div class="lg" th:if="${company.legalName != null and company.legalName != '' and company.legalName != coName}" th:text="${company.legalName}"></div>
       <div th:text="${company.address}"></div>
       <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
       <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"><span th:if="${company.gstNumber != null and company.gstNumber != ''}"> · </span>PAN <span th:text="${company.panNumber}"></span></th:block></div>
       <div><span th:text="${company.contactNo1}"></span><span th:if="${company.companyEmail != null and company.companyEmail != ''}" th:text="${' · ' + company.companyEmail}"></span><span th:if="${company.website != null and company.website != ''}" th:text="${' · ' + company.website}"></span></div>
+      <div class="bdgs" th:if="${badges != null and !badges.isEmpty()}"><span class="bdg" th:each="b : ${badges}" th:style="${'--bc:' + b.color}"><img th:if="${b.image != null}" th:src="${b.image}"/><b th:unless="${b.image != null}" th:text="${b.short}">MSME</b><span th:text="${b.label}"></span><span th:if="${b.certificateNo != null}" class="mu" th:text="${b.certificateNo}"></span></span></div>
     </div>
     <div class="dt">
       <h1 th:text="${invoice.title}">TAX INVOICE</h1>

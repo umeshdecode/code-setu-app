@@ -107,6 +107,12 @@ public class CompanyDTO {
     private String brandColor;
     /** DOCUMENT_LANGUAGE code: EN, HI or BILINGUAL. */
     private String documentLanguage;
+    @Size(max = 200)
+    private String tagline;
+    /** WATERMARK_MODE code: NONE, LOGO or COPY. */
+    private String watermarkMode;
+    /** Header badges (COMPANY_BADGE). null on update = unchanged; an empty list removes them all. */
+    private java.util.List<CompanyBadgeDTO> badges;
     @Size(max = 2000)
     private String defaultTerms;
     @Size(max = 150)
@@ -167,6 +173,8 @@ public class CompanyDTO {
                 .upiId(c.getUpiId())
                 .brandColor(c.getBrandColor())
                 .documentLanguage(c.getDocumentLanguage())
+                .tagline(c.getTagline())
+                .watermarkMode(c.getWatermarkMode())
                 .defaultTerms(c.getDefaultTerms())
                 .signatoryName(c.getSignatoryName())
                 .signatoryDesignation(c.getSignatoryDesignation())

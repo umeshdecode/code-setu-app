@@ -120,6 +120,7 @@ public class BuiltInTemplatesRenderTest {
         c.setUpiId("setumovers@hdfcbank");
         c.setSignatoryName("Umesh Sharma");
         c.setSignatoryDesignation("Proprietor");
+        c.setTagline("Trusted household movers since 2005");
         return c;
     }
 
@@ -215,6 +216,17 @@ public class BuiltInTemplatesRenderTest {
                 "fromAddress", "Flat 702, Kumar Classic, Baner, Pune, 411045", "fromFloor", "3rd floor, lift",
                 "toAddress", "Villa 18, Prestige Lakeside, Whitefield, Bengaluru, 560066", "toFloor", "2nd floor, lift",
                 "itemCount", items.size(), "packageCount", 36, "roomCount", 6, "declaredValue", d("269500"));
-        return m("packingList", list, "items", items, "conditions", conditions);
+        // Grouped by room, as TemplateService.packingListVariables builds it.
+        Map<String, Map<String, Object>> groups = new java.util.LinkedHashMap<>();
+        int serial = 0;
+        for (Map<String, Object> it : items) {
+            it.put("serial", ++serial);
+            String room = String.valueOf(it.get("room"));
+            Map<String, Object> g = groups.computeIfAbsent(room, k -> new java.util.HashMap<>(Map.of("name", k, "items", new ArrayList<Map<String, Object>>(), "packages", 0, "cft", 0d)));
+            @SuppressWarnings("unchecked") List<Map<String, Object>> gi = (List<Map<String, Object>>) g.get("items");
+            gi.add(it);
+            g.put("packages", (Integer) g.get("packages") + ((Number) it.get("quantity")).intValue());
+        }
+        return m("packingList", list, "items", items, "conditions", conditions, "roomGroups", new ArrayList<>(groups.values()));
     }
 }

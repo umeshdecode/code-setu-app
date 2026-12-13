@@ -132,6 +132,14 @@ public class Company extends AbstractModel {
     @Column(name = "document_language", length = 20)
     private String documentLanguage;
 
+    /** One line under the company name on documents, e.g. "Trusted movers since 2005". */
+    @Column(name = "tagline", length = 200)
+    private String tagline;
+
+    /** Code from option list WATERMARK_MODE (NONE, LOGO, COPY). */
+    @Column(name = "watermark_mode", length = 20)
+    private String watermarkMode;
+
     @Column(name = "default_terms", length = 2000)
     private String defaultTerms;
 
@@ -198,6 +206,8 @@ public class Company extends AbstractModel {
         this.upiId = companyDto.getUpiId();
         this.brandColor = companyDto.getBrandColor();
         this.documentLanguage = companyDto.getDocumentLanguage();
+        this.tagline = companyDto.getTagline();
+        this.watermarkMode = companyDto.getWatermarkMode();
         this.defaultTerms = companyDto.getDefaultTerms();
         this.signatoryName = companyDto.getSignatoryName();
         this.signatoryDesignation = companyDto.getSignatoryDesignation();

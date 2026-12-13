@@ -102,10 +102,43 @@
   .vqr { order: 1; text-align: center; font-size: 8px; color: #777; }
   .vqr img { width: 52px; height: 52px; display: block; margin: 0 auto 2px; }
   .decl { font-size: 8.5px; color: #333; margin-top: 7px; border-left: 2px solid var(--brand); padding: 2px 0 2px 7px; break-inside: avoid; }
+
+  /* Phase G3: tagline, badges and watermark */
+  .co .tagl { font-size: 9.5px; font-style: italic; color: #555; margin: 0 0 2px; }
+  .s-modern .co .tagl { color: rgba(255,255,255,.85); }
+  .bdgs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .s-classic .bdgs { justify-content: center; }
+  .bdg { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--bc, #1f4e79); border-radius: 9px; padding: 0 6px 0 0; font-size: 8px; color: #222; background: #fff; line-height: 14px; }
+  .bdg b { background: var(--bc, #1f4e79); color: #fff; border-radius: 9px 0 0 9px; padding: 0 5px; font-size: 7.5px; letter-spacing: .03em; }
+  .bdg img { height: 14px; }
+  .wm { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 0; }
+  .wm img { width: 55%; opacity: .06; }
+  .wm span { font-size: 110px; font-weight: 700; color: rgba(0,0,0,.06); transform: rotate(-30deg); letter-spacing: .1em; }
+  /* Phase G3: summary box, charge treatment badges, rate card */
+  .sumbox { display: flex; gap: 0; margin-top: 8px; border: 1.5px solid var(--brand); border-radius: 6px; overflow: hidden; break-inside: avoid; }
+  .sumbox > div { flex: 1; padding: 5px 8px; border-left: 1px solid color-mix(in srgb, var(--brand) 25%, #fff); }
+  .sumbox > div:first-child { border-left: 0; }
+  .sumbox .lab { display: block; margin-bottom: 1px; }
+  .sumbox b { font-size: 11.5px; }
+  .sumbox .tot1 { background: var(--brand); color: #fff; text-align: right; flex: 1.2; }
+  .sumbox .tot1 .lab { color: rgba(255,255,255,.85); }
+  .sumbox .tot1 b { font-size: 14px; }
+  .s-classic .sumbox { border-radius: 0; border-color: #222; }
+  .s-minimal .sumbox { border: 0; border-top: 1.5px solid #111; border-bottom: 1.5px solid #111; border-radius: 0; }
+  .s-minimal .sumbox .tot1 { background: none; color: #111; }
+  .s-minimal .sumbox .tot1 .lab { color: #777; }
+  .trt { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 8px; font-size: 7.5px; font-weight: 700; color: var(--tc, #6b7280); border: 1px solid var(--tc, #6b7280); text-transform: uppercase; letter-spacing: .03em; vertical-align: 1px; }
+  .lines tr.nc td { color: #777; }
+  .rcard { margin-top: 8px; break-inside: avoid; }
+  .rc-grid { display: flex; gap: 7px; flex-wrap: wrap; }
+  .rc { flex: 1; min-width: 110px; border: 1px solid color-mix(in srgb, var(--brand) 35%, #fff); border-radius: 6px; padding: 5px 8px; }
+  .rc .big { font-size: 15px; }
+  .s-classic .rc { border-radius: 0; border-color: #222; }
 </style>
 </head>
 <body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#1f4e79')}"
       th:with="coName=${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">
+<div class="wm" th:if="${watermark != null}"><img th:if="${watermark['logo'] != null}" th:src="'data:image/png;base64,' + ${watermark['logo']}"/><span th:if="${watermark['text'] != null}" th:text="${watermark['text']}">COPY</span></div>
 <div class="page"><div class="frame">
   <div class="hd">
     <div class="logo">
@@ -114,11 +147,13 @@
     </div>
     <div class="co">
       <div class="nm" th:text="${coName}">Company</div>
+      <div class="tagl" th:if="${company.tagline != null and company.tagline != ''}" th:text="${company.tagline}"></div>
       <div class="lg" th:if="${company.legalName != null and company.legalName != '' and company.legalName != coName}" th:text="${company.legalName}"></div>
       <div th:text="${company.address}"></div>
       <div><span th:text="${company.city}"></span> <span th:text="${company.state}"></span> <span th:text="${company.pincode}"></span></div>
       <div><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"><span th:if="${company.gstNumber != null and company.gstNumber != ''}"> · </span>PAN <span th:text="${company.panNumber}"></span></th:block></div>
       <div><span th:text="${company.contactNo1}"></span><span th:if="${company.companyEmail != null and company.companyEmail != ''}" th:text="${' · ' + company.companyEmail}"></span><span th:if="${company.website != null and company.website != ''}" th:text="${' · ' + company.website}"></span></div>
+      <div class="bdgs" th:if="${badges != null and !badges.isEmpty()}"><span class="bdg" th:each="b : ${badges}" th:style="${'--bc:' + b.color}"><img th:if="${b.image != null}" th:src="${b.image}"/><b th:unless="${b.image != null}" th:text="${b.short}">MSME</b><span th:text="${b.label}"></span><span th:if="${b.certificateNo != null}" class="mu" th:text="${b.certificateNo}"></span></span></div>
     </div>
     <div class="dt">
       <h1 th:text="${quotation.title != null ? quotation.title : 'QUOTATION'}">QUOTATION</h1>
@@ -134,6 +169,14 @@
   </div>
   <div class="juris" th:if="${company.city != null}" th:text="${'Subject to ' + company.city + ' jurisdiction'}"></div>
   <div class="body">
+    <div class="sumbox">
+      <div th:if="${quotation.moveDate != null}"><span class="lab">Move date</span><b th:text="${quotation.moveDate}"></b></div>
+      <div th:if="${quotation.fromCity != null or quotation.toCity != null}"><span class="lab">Route</span><b th:text="${(quotation.fromCity != null ? quotation.fromCity : '') + ' → ' + (quotation.toCity != null ? quotation.toCity : '')}"></b></div>
+      <div th:if="${quotation.itemCount != null}"><span class="lab">Items</span><b th:text="${quotation.itemCount}"></b></div>
+      <div th:if="${quotation.suggestedTruckLabel != null}"><span class="lab">Truck</span><b th:text="${quotation.suggestedTruckLabel}"></b></div>
+      <div th:if="${quotation.weightKg != null and quotation.itemCount == null}"><span class="lab">Weight</span><b th:text="${inr.number(quotation.weightKg) + ' kg'}"></b></div>
+      <div class="tot1"><span class="lab">Total</span><b th:text="${'Rs ' + inr.format(quotation.grandTotal)}"></b></div>
+    </div>
     <div class="row c2">
       <div class="box">
         <div class="lab" th:text="${quotation.estimate == true ? 'Estimate for' : 'Quotation for'}">Quotation for</div>
@@ -159,20 +202,27 @@
       </div>
     </div>
 
+    <div class="rcard" th:if="${rateCard != null and !rateCard.isEmpty()}">
+      <div class="lab">Rate card</div>
+      <div class="rc-grid">
+        <div class="rc" th:each="r : ${rateCard}"><div class="mu sm" th:text="${r.description}"></div><div class="big" th:text="${'Rs ' + inr.format(r.rate)}"></div><div class="sm" th:text="${r.basis}"></div></div>
+      </div>
+    </div>
+
     <table class="lines">
       <thead><tr>
         <th>#</th><th>Description</th><th th:unless="${unregistered}">SAC</th><th class="r">Qty</th><th class="r">Rate</th>
         <th class="r" th:if="${quotation.taxMode != 'NONE'}">GST</th><th class="r">Amount</th>
       </tr></thead>
       <tbody>
-      <tr th:each="l, s : ${lines}">
+      <tr th:each="l, s : ${lines}" th:classappend="${l['counted'] == false ? 'nc' : ''}">
         <td th:text="${s.count}"></td>
-        <td><b th:text="${l.description}"></b><span th:if="${l.reverseCharge}" class="mu sm"> (reverse charge)</span></td>
+        <td><b th:text="${l.description}"></b><span th:if="${l.reverseCharge}" class="mu sm"> (reverse charge)</span><span class="trt" th:if="${l['treatment'] != null}" th:style="${'--tc:' + l['treatment'].color}" th:text="${l['treatment'].label}"></span></td>
         <td th:unless="${unregistered}" th:text="${l.sacCode}"></td>
         <td class="r nw" th:text="${l.quantityText}"></td>
         <td class="r nw" th:text="${l.percentOfDeclared and l.rate != null ? l.rate.stripTrailingZeros().toPlainString() + '%' : inr.format(l.rate)}"></td>
         <td class="r nw" th:if="${quotation.taxMode != 'NONE'}" th:text="${l.gstApplicable == false ? 'No GST' : l.gstRate}"></td>
-        <td class="r nw" th:text="${inr.format(l.amount)}"></td>
+        <td class="r nw" th:text="${l['treatment'] != null and l['treatment'].atActuals ? 'At actuals' : (l['treatment'] != null and l['treatment'].hideAmount ? '-' : inr.format(l.amount))}"></td>
       </tr>
       </tbody>
     </table>
@@ -181,6 +231,7 @@
       <div>
         <div class="box" th:if="${quotation.notes != null and quotation.notes != ''}"><div class="lab">Notes</div><div class="pre" th:text="${quotation.notes}"></div></div>
         <div class="mu sm" style="margin-top:4px" th:if="${quotation.rcmNote != null}" th:text="${quotation.rcmNote}"></div>
+        <div class="mu sm" style="margin-top:4px" th:if="${hasUncounted == true}">Charges marked optional, extra at actuals or not included are not in the total.</div>
         <div class="mu sm" style="margin-top:4px" th:if="${quotation.taxMode == 'NONE' and unregistered != true}">GST is not charged on this quotation.</div>
       </div>
       <table class="tot">

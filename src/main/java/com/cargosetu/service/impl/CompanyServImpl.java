@@ -66,6 +66,8 @@ public class CompanyServImpl implements CompanyService {
     @Autowired
     private OptionListService optionListService;
     @Autowired
+    private com.cargosetu.service.CompanyBadgeService badgeService;
+    @Autowired
     private com.cargosetu.service.MobileOwnershipService mobileOwnershipService;
 
     private static final java.util.regex.Pattern GSTIN =
@@ -109,6 +111,9 @@ public class CompanyServImpl implements CompanyService {
             if (profileError == null) {
                 profileError = validateBank(companyDto);
             }
+            if (profileError == null) {
+                profileError = badgeService.validate(companyDto.getBadges());
+            }
             if (profileError != null) {
                 response.setResponseMessege(profileError);
                 response.setResponseCode(400);
@@ -116,6 +121,7 @@ public class CompanyServImpl implements CompanyService {
             }
             Company saved = companyRepository.save(company);
             saveBankDetails(saved.getCompanyId(), companyDto);
+            badgeService.replace(saved.getCompanyId(), companyDto.getBadges());
             documentNumberService.ensureSeries(saved.getCompanyId(), saved.getBusinessType());
             Optional<Staff> staff = staffRepository.findById(staffId);
             if(staff.isPresent()){
@@ -201,6 +207,9 @@ public class CompanyServImpl implements CompanyService {
             if (profileError == null) {
                 profileError = validateBank(company);
             }
+            if (profileError == null) {
+                profileError = badgeService.validate(company.getBadges());
+            }
             if (profileError != null) {
                 response.setResponseMessege(profileError);
                 response.setResponseCode(400);
@@ -211,6 +220,7 @@ public class CompanyServImpl implements CompanyService {
 
             Company updated = companyRepository.save(existing);
             saveBankDetails(id, company);
+            badgeService.replace(id, company.getBadges());
             documentNumberService.ensureSeries(id, updated.getBusinessType());
 
             // Handle updating of company assets (logos, seals, stamps)
@@ -635,6 +645,9 @@ public class CompanyServImpl implements CompanyService {
                 .upiId(company.getUpiId())
                 .brandColor(company.getBrandColor())
                 .documentLanguage(company.getDocumentLanguage())
+                .tagline(company.getTagline())
+                .watermarkMode(company.getWatermarkMode())
+                .badges(badgeService.view(company.getCompanyId()))
                 .defaultTerms(company.getDefaultTerms())
                 .signatoryName(company.getSignatoryName())
                 .signatoryDesignation(company.getSignatoryDesignation())
@@ -765,6 +778,15 @@ public class CompanyServImpl implements CompanyService {
         if (c.getBrandColor() != null) {
             c.setBrandColor(blankToNull(c.getBrandColor().toUpperCase()));
         }
+        if (c.getWatermarkMode() != null) {
+            c.setWatermarkMode(blankToNull(c.getWatermarkMode().toUpperCase()));
+            if (c.getWatermarkMode() != null && !optionListService.isValid(OptionLists.WATERMARK_MODE, c.getWatermarkMode())) {
+                return "Unknown watermark: " + c.getWatermarkMode();
+            }
+        }
+        if (c.getTagline() != null) {
+            c.setTagline(blankToNull(c.getTagline().trim()));
+        }
         if (c.getDocumentLanguage() != null) {
             c.setDocumentLanguage(blankToNull(c.getDocumentLanguage().toUpperCase()));
             if (c.getDocumentLanguage() != null && !optionListService.isValid(OptionLists.DOCUMENT_LANGUAGE, c.getDocumentLanguage())) {
@@ -792,6 +814,8 @@ public class CompanyServImpl implements CompanyService {
         if (dto.getUpiId() != null) existing.setUpiId(blankToNull(dto.getUpiId()));
         if (dto.getBrandColor() != null) existing.setBrandColor(blankToNull(dto.getBrandColor()));
         if (dto.getDocumentLanguage() != null) existing.setDocumentLanguage(blankToNull(dto.getDocumentLanguage()));
+        if (dto.getTagline() != null) existing.setTagline(blankToNull(dto.getTagline()));
+        if (dto.getWatermarkMode() != null) existing.setWatermarkMode(blankToNull(dto.getWatermarkMode()));
         if (dto.getDefaultTerms() != null) existing.setDefaultTerms(blankToNull(dto.getDefaultTerms()));
         if (dto.getSignatoryName() != null) existing.setSignatoryName(blankToNull(dto.getSignatoryName()));
         if (dto.getSignatoryDesignation() != null) {
