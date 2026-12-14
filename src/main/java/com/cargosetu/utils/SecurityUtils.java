@@ -20,17 +20,24 @@ public final class SecurityUtils {
 
     /**
      * Ensures the given staffId belongs to the currently authenticated user,
-     * unless that user is a company admin. Use this on any endpoint that takes
-     * a staffId so one staff member can't fetch another staff member's data.
+     * or that user is a company admin of the SAME company that owns the record
+     * (recordCompanyId). Use this on any endpoint that takes a staffId so one
+     * staff member can't fetch another staff member's data, and so a company
+     * admin can't reach into another company's records by id.
      */
-    public static void verifyStaffAccess(Long requestedStaffId) {
+    public static void verifyStaffAccess(Long requestedStaffId, Integer recordCompanyId) {
         LoggedInUser currentUser = getAuthenticatedUser();
+
+        if (currentUser.getStaffId().equals(requestedStaffId)) {
+            return;
+        }
 
         boolean isAdmin = currentUser.getRoles() != null
                 && currentUser.getRoles().contains(CommonConstants.RolesConstants.COMPANY_ADMIN);
-        boolean isSelf = currentUser.getStaffId().equals(requestedStaffId);
+        boolean sameCompany = recordCompanyId != null
+                && recordCompanyId.equals(currentUser.getCompanyId());
 
-        if (!isAdmin && !isSelf) {
+        if (!(isAdmin && sameCompany)) {
             throw new ForbiddenAccessException(CommonStatusCode.MSG_FORBIDDEN);
         }
     }

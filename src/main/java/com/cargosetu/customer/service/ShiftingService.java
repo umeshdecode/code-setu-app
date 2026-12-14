@@ -56,6 +56,7 @@ public class ShiftingService {
                 response.setResponseMessege("Customer not found with ID: " + shiftingDTO.getCustomerId());
                 return response;
             }
+            SecurityUtils.verifyCompanyAccess(customerOptional.get().getCompanyId());
 
             // staffId/companyId are audit fields here, not an access gate: any staff in the
             // company can create/view/update a shifting (see getAllShiftings' company-wide list).
@@ -140,6 +141,7 @@ public class ShiftingService {
                     response.setResponseMessege("Customer not found with ID: " + shiftingDTO.getCustomerId());
                     return response;
                 }
+                SecurityUtils.verifyCompanyAccess(customerOptional.get().getCompanyId());
                 existingShifting.setCustomer(customerOptional.get());
             }
 
@@ -236,6 +238,14 @@ public class ShiftingService {
     public GenericDataDTO getShiftingsByCustomerId(Long customerId, int pageNumber, int pageSize) {
         GenericDataDTO response = new GenericDataDTO();
         try {
+            Customer customer = customerRepository.findById(customerId).orElse(null);
+            if (customer == null) {
+                response.setResponseCode(CommonStatusCode.NOT_FOUND);
+                response.setResponseMessege("Customer not found with ID: " + customerId);
+                return response;
+            }
+            SecurityUtils.verifyCompanyAccess(customer.getCompanyId());
+
             Pageable pageable = PageRequest.of(pageNumber, pageSize);
             Page<Shifting> shiftings = shiftingRepository.findByCustomer_CustomerIdOrderByShiftingIdDesc(customerId, pageable);
 
@@ -250,6 +260,9 @@ public class ShiftingService {
             response.setResponseMessege("Shiftings fetched successfully!");
             response.setData(shiftingDTOs);
 
+        } catch (ForbiddenAccessException e) {
+            response.setResponseCode(CommonStatusCode.FORBIDDEN);
+            response.setResponseMessege(e.getMessage());
         } catch (Exception e) {
             log.error("Error fetching shiftings for customer {}: {}", customerId, e.getMessage(), e);
             response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);

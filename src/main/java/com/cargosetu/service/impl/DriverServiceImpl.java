@@ -5,6 +5,7 @@ import com.cargosetu.dto.DriverDto;
 import com.cargosetu.handler.CustomValidationException;
 import com.cargosetu.handler.ForbiddenAccessException;
 import com.cargosetu.model.Driver;
+import com.cargosetu.model.Staff;
 import com.cargosetu.repo.DriverRepository;
 import com.cargosetu.repo.StaffRepository;
 import com.cargosetu.service.DriverService;
@@ -41,11 +42,11 @@ public class DriverServiceImpl implements DriverService {
         driver.setPhoneNumber(phone.phone() == null ? null : phone.phone().number());
     }
 
-    private void validateStaffId(Long staffId) {
+    private Staff validateStaffId(Long staffId) {
         if (staffId == null) {
             throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "Staff ID is mandatory");
         }
-        staffRepository.findByStaffIdAndIsDeleted(staffId, false)
+        return staffRepository.findByStaffIdAndIsDeleted(staffId, false)
                 .orElseThrow(() -> new CustomValidationException(CommonStatusCode.NOT_FOUND,
                         "No active staff found with staff ID: " + staffId));
     }
@@ -66,8 +67,8 @@ public class DriverServiceImpl implements DriverService {
             Long staffId = driverdto.getStaffId() != null
                     ? driverdto.getStaffId()
                     : SecurityUtils.getAuthenticatedUser().getStaffId();
-            SecurityUtils.verifyStaffAccess(staffId);
-            validateStaffId(staffId);
+            Staff targetStaff = validateStaffId(staffId);
+            SecurityUtils.verifyStaffAccess(staffId, targetStaff.getCompanyId());
             driverdto.setStaffId(staffId);
 
             Driver driver = new Driver(driverdto);
@@ -93,7 +94,7 @@ public class DriverServiceImpl implements DriverService {
 
             Driver driver = driverRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Driver not found"));
-            SecurityUtils.verifyStaffAccess(driver.getStaffId());
+            SecurityUtils.verifyStaffAccess(driver.getStaffId(), driver.getCompanyId());
             return driver;
 
         } catch (Exception e) {
@@ -107,8 +108,11 @@ public class DriverServiceImpl implements DriverService {
         try {
             log.info("Fetching all drivers");
             LoggedInUser currentUser = SecurityUtils.getAuthenticatedUser();
-            if (isCompanyAdmin(currentUser)) {
+            if (currentUser.getStaffId().equals(1L)) {
                 return driverRepository.findAll();
+            }
+            if (isCompanyAdmin(currentUser)) {
+                return driverRepository.findByCompanyIdOrderByIdDesc(currentUser.getCompanyId());
             }
             return driverRepository.findAllByStaffId(currentUser.getStaffId());
         } catch (Exception e) {
@@ -132,8 +136,8 @@ public class DriverServiceImpl implements DriverService {
             Driver driver = getDriver(id);
 
             if (updated.getStaffId() != null && !updated.getStaffId().equals(driver.getStaffId())) {
-                SecurityUtils.verifyStaffAccess(updated.getStaffId());
-                validateStaffId(updated.getStaffId());
+                Staff targetStaff = validateStaffId(updated.getStaffId());
+                SecurityUtils.verifyStaffAccess(updated.getStaffId(), targetStaff.getCompanyId());
                 driver.setStaffId(updated.getStaffId());
             }
 

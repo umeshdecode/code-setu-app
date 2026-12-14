@@ -128,6 +128,9 @@ public class AuthService {
 
         TokenResponse tokenResponse = new TokenResponse(jwtToken, jwtUtils.getTokenExpirationTime());
         tokenResponse.setStaffId(staff.getStaffId());
+        if (staff.getCompanyId() != null) {
+            tokenResponse.setCompanyId(staff.getCompanyId());
+        }
         tokenResponse.setUserName(staff.getUserName());
         tokenResponse.setEmail(staff.getEmail());
         tokenResponse.setPreferredLanguage(staff.getPreferredLanguage());

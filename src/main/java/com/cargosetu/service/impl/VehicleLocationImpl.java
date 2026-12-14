@@ -24,7 +24,7 @@ public class VehicleLocationImpl implements VehicleLocationServ {
     public VehicleLocation saveLocation(Long vehicleId, double lat, double lng) {
         Vehicle vehicle = vehicleRepository.findById(vehicleId)
                 .orElseThrow(() -> new RuntimeException("Vehicle not found: " + vehicleId));
-        SecurityUtils.verifyStaffAccess(vehicle.getStaffId());
+        SecurityUtils.verifyStaffAccess(vehicle.getStaffId(), vehicle.getCompanyId());
 
         VehicleLocation loc = new VehicleLocation();
         loc.setVehicleId(vehicleId);
@@ -41,7 +41,7 @@ public class VehicleLocationImpl implements VehicleLocationServ {
     public VehicleLocation getLatestLocation(Long vehicleId) {
         Vehicle vehicle = vehicleRepository.findById(vehicleId)
                 .orElseThrow(() -> new RuntimeException("Vehicle not found: " + vehicleId));
-        SecurityUtils.verifyStaffAccess(vehicle.getStaffId());
+        SecurityUtils.verifyStaffAccess(vehicle.getStaffId(), vehicle.getCompanyId());
 
         return repo.findLatestLocationToday(vehicleId)
                 .orElse(null);

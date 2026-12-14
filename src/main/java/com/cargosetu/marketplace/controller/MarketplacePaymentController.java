@@ -32,7 +32,7 @@ public class MarketplacePaymentController {
     public ResponseEntity<?> getPaymentHistory(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long bookingId) {
         log.info("API entry for getPaymentHistory bookingId: {}", bookingId);
         try {
-            GenericDataDTO response = paymentService.getPaymentHistory(bookingId);
+            GenericDataDTO response = paymentService.getPaymentHistory(user, bookingId);
             return MarketplaceResponses.of(response);
         } catch (Exception e) {
             log.error("Exception in getPaymentHistory", e);

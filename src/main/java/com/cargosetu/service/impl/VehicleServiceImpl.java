@@ -5,6 +5,7 @@ import com.cargosetu.dto.TruckOptionsDto;
 import com.cargosetu.dto.VehicleDto;
 import com.cargosetu.handler.CustomValidationException;
 import com.cargosetu.handler.ForbiddenAccessException;
+import com.cargosetu.model.Staff;
 import com.cargosetu.model.Vehicle;
 import com.cargosetu.repo.StaffRepository;
 import com.cargosetu.repo.VehicleRepository;
@@ -33,11 +34,11 @@ public class VehicleServiceImpl implements VehicleService {
     @Autowired
     private StaffRepository staffRepository;
 
-    private void validateStaffId(Long staffId) {
+    private Staff validateStaffId(Long staffId) {
         if (staffId == null) {
             throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "Staff ID is mandatory");
         }
-        staffRepository.findByStaffIdAndIsDeleted(staffId, false)
+        return staffRepository.findByStaffIdAndIsDeleted(staffId, false)
                 .orElseThrow(() -> new CustomValidationException(CommonStatusCode.NOT_FOUND,
                         "No active staff found with staff ID: " + staffId));
     }
@@ -58,8 +59,8 @@ public class VehicleServiceImpl implements VehicleService {
             Long staffId = vehicleDto.getStaffId() != null
                     ? vehicleDto.getStaffId()
                     : SecurityUtils.getAuthenticatedUser().getStaffId();
-            SecurityUtils.verifyStaffAccess(staffId);
-            validateStaffId(staffId);
+            Staff targetStaff = validateStaffId(staffId);
+            SecurityUtils.verifyStaffAccess(staffId, targetStaff.getCompanyId());
             vehicleDto.setStaffId(staffId);
 
             Vehicle vehicle = new Vehicle(vehicleDto);
@@ -86,7 +87,7 @@ public class VehicleServiceImpl implements VehicleService {
 
             Vehicle vehicle = vehicleRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Vehicle not found"));
-            SecurityUtils.verifyStaffAccess(vehicle.getStaffId());
+            SecurityUtils.verifyStaffAccess(vehicle.getStaffId(), vehicle.getCompanyId());
             return vehicle;
 
         } catch (Exception e) {
@@ -100,8 +101,11 @@ public class VehicleServiceImpl implements VehicleService {
         try {
             log.info("Fetching all vehicles");
             LoggedInUser currentUser = SecurityUtils.getAuthenticatedUser();
-            if (isCompanyAdmin(currentUser)) {
+            if (currentUser.getStaffId().equals(1L)) {
                 return vehicleRepository.findAll();
+            }
+            if (isCompanyAdmin(currentUser)) {
+                return vehicleRepository.findByCompanyIdOrderByIdDesc(currentUser.getCompanyId());
             }
             return vehicleRepository.findAllByStaffId(currentUser.getStaffId());
         } catch (Exception e) {
@@ -125,8 +129,8 @@ public class VehicleServiceImpl implements VehicleService {
             Vehicle vehicle = getVehicle(id);
 
             if (updatedVehicle.getStaffId() != null && !updatedVehicle.getStaffId().equals(vehicle.getStaffId())) {
-                SecurityUtils.verifyStaffAccess(updatedVehicle.getStaffId());
-                validateStaffId(updatedVehicle.getStaffId());
+                Staff targetStaff = validateStaffId(updatedVehicle.getStaffId());
+                SecurityUtils.verifyStaffAccess(updatedVehicle.getStaffId(), targetStaff.getCompanyId());
                 vehicle.setStaffId(updatedVehicle.getStaffId());
             }
 

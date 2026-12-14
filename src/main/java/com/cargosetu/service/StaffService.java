@@ -16,6 +16,7 @@ import com.cargosetu.service.impl.RolesImpl;
 import com.cargosetu.utils.ApplicationUtils;
 import com.cargosetu.utils.CommonConstants;
 import com.cargosetu.utils.CommonStatusCode;
+import com.cargosetu.utils.SecurityUtils;
 import com.cargosetu.utils.UUIDGenerator;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
@@ -206,6 +207,7 @@ public class StaffService {
     public StaffDTO getStaffById(Long staffId) {
         Optional<Staff> staff = staffRepository.findById(staffId);
         if(staff.isPresent()){
+            SecurityUtils.verifyStaffAccess(staffId, staff.get().getCompanyId());
             return withProfileImage(staffMapper.toDto(staff.get()));
         }
         return null;
@@ -266,6 +268,7 @@ public class StaffService {
         if (staff == null) {
             return null;
         }
+        SecurityUtils.verifyCompanyAccess(staff.getCompanyId());
 
         String oldKey = staff.getProfileImageUrl();
         try {
@@ -300,6 +303,7 @@ public class StaffService {
         if (staff == null) {
             return null;
         }
+        SecurityUtils.verifyCompanyAccess(staff.getCompanyId());
         String oldKey = staff.getProfileImageUrl();
         staff.setProfileImageUrl(null);
         stampAudit(staff);
@@ -507,6 +511,7 @@ public class StaffService {
         Optional<Staff> dbStaff = staffRepository.findById(staffId);
         if(dbStaff.isPresent()){
             Staff staff = dbStaff.get();
+            SecurityUtils.verifyCompanyAccess(staff.getCompanyId());
             staff.setIsDeleted(true);
             staff.setUpdatedAt(ApplicationUtils.getCurrentDateTime());
             staff.setUpdatedByName(getCurrentUserName(ApplicationUtils.getCurrentUser()));
@@ -533,6 +538,7 @@ public class StaffService {
             return null;
         }
         Staff dbStaff = dbStaffOpt.get();
+        SecurityUtils.verifyCompanyAccess(dbStaff.getCompanyId());
 
         Staff duplicate = staffRepository
                 .findByEmailOrUserName(staffDTO.getEmail(), staffDTO.getUserName())
@@ -568,7 +574,12 @@ public class StaffService {
         dbStaff.setLicenseNumber(staffDTO.getLicenseNumber());
         dbStaff.setLicenseExpiryDate(staffDTO.getLicenseExpiryDate());
         dbStaff.setIsActive(staffDTO.getIsActive());
-        dbStaff.setCompanyId(staffDTO.getCompanyId());
+        // Moving a staff member to another company is a superadmin-only action, not a
+        // routine profile update — otherwise any company admin could silently reassign
+        // their own (or anyone else's) staff to a different company via this field.
+        if (ApplicationUtils.getCurrentUser().getStaffId().equals(1L)) {
+            dbStaff.setCompanyId(staffDTO.getCompanyId());
+        }
         dbStaff.setSalary(staffDTO.getSalary());
         mobileOwnershipService.applyStaffMobile(dbStaff, staffDTO.getMobileCode(), staffDTO.getMobileNumber());
 

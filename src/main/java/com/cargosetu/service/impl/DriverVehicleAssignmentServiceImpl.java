@@ -46,8 +46,8 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
             Vehicle vehicle = vehicleRepository.findById(vehicleId)
                     .orElseThrow(() -> new RuntimeException("Vehicle not found"));
 
-            SecurityUtils.verifyStaffAccess(driver.getStaffId());
-            SecurityUtils.verifyStaffAccess(vehicle.getStaffId());
+            SecurityUtils.verifyStaffAccess(driver.getStaffId(), driver.getCompanyId());
+            SecurityUtils.verifyStaffAccess(vehicle.getStaffId(), vehicle.getCompanyId());
 
             // Driver.status is the employment status (ACTIVE / INACTIVE / SUSPENDED) and
             // Vehicle.status is the fleet status (AVAILABLE / ON_TRIP / MAINTENANCE / OUT_OF_SERVICE).
@@ -98,11 +98,18 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
                     && currentUser.getRoles().contains(CommonConstants.RolesConstants.COMPANY_ADMIN);
 
             List<DriverVehicleAssignment> assignmentList =  repository.findAllByOrderByIdDesc();
-            if (!isAdmin) {
-                assignmentList = assignmentList.stream()
-                        .filter(a -> Objects.equals(a.getDriver().getStaffId(), currentUser.getStaffId())
-                                || Objects.equals(a.getVehicle().getStaffId(), currentUser.getStaffId()))
-                        .collect(Collectors.toList());
+            if (!currentUser.getStaffId().equals(1L)) {
+                if (isAdmin) {
+                    assignmentList = assignmentList.stream()
+                            .filter(a -> Objects.equals(a.getDriver().getCompanyId(), currentUser.getCompanyId())
+                                    || Objects.equals(a.getVehicle().getCompanyId(), currentUser.getCompanyId()))
+                            .collect(Collectors.toList());
+                } else {
+                    assignmentList = assignmentList.stream()
+                            .filter(a -> Objects.equals(a.getDriver().getStaffId(), currentUser.getStaffId())
+                                    || Objects.equals(a.getVehicle().getStaffId(), currentUser.getStaffId()))
+                            .collect(Collectors.toList());
+                }
             }
             List<AssignedDriverToVehicleDto> driverToVehicleDtos = new ArrayList<>();
             for (DriverVehicleAssignment assignment : assignmentList){
@@ -139,8 +146,8 @@ public class DriverVehicleAssignmentServiceImpl implements DriverVehicleAssignme
                 Vehicle vehicle = vehicleRepository.findById(assignment.getVehicle().getId())
                         .orElseThrow(() -> new RuntimeException("Vehicle not found"));
 
-                SecurityUtils.verifyStaffAccess(driver.getStaffId());
-                SecurityUtils.verifyStaffAccess(vehicle.getStaffId());
+                SecurityUtils.verifyStaffAccess(driver.getStaffId(), driver.getCompanyId());
+                SecurityUtils.verifyStaffAccess(vehicle.getStaffId(), vehicle.getCompanyId());
 
                 assignment.setActive(false);
                 assignment.setStatus("UNASSIGNED");
