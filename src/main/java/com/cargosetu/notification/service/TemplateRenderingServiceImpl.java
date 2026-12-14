@@ -1,5 +1,6 @@
 package com.cargosetu.notification.service;
 
+import com.cargosetu.i18n.Lang;
 import com.cargosetu.notification.model.NotificationChannel;
 import com.cargosetu.notification.model.NotificationEventType;
 import lombok.extern.slf4j.Slf4j;
@@ -86,6 +87,10 @@ public class TemplateRenderingServiceImpl implements TemplateRenderingService {
     }
 
     private String wrapInLayout(String renderedContent, Map<String, Object> variables) {
+        return wrapInLayout(renderedContent, variables, false);
+    }
+
+    private String wrapInLayout(String renderedContent, Map<String, Object> variables, boolean hindi) {
         Context layoutContext = new Context();
         layoutContext.setVariable("content", renderedContent);
         layoutContext.setVariable("companyName", "CargoSetu");
@@ -95,14 +100,21 @@ public class TemplateRenderingServiceImpl implements TemplateRenderingService {
         }
         // content/companyName/currentYear always win over caller-supplied variables of the same name
         layoutContext.setVariable("content", renderedContent);
+        layoutContext.setVariable("hi", hindi);
 
         return layoutEngine.process(EMAIL_LAYOUT_TEMPLATE, layoutContext);
     }
 
     @Override
-    public RenderedNotification renderEmailForEvent(NotificationEventType eventType, Map<String, Object> variables) {
+    public RenderedNotification renderEmailForEvent(NotificationEventType eventType, Map<String, Object> variables, String language) {
         String eventFileName = eventType.name().toLowerCase();
-        String rawContent = readClasspathResource(EVENT_FILE_TEMPLATES_PREFIX + eventFileName + ".html");
+        boolean hindi = Lang.HI.equals(Lang.normalize(language));
+        String rawContent = hindi ? readClasspathResource(EVENT_FILE_TEMPLATES_PREFIX + "hi/" + eventFileName + ".html") : null;
+        if (rawContent == null) {
+            rawContent = readClasspathResource(EVENT_FILE_TEMPLATES_PREFIX + eventFileName + ".html");
+            // An event with only an English file (e.g. the support-team alert) stays all English.
+            if (rawContent != null) hindi = false;
+        }
 
         String rawSubject;
         String rawBody;
@@ -120,8 +132,11 @@ public class TemplateRenderingServiceImpl implements TemplateRenderingService {
             }
         } else {
             log.warn("No per-event EMAIL file template found for event: {} — using the common fallback template", eventType);
-            rawContent = readClasspathResource(EVENT_FILE_TEMPLATES_PREFIX + EVENT_FALLBACK_TEMPLATE + ".html");
-            rawSubject = "Notification: " + eventType.humanize();
+            rawContent = hindi ? readClasspathResource(EVENT_FILE_TEMPLATES_PREFIX + "hi/" + EVENT_FALLBACK_TEMPLATE + ".html") : null;
+            if (rawContent == null) {
+                rawContent = readClasspathResource(EVENT_FILE_TEMPLATES_PREFIX + EVENT_FALLBACK_TEMPLATE + ".html");
+            }
+            rawSubject = (hindi ? "सूचना: " : "Notification: ") + eventType.humanize();
             rawBody = rawContent != null ? rawContent : "";
 
             Map<String, Object> merged = new HashMap<>();
@@ -134,7 +149,7 @@ public class TemplateRenderingServiceImpl implements TemplateRenderingService {
         }
 
         String renderedSubject = renderEmailFragment(rawSubject, variables);
-        String renderedBody = wrapInLayout(renderEmailFragment(rawBody, bodyContextVariables), variables);
+        String renderedBody = wrapInLayout(renderEmailFragment(rawBody, bodyContextVariables), variables, hindi);
         return new RenderedNotification(renderedSubject, renderedBody);
     }
 

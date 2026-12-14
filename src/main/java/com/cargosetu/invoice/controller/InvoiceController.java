@@ -59,9 +59,17 @@ public class InvoiceController {
                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                                @RequestParam(defaultValue = "0") int page,
-                               @RequestParam(defaultValue = "20") int size) {
+                               @RequestParam(defaultValue = "20") int size,
+                               @RequestParam(defaultValue = "false") boolean proforma) {
         return page("Invoices fetched", () -> service.list(user, status, paymentStatus, customerId, shiftingId,
-                quotationId, lrId, q, from, to, page, size));
+                quotationId, lrId, q, from, to, page, size, proforma));
+    }
+
+    /** Makes a draft tax invoice from an issued proforma invoice. */
+    @PreAuthorize(EDIT)
+    @PostMapping("/{uuid}/convert")
+    public GenericDataDTO convert(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid) {
+        return data("Tax invoice created from the proforma", () -> service.convert(user, uuid));
     }
 
     @PreAuthorize(VIEW)
@@ -154,6 +162,20 @@ public class InvoiceController {
             return templateService.renderDocument(inv.getCompanyId(), "INVOICE", STANDARD_TEMPLATE,
                     templateId != null ? templateId : inv.getTemplateId(), service.templateVariables(inv, codes),
                     com.cargosetu.template.DocumentPrint.of(lang, inv.getStatus(),
+                            com.cargosetu.verify.DocumentVerifyService.INVOICE, inv.getUuid()));
+        });
+    }
+
+    /** Freight bill (G4b): the same invoice printed LR by LR, for transporters billing many LRs of one party. */
+    @PreAuthorize(VIEW)
+    @GetMapping(value = "/{uuid}/freight-bill/pdf", produces = {MediaType.APPLICATION_PDF_VALUE, MediaType.APPLICATION_JSON_VALUE})
+    public ResponseEntity<?> freightBillPdf(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid,
+                                            @RequestParam(required = false) Long templateId,
+                                            @RequestParam(required = false) String lang) {
+        return file("Freight bill PDF", MediaType.APPLICATION_PDF, null, () -> {
+            Invoice inv = service.entity(user, uuid);
+            return templateService.renderDocument(inv.getCompanyId(), "FREIGHT_BILL", "Standard freight bill", templateId,
+                    service.freightBillVariables(inv), com.cargosetu.template.DocumentPrint.of(lang, inv.getStatus(),
                             com.cargosetu.verify.DocumentVerifyService.INVOICE, inv.getUuid()));
         });
     }

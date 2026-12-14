@@ -13,6 +13,9 @@ import java.util.List;
 public class PaymentData {
     private Long paymentId;
     private String uuid;
+
+    /** Language (EN / HI) for messages to this document's customer; null when not set. Detail view only. */
+    private String customerLanguage;
     private String receiptNo;
     private LocalDate receiptDate;
     private Long customerId;

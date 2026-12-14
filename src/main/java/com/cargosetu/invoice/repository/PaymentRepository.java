@@ -14,6 +14,9 @@ public interface PaymentRepository extends JpaRepository<Payment, Long>, JpaSpec
 
     Optional<Payment> findByUuid(String uuid);
 
+    /** Receipts recorded against a move (advances). */
+    List<Payment> findByCompanyIdAndShiftingIdOrderByReceiptDateAsc(Integer companyId, Long shiftingId);
+
     /** Received payments that paid part of this invoice. */
     @Query("select distinct p from InvoicePayment p join p.allocations a where a.invoiceId = :invoiceId order by p.receiptDate asc, p.paymentId asc")
     List<Payment> findByInvoiceId(@Param("invoiceId") Long invoiceId);

@@ -103,7 +103,15 @@ public class LrService {
 
     @Transactional(readOnly = true)
     public LrData get(LoggedInUser user, String uuid) {
-        return toData(load(user, uuid));
+        LrData d = toData(load(user, uuid));
+        d.setCustomerLanguage(customerLanguage(d.getCustomerId()));
+        return d;
+    }
+
+    /** The customer's message language (EN / HI), or null. */
+    @Transactional(readOnly = true)
+    public String customerLanguage(Long customerId) {
+        return customerId == null ? null : customerRepository.preferredLanguageOf(customerId).orElse(null);
     }
 
     /**

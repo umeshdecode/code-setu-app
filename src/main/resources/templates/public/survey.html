@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="{{@lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{List your goods}}</title>
+<!-- Customer survey form (Phase G4c). Double-brace English is replaced with the page language; double-brace @x with values. -->
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", Arial, sans-serif; background: #f3f5f8; margin: 0; color: #1a1d24; font-size: 15px; }
+  header { background: #1f4e79; color: #fff; padding: 18px 16px 16px; }
+  header .co { font-size: 13px; opacity: .85; }
+  header h1 { font-size: 20px; margin: 4px 0 2px; }
+  header .route { font-size: 14px; opacity: .9; }
+  .lang { float: right; font-size: 13px; }
+  .lang a { color: #fff; margin-left: 8px; }
+  main { max-width: 560px; margin: 0 auto; padding: 14px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+  .card h2 { font-size: 15px; margin: 0 0 10px; color: #1f4e79; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid #cfd6e0; background: #fff; border-radius: 18px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  .chip.on { background: #1f4e79; color: #fff; border-color: #1f4e79; }
+  label { display: block; font-size: 13px; color: #555; margin: 10px 0 4px; }
+  input, textarea { width: 100%; padding: 10px; border: 1px solid #cfd6e0; border-radius: 8px; font-size: 15px; font-family: inherit; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .qty { display: flex; align-items: center; gap: 6px; }
+  .qty button { width: 38px; height: 38px; border-radius: 8px; border: 1px solid #cfd6e0; background: #fff; font-size: 20px; }
+  .qty input { text-align: center; }
+  .btn { display: block; width: 100%; padding: 13px; border: 0; border-radius: 10px; background: #1f4e79; color: #fff; font-size: 16px; font-weight: 600; margin-top: 12px; cursor: pointer; }
+  .btn.alt { background: #fff; color: #1f4e79; border: 1.5px solid #1f4e79; }
+  .btn:disabled { opacity: .5; }
+  .room { font-weight: 700; margin: 12px 0 4px; color: #1f4e79; font-size: 14px; }
+  .item { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #eef0f3; }
+  .item small { color: #666; }
+  .item button { border: 0; background: none; color: #b91c1c; font-size: 20px; cursor: pointer; }
+  .muted { color: #666; font-size: 13px; }
+  .msg { padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+  .msg.err { background: #fde8e8; color: #991b1b; }
+  .msg.ok { background: #e7f6ec; color: #166534; }
+  .big { text-align: center; padding: 30px 14px; }
+  .big h2 { font-size: 20px; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="lang"><a href="?lang=en">English</a><a href="?lang=hi">हिन्दी</a></div>
+  <div class="co" id="company"></div>
+  <h1>{{List your goods}}</h1>
+  <div class="route" id="route"></div>
+</header>
+<main>
+  <div id="status" class="hide"></div>
+
+  <div id="form" class="hide">
+    <div class="card">
+      <div class="muted">{{Add each item you want moved, room by room. We use this list to prepare your quotation.}}</div>
+    </div>
+    <div class="card">
+      <h2>{{1. Choose the room}}</h2>
+      <div class="chips" id="rooms"></div>
+      <h2 style="margin-top:14px">{{2. Add an item}}</h2>
+      <label for="item">{{Item}}</label>
+      <input id="item" list="itemlist" autocomplete="off" placeholder="{{Sofa, bed, fridge...}}">
+      <datalist id="itemlist"></datalist>
+      <div class="row">
+        <div>
+          <label for="qty">{{Quantity}}</label>
+          <div class="qty"><button type="button" id="minus">−</button><input id="qty" type="number" min="1" max="500" value="1"><button type="button" id="plus">+</button></div>
+        </div>
+        <div>
+          <label for="value">{{Value of one piece (₹, optional)}}</label>
+          <input id="value" type="number" min="0" inputmode="numeric">
+        </div>
+      </div>
+      <button class="btn alt" type="button" id="add">{{Add to list}}</button>
+    </div>
+
+    <div class="card">
+      <h2>{{Your list}} (<span id="count">0</span>)</h2>
+      <div id="list"></div>
+      <label for="note">{{Anything else we should know? (optional)}}</label>
+      <textarea id="note" rows="3" maxlength="1000" placeholder="{{Floor, lift, fragile items, dates...}}"></textarea>
+      <button class="btn" type="button" id="send" disabled>{{Send my list}}</button>
+    </div>
+  </div>
+</main>
+
+<span id="m-notfound" class="hide">{{This link is not valid. Please check with the company that sent it.}}</span>
+<span id="m-expired" class="hide">{{This link has expired. Please ask the company for a new one.}}</span>
+<span id="m-sent" class="hide">{{Thank you! Your list was sent.}}</span>
+<span id="m-sent2" class="hide">{{The company will call you with the quotation.}}</span>
+<span id="m-already" class="hide">{{This list was already sent. Thank you!}}</span>
+<span id="m-pick" class="hide">{{Type or pick an item first.}}</span>
+<span id="m-error" class="hide">{{Something went wrong. Please try again.}}</span>
+<span id="m-for" class="hide">{{Move for}}</span>
+<span id="m-pcs" class="hide">{{pcs}}</span>
+<span id="m-empty" class="hide">{{Nothing added yet.}}</span>
+
+<script>
+(function () {
+  var token = "{{@token}}", lang = "{{@lang}}";
+  var base = "/public/survey/" + token;
+  var headers = { "Content-Type": "application/json", "Accept-Language": lang };
+  var rooms = [], itemsByLabel = {}, list = [], room = null;
+  function $(id) { return document.getElementById(id); }
+  function msg(id) { return $("m-" + id).textContent; }
+  function status(text, cls, sub) {
+    var s = $("status");
+    s.className = "card big";
+    s.innerHTML = "";
+    var h = document.createElement("h2"); h.textContent = text; if (cls) h.style.color = cls; s.appendChild(h);
+    if (sub) { var p = document.createElement("p"); p.className = "muted"; p.textContent = sub; s.appendChild(p); }
+    $("form").className = "hide";
+  }
+  function render() {
+    $("count").textContent = list.length;
+    $("send").disabled = list.length === 0;
+    var box = $("list"); box.innerHTML = "";
+    if (!list.length) { var e = document.createElement("div"); e.className = "muted"; e.textContent = msg("empty"); box.appendChild(e); }
+    var byRoom = {};
+    list.forEach(function (it, i) { (byRoom[it.roomLabel] = byRoom[it.roomLabel] || []).push([it, i]); });
+    Object.keys(byRoom).forEach(function (r) {
+      var h = document.createElement("div"); h.className = "room"; h.textContent = r; box.appendChild(h);
+      byRoom[r].forEach(function (p) {
+        var it = p[0], row = document.createElement("div"); row.className = "item";
+        var t = document.createElement("div");
+        t.textContent = it.itemName + " ";
+        var sm = document.createElement("small");
+        sm.textContent = "× " + it.quantity + " " + msg("pcs") + (it.declaredValue ? " · ₹" + Number(it.declaredValue).toLocaleString("en-IN") : "");
+        t.appendChild(sm);
+        var x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "remove");
+        x.onclick = function () { list.splice(p[1], 1); render(); };
+        row.appendChild(t); row.appendChild(x); box.appendChild(row);
+      });
+    });
+  }
+  function pickRoom(code) {
+    room = code;
+    Array.prototype.forEach.call(document.querySelectorAll("#rooms .chip"), function (c) { c.className = "chip" + (c.dataset.code === code ? " on" : ""); });
+  }
+  $("minus").onclick = function () { $("qty").value = Math.max(1, (+$("qty").value || 1) - 1); };
+  $("plus").onclick = function () { $("qty").value = Math.min(500, (+$("qty").value || 1) + 1); };
+  $("add").onclick = function () {
+    var name = $("item").value.trim();
+    if (!name) { alertBox(msg("pick")); return; }
+    var r = rooms.filter(function (x) { return x.code === room; })[0];
+    var qty = Math.max(1, Math.min(500, parseInt($("qty").value, 10) || 1));
+    var value = $("value").value === "" ? null : Math.max(0, +$("value").value);
+    var code = itemsByLabel[name.toLowerCase()] || null;
+    list.push({ room: room, roomLabel: r ? r.label : "", itemType: code, itemName: name, quantity: qty, declaredValue: value });
+    $("item").value = ""; $("qty").value = 1; $("value").value = "";
+    render(); $("item").focus();
+  };
+  function alertBox(text) {
+    var s = $("status"); s.className = "msg err"; s.textContent = text;
+    setTimeout(function () { if (s.className === "msg err") s.className = "hide"; }, 4000);
+  }
+  $("send").onclick = function () {
+    $("send").disabled = true;
+    var items = list.map(function (it) { return { room: it.room, itemType: it.itemType, itemName: it.itemType ? null : it.itemName, quantity: it.quantity, declaredValue: it.declaredValue }; });
+    fetch(base, { method: "POST", headers: headers, body: JSON.stringify({ items: items, note: $("note").value }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.responseCode === 200) status(msg("sent"), "#166534", msg("sent2"));
+        else { alertBox(d.responseMessege || msg("error")); $("send").disabled = false; }
+      })
+      .catch(function () { alertBox(msg("error")); $("send").disabled = false; });
+  };
+  fetch(base + "/form?lang=" + lang, { headers: headers })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d.responseCode !== 200 || !d.data) { status(msg("notfound"), "#991b1b"); return; }
+      var f = d.data;
+      $("company").textContent = f.companyName || "";
+      $("route").textContent = (f.customerName ? msg("for") + " " + f.customerName + " · " : "") + (f.fromCity || "") + " → " + (f.toCity || "");
+      if (f.state === "SUBMITTED") { status(msg("already"), "#166534"); return; }
+      if (f.state !== "ACTIVE") { status(msg("expired"), "#991b1b", f.companyPhone ? "☎ " + f.companyPhone : null); return; }
+      rooms = f.rooms || [];
+      rooms.forEach(function (r) {
+        var c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.dataset.code = r.code; c.textContent = r.label;
+        c.onclick = function () { pickRoom(r.code); }; $("rooms").appendChild(c);
+      });
+      if (rooms.length) pickRoom(rooms[0].code);
+      (f.items || []).forEach(function (i) {
+        var o = document.createElement("option"); o.value = i.label; $("itemlist").appendChild(o);
+        itemsByLabel[i.label.toLowerCase()] = i.code;
+      });
+      $("form").className = "";
+      render();
+    })
+    .catch(function () { status(msg("error"), "#991b1b"); });
+})();
+</script>
+</body>
+</html>

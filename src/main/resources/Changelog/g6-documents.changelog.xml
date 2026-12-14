@@ -1,0 +1,394 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Phase G6: delivery run sheet, fleet documents, transit insurance, damage claims, service agreements. -->
+
+    <changeSet id="G6_01_RUN_SHEET" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_run_sheet"/></not>
+        </preConditions>
+        <createTable tableName="tbl_run_sheet">
+            <column name="run_sheet_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="run_sheet_no" type="VARCHAR(30)"/>
+            <column name="run_date" type="DATE"/>
+            <column name="vehicle_id" type="BIGINT"/>
+            <column name="vehicle_no" type="VARCHAR(20)"/>
+            <column name="driver_id" type="BIGINT"/>
+            <column name="driver_name" type="VARCHAR(150)"/>
+            <column name="driver_phone" type="VARCHAR(20)"/>
+            <column name="area" type="VARCHAR(150)"/>
+            <column name="start_km" type="INT"/>
+            <column name="end_km" type="INT"/>
+            <column name="remarks" type="VARCHAR(1000)"/>
+            <column name="closed_at" type="DATETIME"/>
+            <column name="status" type="VARCHAR(20)"/>
+            <column name="cancel_note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+    <changeSet id="G6_02_RUN_SHEET_STOP" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_run_sheet_stop"/></not>
+        </preConditions>
+        <createTable tableName="tbl_run_sheet_stop">
+            <column name="stop_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="run_sheet_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="sort_order" type="INT"/>
+            <column name="lr_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="lr_no" type="VARCHAR(40)"/>
+            <column name="consignee_name" type="VARCHAR(200)"/>
+            <column name="consignee_phone" type="VARCHAR(20)"/>
+            <column name="address" type="VARCHAR(500)"/>
+            <column name="packages" type="INT"/>
+            <column name="weight" type="DECIMAL(12,2)"/>
+            <column name="to_collect" type="DECIMAL(14,2)"/>
+            <column name="result" type="VARCHAR(30)"/>
+            <column name="collected" type="DECIMAL(14,2)"/>
+            <column name="received_by" type="VARCHAR(150)"/>
+            <column name="note" type="VARCHAR(300)"/>
+            <column name="reported_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+    <changeSet id="G6_03_FLEET_DOCUMENT" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_fleet_document"/></not>
+        </preConditions>
+        <createTable tableName="tbl_fleet_document">
+            <column name="fleet_doc_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="vehicle_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="doc_type" type="VARCHAR(30)"/>
+            <column name="doc_no" type="VARCHAR(60)"/>
+            <column name="issuer" type="VARCHAR(150)"/>
+            <column name="issued_on" type="DATE"/>
+            <column name="valid_till" type="DATE"/>
+            <column name="amount" type="DECIMAL(14,2)"/>
+            <column name="remarks" type="VARCHAR(500)"/>
+            <column name="file_key" type="VARCHAR(500)"/>
+            <column name="file_type" type="VARCHAR(60)"/>
+            <column name="is_deleted" type="BOOLEAN"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+    <changeSet id="G6_04_TRANSIT_INSURANCE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_transit_insurance"/></not>
+        </preConditions>
+        <createTable tableName="tbl_transit_insurance">
+            <column name="insurance_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="shifting_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="certificate_no" type="VARCHAR(30)"/>
+            <column name="issue_date" type="DATE"/>
+            <column name="insurer_name" type="VARCHAR(150)"/>
+            <column name="policy_no" type="VARCHAR(60)"/>
+            <column name="cover_type" type="VARCHAR(30)"/>
+            <column name="insured_name" type="VARCHAR(150)"/>
+            <column name="insured_phone" type="VARCHAR(20)"/>
+            <column name="insured_address" type="VARCHAR(500)"/>
+            <column name="from_city" type="VARCHAR(100)"/>
+            <column name="to_city" type="VARCHAR(100)"/>
+            <column name="transit_start" type="DATE"/>
+            <column name="valid_till" type="DATE"/>
+            <column name="vehicle_no" type="VARCHAR(20)"/>
+            <column name="goods_description" type="VARCHAR(500)"/>
+            <column name="packages" type="INT"/>
+            <column name="declared_value" type="DECIMAL(14,2)"/>
+            <column name="premium_rate" type="DECIMAL(6,3)"/>
+            <column name="premium" type="DECIMAL(14,2)"/>
+            <column name="gst_rate" type="DECIMAL(5,2)"/>
+            <column name="gst_amount" type="DECIMAL(14,2)"/>
+            <column name="total_premium" type="DECIMAL(14,2)"/>
+            <column name="remarks" type="VARCHAR(1000)"/>
+            <column name="status" type="VARCHAR(20)"/>
+            <column name="cancel_note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+    <changeSet id="G6_05_DAMAGE_CLAIM" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_damage_claim"/></not>
+        </preConditions>
+        <createTable tableName="tbl_damage_claim">
+            <column name="claim_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="claim_no" type="VARCHAR(30)"/>
+            <column name="claim_date" type="DATE"/>
+            <column name="lr_id" type="BIGINT"/>
+            <column name="shifting_id" type="BIGINT"/>
+            <column name="insurance_id" type="BIGINT"/>
+            <column name="claimant_name" type="VARCHAR(150)"/>
+            <column name="claimant_phone" type="VARCHAR(20)"/>
+            <column name="claimant_address" type="VARCHAR(500)"/>
+            <column name="incident_date" type="DATE"/>
+            <column name="incident_place" type="VARCHAR(150)"/>
+            <column name="description" type="VARCHAR(1000)"/>
+            <column name="claimed_total" type="DECIMAL(14,2)"/>
+            <column name="approved_total" type="DECIMAL(14,2)"/>
+            <column name="settled_amount" type="DECIMAL(14,2)"/>
+            <column name="settlement_mode" type="VARCHAR(30)"/>
+            <column name="settlement_ref" type="VARCHAR(60)"/>
+            <column name="settled_on" type="DATE"/>
+            <column name="settlement_note" type="VARCHAR(1000)"/>
+            <column name="voucher_id" type="BIGINT"/>
+            <column name="reject_reason" type="VARCHAR(1000)"/>
+            <column name="status" type="VARCHAR(20)"/>
+            <column name="cancel_note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+    <changeSet id="G6_06_DAMAGE_CLAIM_ITEM" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_damage_claim_item"/></not>
+        </preConditions>
+        <createTable tableName="tbl_damage_claim_item">
+            <column name="item_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="claim_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="sort_order" type="INT"/>
+            <column name="description" type="VARCHAR(255)"/>
+            <column name="damage_type" type="VARCHAR(30)"/>
+            <column name="quantity" type="INT"/>
+            <column name="claimed_amount" type="DECIMAL(14,2)"/>
+            <column name="approved_amount" type="DECIMAL(14,2)"/>
+            <column name="note" type="VARCHAR(300)"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+    <changeSet id="G6_07_SERVICE_AGREEMENT" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tbl_service_agreement"/></not>
+        </preConditions>
+        <createTable tableName="tbl_service_agreement">
+            <column name="agreement_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="uuid" type="VARCHAR(36)"><constraints nullable="false" unique="true"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="agreement_no" type="VARCHAR(30)"/>
+            <column name="agreement_date" type="DATE"/>
+            <column name="quotation_id" type="BIGINT"/>
+            <column name="shifting_id" type="BIGINT"/>
+            <column name="customer_id" type="BIGINT"/>
+            <column name="customer_name" type="VARCHAR(150)"/>
+            <column name="customer_phone" type="VARCHAR(20)"/>
+            <column name="customer_email" type="VARCHAR(150)"/>
+            <column name="customer_address" type="VARCHAR(500)"/>
+            <column name="from_city" type="VARCHAR(100)"/>
+            <column name="to_city" type="VARCHAR(100)"/>
+            <column name="service_date" type="DATE"/>
+            <column name="scope_json" type="TEXT"/>
+            <column name="total_amount" type="DECIMAL(14,2)"/>
+            <column name="advance_amount" type="DECIMAL(14,2)"/>
+            <column name="payment_terms" type="VARCHAR(1000)"/>
+            <column name="clauses_json" type="TEXT"/>
+            <column name="sign_token" type="VARCHAR(64)"><constraints unique="true"/></column>
+            <column name="token_expires_at" type="DATETIME"/>
+            <column name="sign_method" type="VARCHAR(20)"/>
+            <column name="signer_name" type="VARCHAR(150)"/>
+            <column name="signed_at" type="DATETIME"/>
+            <column name="signer_ip" type="VARCHAR(64)"/>
+            <column name="signer_agent" type="VARCHAR(300)"/>
+            <column name="signature_key" type="VARCHAR(500)"/>
+            <column name="content_hash" type="VARCHAR(64)"/>
+            <column name="status" type="VARCHAR(20)"/>
+            <column name="cancel_note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="G6_08_OPTIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'RUN_SHEET_RESULT'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT IGNORE INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('DOCUMENT_TYPE', 'RUN_SHEET', 'Delivery run sheet', 'Delivery run sheet number, e.g. ACV-DRS-0001. Never restarts.', NULL, 13, FALSE, TRUE,
+             '{"module":"LR","yearly":false,"prefixFromCompany":true,"separator":"-DRS-","pad":4}'),
+            ('DOCUMENT_TYPE', 'DAMAGE_CLAIM', 'Damage claim', 'Damage claim number, e.g. ACV-CL-0001. Never restarts.', NULL, 14, FALSE, TRUE,
+             '{"yearly":false,"prefixFromCompany":true,"separator":"-CL-","pad":4}'),
+            ('DOCUMENT_TYPE', 'TRANSIT_INSURANCE', 'Transit insurance certificate', 'Transit insurance certificate number, e.g. ACV-TI-0001. Never restarts.', NULL, 15, FALSE, TRUE,
+             '{"module":"PACKING_LIST","yearly":false,"prefixFromCompany":true,"separator":"-TI-","pad":4}'),
+            ('DOCUMENT_TYPE', 'SERVICE_AGREEMENT', 'Service agreement', 'Service agreement number, e.g. ACV-SA-0001. Never restarts.', NULL, 16, FALSE, TRUE,
+             '{"yearly":false,"prefixFromCompany":true,"separator":"-SA-","pad":4}'),
+
+            ('RUN_SHEET_RESULT', 'PENDING', 'Pending', 'Not reported yet.', NULL, 1, TRUE, TRUE, '{"color":"#6b7280"}'),
+            ('RUN_SHEET_RESULT', 'DELIVERED', 'Delivered', NULL, NULL, 2, FALSE, TRUE, '{"color":"#15803d","delivered":true,"podCondition":"OK"}'),
+            ('RUN_SHEET_RESULT', 'DELIVERED_DAMAGED', 'Delivered with damage', NULL, NULL, 3, FALSE, TRUE, '{"color":"#b45309","delivered":true,"podCondition":"DAMAGED","needsNote":true}'),
+            ('RUN_SHEET_RESULT', 'DELIVERED_SHORT', 'Delivered short', NULL, NULL, 4, FALSE, TRUE, '{"color":"#b45309","delivered":true,"podCondition":"SHORT","needsNote":true}'),
+            ('RUN_SHEET_RESULT', 'NOT_AVAILABLE', 'Consignee not available', NULL, NULL, 5, FALSE, TRUE, '{"color":"#1d4ed8"}'),
+            ('RUN_SHEET_RESULT', 'REFUSED', 'Refused by consignee', NULL, NULL, 6, FALSE, TRUE, '{"color":"#b91c1c","needsNote":true}'),
+            ('RUN_SHEET_RESULT', 'ADDRESS_ISSUE', 'Address not found', NULL, NULL, 7, FALSE, TRUE, '{"color":"#7c3aed","needsNote":true}'),
+            ('RUN_SHEET_RESULT', 'RESCHEDULED', 'Delivery rescheduled', NULL, NULL, 8, FALSE, TRUE, '{"color":"#0e7490"}'),
+
+            ('FLEET_DOC_TYPE', 'RC', 'Registration certificate (RC)', NULL, NULL, 1, TRUE, TRUE, '{"required":true,"expires":true,"warnDays":30}'),
+            ('FLEET_DOC_TYPE', 'INSURANCE', 'Insurance', NULL, NULL, 2, FALSE, TRUE, '{"required":true,"expires":true,"warnDays":30,"vehicleField":"insurance"}'),
+            ('FLEET_DOC_TYPE', 'PERMIT', 'State permit', NULL, NULL, 3, FALSE, TRUE, '{"required":true,"expires":true,"warnDays":30}'),
+            ('FLEET_DOC_TYPE', 'NATIONAL_PERMIT', 'National permit', NULL, NULL, 4, FALSE, TRUE, '{"expires":true,"warnDays":30}'),
+            ('FLEET_DOC_TYPE', 'FITNESS', 'Fitness certificate', NULL, NULL, 5, FALSE, TRUE, '{"required":true,"expires":true,"warnDays":30}'),
+            ('FLEET_DOC_TYPE', 'PUC', 'Pollution (PUC)', NULL, NULL, 6, FALSE, TRUE, '{"required":true,"expires":true,"warnDays":15,"vehicleField":"pollution"}'),
+            ('FLEET_DOC_TYPE', 'ROAD_TAX', 'Road tax', NULL, NULL, 7, FALSE, TRUE, '{"expires":true,"warnDays":30}'),
+            ('FLEET_DOC_TYPE', 'DRIVING_LICENCE', 'Driving licence', 'Taken from the driver form.', NULL, 8, FALSE, TRUE, '{"driver":true,"expires":true,"warnDays":30}'),
+
+            ('FLEET_DOC_STATE', 'EXPIRED', 'Expired', NULL, NULL, 1, FALSE, TRUE, '{"color":"#b91c1c"}'),
+            ('FLEET_DOC_STATE', 'DUE_SOON', 'Due soon', NULL, NULL, 2, FALSE, TRUE, '{"color":"#b45309"}'),
+            ('FLEET_DOC_STATE', 'MISSING', 'Missing', NULL, NULL, 3, FALSE, TRUE, '{"color":"#6b7280"}'),
+            ('FLEET_DOC_STATE', 'VALID', 'Valid', NULL, NULL, 4, TRUE, TRUE, '{"color":"#15803d"}'),
+            ('FLEET_DOC_STATE', 'NO_EXPIRY', 'No expiry', NULL, NULL, 5, FALSE, TRUE, '{"color":"#0e7490"}'),
+
+            ('CLAIM_STATUS', 'FILED', 'Open', 'Waiting for a decision.', NULL, 1, TRUE, TRUE, '{"color":"#b45309"}'),
+            ('CLAIM_STATUS', 'SETTLED', 'Settled', NULL, NULL, 2, FALSE, TRUE, '{"color":"#15803d"}'),
+            ('CLAIM_STATUS', 'REJECTED', 'Rejected', NULL, NULL, 3, FALSE, TRUE, '{"color":"#b91c1c"}'),
+            ('CLAIM_STATUS', 'CANCELLED', 'Cancelled', NULL, NULL, 4, FALSE, TRUE, '{"color":"#6b7280"}'),
+
+            ('TRANSIT_COVER_TYPE', 'ALL_RISK', 'All risks', 'Covers loss or damage to the goods from any outside cause during the transit, including handling, loading and unloading.', NULL, 1, TRUE, TRUE, '{"rate":3,"gst":18,"minPremium":500}'),
+            ('TRANSIT_COVER_TYPE', 'NAMED_PERILS', 'Fire, theft and accident', 'Covers loss or damage caused by fire, theft, or an accident to the vehicle during the transit.', NULL, 2, FALSE, TRUE, '{"rate":1.5,"gst":18,"minPremium":300}'),
+            ('TRANSIT_COVER_TYPE', 'TOTAL_LOSS', 'Total loss only', 'Covers only the total loss of the whole consignment.', NULL, 3, FALSE, TRUE, '{"rate":0.75,"gst":18,"minPremium":200}'),
+
+            ('AGREEMENT_STATUS', 'PENDING', 'Waiting for signature', NULL, NULL, 1, TRUE, TRUE, '{"color":"#b45309"}'),
+            ('AGREEMENT_STATUS', 'SIGNED', 'Signed', NULL, NULL, 2, FALSE, TRUE, '{"color":"#15803d"}'),
+            ('AGREEMENT_STATUS', 'CANCELLED', 'Cancelled', NULL, NULL, 3, FALSE, TRUE, '{"color":"#6b7280"}'),
+
+            ('AGREEMENT_CLAUSE', 'SCOPE', 'Scope of work', 'The company will do only the work listed in this agreement. Any other work, or more goods than listed, will be charged extra at the agreed rates.', NULL, 1, FALSE, TRUE, NULL),
+            ('AGREEMENT_CLAUSE', 'PAYMENT', 'Payment', 'The customer will pay the advance before packing starts and the balance before the goods are unloaded, unless agreed otherwise in writing.', NULL, 2, FALSE, TRUE, NULL),
+            ('AGREEMENT_CLAUSE', 'PACKING', 'Packing and handling', 'The company will pack and handle the goods with care. The customer will point out fragile and costly items before packing.', NULL, 3, FALSE, TRUE, NULL),
+            ('AGREEMENT_CLAUSE', 'PROHIBITED', 'Items not carried', 'Cash, jewellery, documents, firearms, explosives, inflammable, illegal or banned goods will not be carried. The customer keeps such items with them.', NULL, 4, FALSE, TRUE, NULL),
+            ('AGREEMENT_CLAUSE', 'LIABILITY', 'Liability and insurance', 'Goods are carried at owner''s risk unless transit insurance is taken. Any claim must be made in writing within 7 days of delivery, and is limited to the declared value.', NULL, 5, FALSE, TRUE, NULL),
+            ('AGREEMENT_CLAUSE', 'DELAY', 'Delays', 'Delivery dates are estimates. The company is not liable for delays caused by weather, strikes, road closures, accidents or government action.', NULL, 6, FALSE, TRUE, NULL),
+            ('AGREEMENT_CLAUSE', 'STORAGE', 'Waiting and storage', 'If the goods cannot be delivered because of the customer, waiting and storage charges apply at the company''s rates.', NULL, 7, FALSE, TRUE, NULL),
+            ('AGREEMENT_CLAUSE', 'CANCELLATION', 'Cancellation', 'If the customer cancels after the truck is booked, the advance is kept to cover costs already made.', NULL, 8, FALSE, TRUE, NULL),
+            ('AGREEMENT_CLAUSE', 'DISPUTES', 'Disputes', 'Disputes are first settled by talks. Any case is subject to the courts of the city of the company''s office.', NULL, 9, FALSE, TRUE, NULL),
+
+            ('CLAIM_PACK_PART', 'SERVICE_AGREEMENT', 'Service agreement', NULL, NULL, 1, FALSE, TRUE, NULL),
+            ('CLAIM_PACK_PART', 'QUOTATION', 'Quotation', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('CLAIM_PACK_PART', 'PACKING_LIST', 'Packing list', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('CLAIM_PACK_PART', 'GOODS_DECLARATION', 'Goods declaration', NULL, NULL, 4, FALSE, TRUE, NULL),
+            ('CLAIM_PACK_PART', 'LR', 'LR / Bilty', NULL, NULL, 5, FALSE, TRUE, NULL),
+            ('CLAIM_PACK_PART', 'TRANSIT_INSURANCE', 'Transit insurance certificate', NULL, NULL, 6, FALSE, TRUE, NULL),
+            ('CLAIM_PACK_PART', 'INVOICE', 'Invoice', NULL, NULL, 7, FALSE, TRUE, NULL),
+            ('CLAIM_PACK_PART', 'RECEIPT', 'Money receipt', NULL, NULL, 8, FALSE, TRUE, NULL),
+
+            ('VOUCHER_TYPE', 'CLAIM_SETTLEMENT', 'Claim settlement', 'Money paid to settle a damage or shortage claim.', NULL, 9, FALSE, TRUE, NULL),
+            ('DOC_STATUS_STAMP', 'SETTLED', 'SETTLED', NULL, NULL, 9, FALSE, TRUE, '{"color":"rgba(0,140,60,.16)"}');
+
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('DOCUMENT_TYPE', 'RUN_SHEET', 'HI', 'डिलीवरी रन शीट', NULL),
+            ('DOCUMENT_TYPE', 'DAMAGE_CLAIM', 'HI', 'नुकसान क्लेम', NULL),
+            ('DOCUMENT_TYPE', 'TRANSIT_INSURANCE', 'HI', 'ट्रांज़िट बीमा सर्टिफिकेट', NULL),
+            ('DOCUMENT_TYPE', 'SERVICE_AGREEMENT', 'HI', 'सेवा अनुबंध', NULL),
+            ('RUN_SHEET_RESULT', 'PENDING', 'HI', 'बाकी', 'अभी रिपोर्ट नहीं हुआ।'),
+            ('RUN_SHEET_RESULT', 'DELIVERED', 'HI', 'डिलीवर हुआ', NULL),
+            ('RUN_SHEET_RESULT', 'DELIVERED_DAMAGED', 'HI', 'नुकसान के साथ डिलीवर', NULL),
+            ('RUN_SHEET_RESULT', 'DELIVERED_SHORT', 'HI', 'कम माल डिलीवर', NULL),
+            ('RUN_SHEET_RESULT', 'NOT_AVAILABLE', 'HI', 'पाने वाला नहीं मिला', NULL),
+            ('RUN_SHEET_RESULT', 'REFUSED', 'HI', 'पाने वाले ने मना किया', NULL),
+            ('RUN_SHEET_RESULT', 'ADDRESS_ISSUE', 'HI', 'पता नहीं मिला', NULL),
+            ('RUN_SHEET_RESULT', 'RESCHEDULED', 'HI', 'डिलीवरी आगे बढ़ाई', NULL),
+            ('FLEET_DOC_TYPE', 'RC', 'HI', 'रजिस्ट्रेशन सर्टिफिकेट (RC)', NULL),
+            ('FLEET_DOC_TYPE', 'INSURANCE', 'HI', 'बीमा', NULL),
+            ('FLEET_DOC_TYPE', 'PERMIT', 'HI', 'स्टेट परमिट', NULL),
+            ('FLEET_DOC_TYPE', 'NATIONAL_PERMIT', 'HI', 'नेशनल परमिट', NULL),
+            ('FLEET_DOC_TYPE', 'FITNESS', 'HI', 'फिटनेस सर्टिफिकेट', NULL),
+            ('FLEET_DOC_TYPE', 'PUC', 'HI', 'प्रदूषण (PUC)', NULL),
+            ('FLEET_DOC_TYPE', 'ROAD_TAX', 'HI', 'रोड टैक्स', NULL),
+            ('FLEET_DOC_TYPE', 'DRIVING_LICENCE', 'HI', 'ड्राइविंग लाइसेंस', 'ड्राइवर फ़ॉर्म से लिया गया।'),
+            ('FLEET_DOC_STATE', 'EXPIRED', 'HI', 'समाप्त', NULL),
+            ('FLEET_DOC_STATE', 'DUE_SOON', 'HI', 'जल्द खत्म', NULL),
+            ('FLEET_DOC_STATE', 'MISSING', 'HI', 'नहीं जोड़ा', NULL),
+            ('FLEET_DOC_STATE', 'VALID', 'HI', 'मान्य', NULL),
+            ('FLEET_DOC_STATE', 'NO_EXPIRY', 'HI', 'कोई समाप्ति नहीं', NULL),
+            ('CLAIM_STATUS', 'FILED', 'HI', 'खुला', 'फ़ैसले का इंतज़ार।'),
+            ('CLAIM_STATUS', 'SETTLED', 'HI', 'निपटाया गया', NULL),
+            ('CLAIM_STATUS', 'REJECTED', 'HI', 'नामंज़ूर', NULL),
+            ('CLAIM_STATUS', 'CANCELLED', 'HI', 'रद्द', NULL),
+            ('TRANSIT_COVER_TYPE', 'ALL_RISK', 'HI', 'सभी जोखिम', 'यात्रा के दौरान किसी भी बाहरी कारण से सामान के नुकसान या खोने को कवर करता है, जिसमें हैंडलिंग, लोडिंग और अनलोडिंग शामिल है।'),
+            ('TRANSIT_COVER_TYPE', 'NAMED_PERILS', 'HI', 'आग, चोरी और दुर्घटना', 'यात्रा के दौरान आग, चोरी या गाड़ी की दुर्घटना से हुए नुकसान को कवर करता है।'),
+            ('TRANSIT_COVER_TYPE', 'TOTAL_LOSS', 'HI', 'केवल पूरा नुकसान', 'केवल पूरे माल के खो जाने को कवर करता है।'),
+            ('AGREEMENT_STATUS', 'PENDING', 'HI', 'हस्ताक्षर बाकी', NULL),
+            ('AGREEMENT_STATUS', 'SIGNED', 'HI', 'हस्ताक्षरित', NULL),
+            ('AGREEMENT_STATUS', 'CANCELLED', 'HI', 'रद्द', NULL),
+            ('AGREEMENT_CLAUSE', 'SCOPE', 'HI', 'काम का दायरा', 'कंपनी केवल इस अनुबंध में लिखा काम करेगी। कोई और काम, या लिखे से ज़्यादा सामान, तय दरों पर अलग से लिया जाएगा।'),
+            ('AGREEMENT_CLAUSE', 'PAYMENT', 'HI', 'भुगतान', 'ग्राहक पैकिंग शुरू होने से पहले अग्रिम और सामान उतारने से पहले बाकी रकम देगा, जब तक लिखित में कुछ और तय न हो।'),
+            ('AGREEMENT_CLAUSE', 'PACKING', 'HI', 'पैकिंग और हैंडलिंग', 'कंपनी सामान को ध्यान से पैक और हैंडल करेगी। ग्राहक पैकिंग से पहले नाज़ुक और कीमती सामान बताएगा।'),
+            ('AGREEMENT_CLAUSE', 'PROHIBITED', 'HI', 'जो सामान नहीं ले जाया जाएगा', 'नकद, गहने, दस्तावेज़, हथियार, विस्फोटक, ज्वलनशील, अवैध या प्रतिबंधित सामान नहीं ले जाया जाएगा। ग्राहक ऐसा सामान अपने पास रखेगा।'),
+            ('AGREEMENT_CLAUSE', 'LIABILITY', 'HI', 'ज़िम्मेदारी और बीमा', 'ट्रांज़िट बीमा न लेने पर सामान मालिक के जोखिम पर ले जाया जाता है। कोई भी क्लेम डिलीवरी के 7 दिन के भीतर लिखित में करना होगा और घोषित मूल्य तक सीमित है।'),
+            ('AGREEMENT_CLAUSE', 'DELAY', 'HI', 'देरी', 'डिलीवरी की तारीखें अनुमान हैं। मौसम, हड़ताल, रास्ता बंद, दुर्घटना या सरकारी कार्रवाई से हुई देरी के लिए कंपनी ज़िम्मेदार नहीं है।'),
+            ('AGREEMENT_CLAUSE', 'STORAGE', 'HI', 'इंतज़ार और स्टोरेज', 'अगर ग्राहक की वजह से सामान डिलीवर नहीं हो पाता, तो कंपनी की दरों पर इंतज़ार और स्टोरेज शुल्क लगेगा।'),
+            ('AGREEMENT_CLAUSE', 'CANCELLATION', 'HI', 'रद्द करना', 'ट्रक बुक होने के बाद ग्राहक रद्द करता है, तो हुए खर्च के लिए अग्रिम रखा जाएगा।'),
+            ('AGREEMENT_CLAUSE', 'DISPUTES', 'HI', 'विवाद', 'विवाद पहले बातचीत से सुलझाए जाएँगे। कोई भी मामला कंपनी के दफ़्तर वाले शहर की अदालत के अधीन होगा।'),
+            ('CLAIM_PACK_PART', 'SERVICE_AGREEMENT', 'HI', 'सेवा अनुबंध', NULL),
+            ('CLAIM_PACK_PART', 'QUOTATION', 'HI', 'कोटेशन', NULL),
+            ('CLAIM_PACK_PART', 'PACKING_LIST', 'HI', 'पैकिंग लिस्ट', NULL),
+            ('CLAIM_PACK_PART', 'GOODS_DECLARATION', 'HI', 'सामान घोषणा पत्र', NULL),
+            ('CLAIM_PACK_PART', 'LR', 'HI', 'एलआर / बिल्टी', NULL),
+            ('CLAIM_PACK_PART', 'TRANSIT_INSURANCE', 'HI', 'ट्रांज़िट बीमा सर्टिफिकेट', NULL),
+            ('CLAIM_PACK_PART', 'INVOICE', 'HI', 'इनवॉइस', NULL),
+            ('CLAIM_PACK_PART', 'RECEIPT', 'HI', 'पैसे की रसीद', NULL),
+            ('VOUCHER_TYPE', 'CLAIM_SETTLEMENT', 'HI', 'क्लेम निपटान', 'नुकसान या कमी के क्लेम को निपटाने के लिए दिया पैसा।'),
+            ('DOC_STATUS_STAMP', 'SETTLED', 'HI', 'निपटाया गया', NULL);
+        ]]></sql>
+    </changeSet>
+
+    <!-- Claim and fleet document permissions. Company owners get them through DefaultRolePermissionService. -->
+    <changeSet id="G6_09_PERMISSIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <columnExists tableName="tblm_permissions" columnName="superadmin_only"/>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'CLAIM_VIEW', 'Claim View', 'View damage claims', 'Claim Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'CLAIM_VIEW');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'CLAIM_CREATE', 'Claim Create', 'File and change damage claims', 'Claim Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'CLAIM_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'CLAIM_SETTLE', 'Claim Settle', 'Settle or reject damage claims', 'Claim Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'CLAIM_SETTLE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'FLEET_DOC_VIEW', 'Fleet Document View', 'View vehicle papers and the expiry sheet', 'Fleet Document Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'FLEET_DOC_VIEW');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'FLEET_DOC_MANAGE', 'Fleet Document Manage', 'Add, renew and delete vehicle papers', 'Fleet Document Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'FLEET_DOC_MANAGE');
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

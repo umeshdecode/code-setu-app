@@ -64,7 +64,9 @@ public class LocalizedDocumentsTest {
                 "GSTIN:", "· IFSC", "· PAN", "Company", "Item");
         Pattern text = Pattern.compile(">([^<>]+)<");
         List<String> missing = new ArrayList<>();
-        for (String file : List.of("quotation", "invoice", "receipt", "lr", "packing-list")) {
+        for (String file : List.of("quotation", "invoice", "receipt", "lr", "packing-list", "delivery-receipt", "voucher", "freight-bill", "hire-slip", "trip-sheet",
+                "goods-declaration", "vehicle-condition", "run-sheet", "fleet-expiry", "damage-claim", "claim-settlement", "transit-insurance",
+                "service-agreement", "claim-pack-cover")) {
             String src = new String(new ClassPathResource("templates/documents/" + file + ".html").getInputStream().readAllBytes(),
                     StandardCharsets.UTF_8).replaceAll("(?s)<style.*?</style>", "");
             Matcher m = text.matcher(src);

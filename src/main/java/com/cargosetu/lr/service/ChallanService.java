@@ -254,6 +254,8 @@ public class ChallanService {
             if (!pan.matches("[A-Z]{5}[0-9]{4}[A-Z]")) throw new IllegalArgumentException("Owner PAN is not valid.");
         }
         c.setOwnerPan(pan);
+        c.setBrokerName(hired ? LrService.trim(d.getBrokerName()) : null);
+        c.setBrokerPhone(hired ? LrService.trim(d.getBrokerPhone()) : null);
 
         if (d.getDriverId() != null) {
             Driver dr = driverRepository.findById(d.getDriverId())
@@ -329,6 +331,9 @@ public class ChallanService {
         d.setOwnerName(c.getOwnerName());
         d.setOwnerPhone(c.getOwnerPhone());
         d.setOwnerPan(c.getOwnerPan());
+        d.setBrokerName(c.getBrokerName());
+        d.setBrokerPhone(c.getBrokerPhone());
+        d.setSettled(c.getSettledAt() != null);
         d.setDriverId(c.getDriverId());
         d.setDriverName(c.getDriverName());
         d.setDriverPhone(c.getDriverPhone());

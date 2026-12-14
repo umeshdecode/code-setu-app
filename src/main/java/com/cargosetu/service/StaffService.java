@@ -159,12 +159,16 @@ public class StaffService {
             "username", savedStaff.getUserName() != null ? savedStaff.getUserName() : "",
             "password", plainPassword != null ? plainPassword : ""
         );
+        // New staff get the welcome in their own language, else in the language of whoever added them.
+        String staffLanguage = savedStaff.getPreferredLanguage() != null
+                ? savedStaff.getPreferredLanguage() : com.cargosetu.i18n.Lang.current();
         if (savedStaff.getEmail() != null && !savedStaff.getEmail().isBlank()) {
             eventPublisher.publishEvent(new GenericNotificationEvent(
                 NotificationEventType.STAFF_CREATED,
                 List.of(savedStaff.getEmail()),
                 NotificationChannel.EMAIL,
-                variables
+                variables,
+                staffLanguage
             ));
         }
         if (savedStaff.getMobileNumber() != null && !savedStaff.getMobileNumber().isBlank()) {
@@ -172,7 +176,8 @@ public class StaffService {
                 NotificationEventType.STAFF_CREATED,
                 List.of(savedStaff.getMobileNumber()),
                 NotificationChannel.SMS,
-                variables
+                variables,
+                staffLanguage
             ));
         }
 

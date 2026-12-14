@@ -84,7 +84,8 @@ public class InquiryService {
                     NotificationEventType.INQUIRY_CREATED,
                     List.of(request.getEmail()),
                     NotificationChannel.EMAIL,
-                    variables
+                    variables,
+                    com.cargosetu.i18n.Lang.current()
                 ));
             }
 

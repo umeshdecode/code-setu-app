@@ -126,3 +126,4 @@ but are worth restating here since they affect any future WhatsApp/notification 
    (Department, Driver/Vehicle/Trip family, Plans is intentionally platform-level) — the one confirmed
    correct example in the whole codebase is `CustomerService`'s company-scoped queries, documented in
    [`customer-shifting.md`](./customer-shifting.md).
+- [g4-documents.md](g4-documents.md): document links, proforma invoice, delivery receipt, payment voucher

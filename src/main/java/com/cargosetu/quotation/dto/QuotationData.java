@@ -15,6 +15,9 @@ import java.util.List;
 @Data
 public class QuotationData {
     private String uuid;
+
+    /** Language (EN / HI) for messages to this document's customer; null when not set. Detail view only. */
+    private String customerLanguage;
     private String quotationNo;
     /** Number to show: the quotation number, or "Draft". */
     private String displayNo;

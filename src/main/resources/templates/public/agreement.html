@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="{{@lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{Service agreement}}</title>
+<!-- Customer signing page for a service agreement (Phase G6). Double-brace English is replaced with the page language; double-brace @x with values. -->
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", Arial, sans-serif; background: #f3f5f8; margin: 0; color: #1a1d24; font-size: 15px; }
+  header { background: #1f4e79; color: #fff; padding: 18px 16px 16px; }
+  header .co { font-size: 13px; opacity: .85; }
+  header h1 { font-size: 20px; margin: 4px 0 2px; }
+  header .route { font-size: 14px; opacity: .9; }
+  .lang { float: right; font-size: 13px; }
+  .lang a { color: #fff; margin-left: 8px; }
+  main { max-width: 640px; margin: 0 auto; padding: 14px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+  .card h2 { font-size: 15px; margin: 0 0 10px; color: #1f4e79; }
+  .kv { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #eef0f3; gap: 10px; }
+  .kv span:first-child { color: #666; }
+  .kv b { text-align: right; }
+  .clause { margin: 0 0 10px; }
+  .clause b { color: #1f4e79; }
+  .clause div { white-space: pre-line; font-size: 14px; color: #333; }
+  label { display: block; font-size: 13px; color: #555; margin: 10px 0 4px; }
+  input[type=text] { width: 100%; padding: 10px; border: 1px solid #cfd6e0; border-radius: 8px; font-size: 15px; font-family: inherit; }
+  .pad { border: 1.5px dashed #9aa3af; border-radius: 10px; background: #fff; width: 100%; height: 180px; touch-action: none; display: block; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+  .link { background: none; border: 0; color: #1f4e79; font-size: 14px; cursor: pointer; padding: 4px 0; }
+  .agree { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 14px; }
+  .agree input { width: 20px; height: 20px; margin-top: 1px; }
+  .btn { display: block; width: 100%; padding: 13px; border: 0; border-radius: 10px; background: #1f4e79; color: #fff; font-size: 16px; font-weight: 600; margin-top: 14px; cursor: pointer; }
+  .btn:disabled { opacity: .5; }
+  .muted { color: #666; font-size: 13px; }
+  .msg { padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+  .msg.err { background: #fde8e8; color: #991b1b; }
+  .big { text-align: center; padding: 30px 14px; }
+  .big h2 { font-size: 20px; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="lang"><a href="?lang=en">English</a><a href="?lang=hi">हिन्दी</a></div>
+  <div class="co" id="company"></div>
+  <h1>{{Service agreement}}</h1>
+  <div class="route" id="route"></div>
+</header>
+<main>
+  <div id="status" class="hide"></div>
+
+  <div id="form" class="hide">
+    <div class="card">
+      <h2>{{Details}}</h2>
+      <div id="details"></div>
+    </div>
+    <div class="card" id="scopeCard">
+      <h2>{{Scope of work}}</h2>
+      <div id="scope"></div>
+    </div>
+    <div class="card">
+      <h2>{{Terms and conditions}}</h2>
+      <div id="clauses"></div>
+    </div>
+    <div class="card">
+      <h2>{{Sign the agreement}}</h2>
+      <label for="name">{{Your full name}}</label>
+      <input id="name" type="text" maxlength="150" autocomplete="name">
+      <label>{{Sign in the box with your finger}}</label>
+      <canvas id="pad" class="pad"></canvas>
+      <div class="row"><span class="muted">{{Your signature}}</span><button class="link" type="button" id="clear">{{Clear}}</button></div>
+      <label class="agree"><input type="checkbox" id="agree"><span>{{I have read and agree to the scope, price and terms above.}}</span></label>
+      <button class="btn" type="button" id="sign" disabled>{{Sign the agreement}}</button>
+      <p class="muted">{{Your name, the time and your internet address are saved with your signature.}}</p>
+    </div>
+  </div>
+</main>
+
+<span id="m-notfound" class="hide">{{This link is not valid. Please check with the company that sent it.}}</span>
+<span id="m-expired" class="hide">{{This link has expired. Please ask the company for a new one.}}</span>
+<span id="m-cancelled" class="hide">{{This agreement was cancelled by the company.}}</span>
+<span id="m-signed" class="hide">{{Thank you! The agreement is signed.}}</span>
+<span id="m-signed2" class="hide">{{The company will send you a copy.}}</span>
+<span id="m-already" class="hide">{{This agreement is already signed.}}</span>
+<span id="m-error" class="hide">{{Something went wrong. Please try again.}}</span>
+<span id="m-sign" class="hide">{{Sign in the box first.}}</span>
+<span id="m-no" class="hide">{{Agreement no.}}</span>
+<span id="m-date" class="hide">{{Date}}</span>
+<span id="m-service" class="hide">{{Service date}}</span>
+<span id="m-total" class="hide">{{Total price}}</span>
+<span id="m-advance" class="hide">{{Advance}}</span>
+<span id="m-terms" class="hide">{{Payment terms}}</span>
+<span id="m-for" class="hide">{{For}}</span>
+
+<script>
+(function () {
+  var token = "{{@token}}", lang = "{{@lang}}";
+  var base = "/public/agreement/" + token;
+  var headers = { "Content-Type": "application/json", "Accept-Language": lang };
+  var drawn = false;
+  function $(id) { return document.getElementById(id); }
+  function msg(id) { return $("m-" + id).textContent; }
+  function money(v) { return "₹" + Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function day(d) { if (!d) return ""; var p = d.split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : d; }
+  function status(text, color, sub) {
+    var s = $("status"); s.className = "card big"; s.innerHTML = "";
+    var h = document.createElement("h2"); h.textContent = text; if (color) h.style.color = color; s.appendChild(h);
+    if (sub) { var p = document.createElement("p"); p.className = "muted"; p.textContent = sub; s.appendChild(p); }
+    $("form").className = "hide";
+  }
+  function alertBox(text) {
+    var s = $("status"); s.className = "msg err"; s.textContent = text; window.scrollTo(0, 0);
+    setTimeout(function () { if (s.className === "msg err") s.className = "hide"; }, 5000);
+  }
+  function kv(box, label, value) {
+    if (value === null || value === undefined || value === "") return;
+    var r = document.createElement("div"); r.className = "kv";
+    var a = document.createElement("span"); a.textContent = label;
+    var b = document.createElement("b"); b.textContent = value;
+    r.appendChild(a); r.appendChild(b); box.appendChild(r);
+  }
+  function check() { $("sign").disabled = !(drawn && $("agree").checked && $("name").value.trim()); }
+
+  var pad = $("pad"), ctx = pad.getContext("2d"), down = false;
+  function size() {
+    var r = pad.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    pad.width = r.width * k; pad.height = r.height * k; ctx.scale(k, k);
+    ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0b1f3a";
+    drawn = false; check();
+  }
+  function pos(e) { var r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  pad.addEventListener("pointerdown", function (e) { down = true; var p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); pad.setPointerCapture(e.pointerId); });
+  pad.addEventListener("pointermove", function (e) { if (!down) return; var p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); drawn = true; });
+  pad.addEventListener("pointerup", function () { down = false; check(); });
+  $("clear").onclick = function () { ctx.clearRect(0, 0, pad.width, pad.height); drawn = false; check(); };
+  $("agree").onchange = check; $("name").oninput = check;
+
+  $("sign").onclick = function () {
+    if (!drawn) { alertBox(msg("sign")); return; }
+    $("sign").disabled = true;
+    var body = { name: $("name").value.trim(), agree: $("agree").checked, signature: pad.toDataURL("image/png") };
+    fetch(base + "/sign", { method: "POST", headers: headers, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.responseCode === 200) status(msg("signed"), "#166534", msg("signed2"));
+        else { alertBox(d.responseMessege || msg("error")); check(); }
+      })
+      .catch(function () { alertBox(msg("error")); check(); });
+  };
+
+  fetch(base + "/data?lang=" + lang, { headers: headers })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d.responseCode !== 200 || !d.data) { status(msg("notfound"), "#991b1b"); return; }
+      var a = d.data;
+      $("company").textContent = a.companyName || "";
+      $("route").textContent = (a.customerName ? msg("for") + " " + a.customerName + " · " : "") + (a.fromCity || "") + (a.toCity ? " → " + a.toCity : "");
+      if (a.state === "SIGNED") { status(msg("already"), "#166534"); return; }
+      if (a.state === "CANCELLED") { status(msg("cancelled"), "#991b1b", a.companyPhone ? "☎ " + a.companyPhone : null); return; }
+      if (a.state !== "OPEN") { status(msg("expired"), "#991b1b", a.companyPhone ? "☎ " + a.companyPhone : null); return; }
+      var det = $("details");
+      kv(det, msg("no"), a.agreementNo); kv(det, msg("date"), day(a.agreementDate)); kv(det, msg("service"), day(a.serviceDate));
+      if (a.totalAmount !== null && a.totalAmount !== undefined) kv(det, msg("total"), money(a.totalAmount));
+      if (a.advanceAmount) kv(det, msg("advance"), money(a.advanceAmount));
+      kv(det, msg("terms"), a.paymentTerms);
+      var sc = $("scope");
+      (a.scope || []).forEach(function (l) { kv(sc, l.description, l.amount !== null && l.amount !== undefined ? money(l.amount) : ""); });
+      if (!(a.scope || []).length) $("scopeCard").className = "hide";
+      var cl = $("clauses");
+      (a.clauses || []).forEach(function (c, i) {
+        var box = document.createElement("div"); box.className = "clause";
+        var t = document.createElement("b"); t.textContent = (i + 1) + ". " + (c.title || ""); box.appendChild(t);
+        var x = document.createElement("div"); x.textContent = c.text; box.appendChild(x);
+        cl.appendChild(box);
+      });
+      $("name").value = a.customerName || "";
+      $("form").className = "";
+      size();
+    })
+    .catch(function () { status(msg("error"), "#991b1b"); });
+  window.addEventListener("resize", function () { if (!drawn) size(); });
+})();
+</script>
+</body>
+</html>
