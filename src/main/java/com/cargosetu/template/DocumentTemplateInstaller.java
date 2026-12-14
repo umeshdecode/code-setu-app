@@ -40,7 +40,14 @@ public class DocumentTemplateInstaller {
             new Doc("HIRE_SLIP", "templates/documents/hire-slip.html", "hire slip", null),
             new Doc("TRIP_SHEET", "templates/documents/trip-sheet.html", "trip sheet", null),
             new Doc("GOODS_DECLARATION", "templates/documents/goods-declaration.html", "goods declaration", null),
-            new Doc("VEHICLE_CONDITION", "templates/documents/vehicle-condition.html", "vehicle condition report", null));
+            new Doc("VEHICLE_CONDITION", "templates/documents/vehicle-condition.html", "vehicle condition report", null),
+            new Doc("RUN_SHEET", "templates/documents/run-sheet.html", "delivery run sheet", null),
+            new Doc("FLEET_EXPIRY", "templates/documents/fleet-expiry.html", "fleet expiry sheet", null),
+            new Doc("DAMAGE_CLAIM", "templates/documents/damage-claim.html", "damage claim", null),
+            new Doc("CLAIM_SETTLEMENT", "templates/documents/claim-settlement.html", "claim settlement letter", null),
+            new Doc("TRANSIT_INSURANCE", "templates/documents/transit-insurance.html", "transit insurance certificate", null),
+            new Doc("SERVICE_AGREEMENT", "templates/documents/service-agreement.html", "service agreement", null),
+            new Doc("CLAIM_PACK", "templates/documents/claim-pack-cover.html", "bill-for-claim cover", null));
 
     private final TemplateRepository templateRepository;
     private final OptionListService options;

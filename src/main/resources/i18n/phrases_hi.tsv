@@ -1058,3 +1058,216 @@ The amount is too large.	राशि बहुत ज़्यादा है�
 Write what the payment was for.	भुगतान किस लिए था, लिखें।
 This voucher is already cancelled.	यह वाउचर पहले से रद्द है।
 Add a note on why the voucher is cancelled.	वाउचर रद्द करने का कारण लिखें।
+# Phase G6: run sheet, fleet expiry, damage claims, transit insurance, service agreement, bill-for-claim pack
+A claim can list at most {} items.	एक क्लेम में ज़्यादा से ज़्यादा {} सामान हो सकते हैं।
+A link can stay open for 1 to 30 days.	लिंक 1 से 30 दिन तक खुला रह सकता है।
+A run sheet can have at most {} LRs.	एक रन शीट में ज़्यादा से ज़्यादा {} एलआर हो सकते हैं।
+Add a note for {}.	{} के लिए नोट लिखें।
+Add at least one LR to the run sheet.	रन शीट में कम से कम एक एलआर जोड़ें।
+Add at least one term.	कम से कम एक शर्त जोड़ें।
+Agreement cancelled	अनुबंध रद्द किया गया
+Agreement draft	अनुबंध ड्राफ्ट
+Agreement signed	अनुबंध पर हस्ताक्षर हुए
+Agreement saved	अनुबंध सेव हुआ
+Agreement fetched	अनुबंध मिला
+Agreements fetched	अनुबंध मिले
+Agreement not found	अनुबंध नहीं मिला
+Agreement	अनुबंध
+An agreement can have at most {} terms.	एक अनुबंध में ज़्यादा से ज़्यादा {} शर्तें हो सकती हैं।
+Attach a photo or a PDF of the document.	दस्तावेज़ की फोटो या PDF लगाएँ।
+Certificate cancelled	सर्टिफिकेट रद्द किया गया
+Certificate draft	सर्टिफिकेट ड्राफ्ट
+Certificate saved	सर्टिफिकेट सेव हुआ
+Certificate fetched	सर्टिफिकेट मिला
+Certificates fetched	सर्टिफिकेट मिले
+Certificate not found	सर्टिफिकेट नहीं मिला
+Check the km reading.	किलोमीटर रीडिंग जाँचें।
+Check the number of packages.	पैकेज की संख्या जाँचें।
+Check the premium rate.	प्रीमियम दर जाँचें।
+Choose what happened at {}.	{} पर क्या हुआ, चुनें।
+Claim cancelled	क्लेम रद्द किया गया
+Claim draft	क्लेम ड्राफ्ट
+Claim pack	क्लेम पैक
+Claim rejected	क्लेम नामंज़ूर किया गया
+Claim settled	क्लेम निपटाया गया
+Claim saved	क्लेम सेव हुआ
+Claim fetched	क्लेम मिला
+Claims fetched	क्लेम मिले
+Claim not found	क्लेम नहीं मिला
+Delete document	दस्तावेज़ हटाएँ
+Document deleted	दस्तावेज़ हटाया गया
+Document saved	दस्तावेज़ सेव हुआ
+Document fetched	दस्तावेज़ मिला
+Documents fetched	दस्तावेज़ मिले
+Describe the damage to {}.	{} का नुकसान बताएँ।
+End km can't be less than start km.	आखिरी किलोमीटर शुरू के किलोमीटर से कम नहीं हो सकता।
+Enter at least one stop.	कम से कम एक स्टॉप भरें।
+Enter who is claiming.	क्लेम करने वाले का नाम लिखें।
+Enter the run sheet.	रन शीट भरें।
+Enter the document.	दस्तावेज़ भरें।
+Enter the claim.	क्लेम भरें।
+Enter the agreement.	अनुबंध भरें।
+Enter the insurance details.	बीमा का विवरण भरें।
+Enter the insurance company.	बीमा कंपनी का नाम लिखें।
+Enter the policy number.	पॉलिसी नंबर लिखें।
+Enter the insured person's name.	बीमित व्यक्ति का नाम लिखें।
+Enter the valid till date.	मान्य तक की तारीख लिखें।
+Enter the declared value of the goods.	सामान का घोषित मूल्य लिखें।
+Expiry sheet	समाप्ति शीट
+Expiry sheet {}	समाप्ति शीट {}
+LR {} is already on an open run sheet.	एलआर {} पहले से एक खुली रन शीट पर है।
+LR {} is not booked or in transit.	एलआर {} बुक या रास्ते में नहीं है।
+LRs fetched	एलआर मिले
+List at least one damaged or missing item.	कम से कम एक खराब या गायब सामान लिखें।
+No file for this document	इस दस्तावेज़ की कोई फ़ाइल नहीं है
+Only an open claim can be cancelled.	केवल खुला क्लेम रद्द किया जा सकता है।
+Only an open claim can be changed.	केवल खुला क्लेम बदला जा सकता है।
+Only an open claim can be rejected.	केवल खुला क्लेम नामंज़ूर किया जा सकता है।
+Only an open claim can be settled.	केवल खुला क्लेम निपटाया जा सकता है।
+Only an open run sheet can be cancelled.	केवल खुली रन शीट रद्द की जा सकती है।
+Report every stop before closing. {} is still pending.	बंद करने से पहले हर स्टॉप की रिपोर्ट दें। {} अभी बाकी है।
+Run sheet cancelled	रन शीट रद्द की गई
+Run sheet closed	रन शीट बंद की गई
+Run sheet updated	रन शीट अपडेट हुई
+Run sheet saved	रन शीट सेव हुई
+Run sheet fetched	रन शीट मिली
+Run sheets fetched	रन शीट मिलीं
+Run sheet not found	रन शीट नहीं मिली
+Run sheet {}	रन शीट {}
+Settle or reject the claim first.	पहले क्लेम निपटाएँ या नामंज़ूर करें।
+Sign in the box first.	पहले बॉक्स में हस्ताक्षर करें।
+Signing link made	हस्ताक्षर लिंक बन गया
+Thank you! The agreement is signed.	धन्यवाद! अनुबंध पर हस्ताक्षर हो गए।
+The customer must sign.	ग्राहक को हस्ताक्षर करना होगा।
+The declared value is too large.	घोषित मूल्य बहुत ज़्यादा है।
+The scope can have at most {} lines.	दायरे में ज़्यादा से ज़्यादा {} लाइनें हो सकती हैं।
+The settlement date can't be in the future.	निपटान की तारीख आगे की नहीं हो सकती।
+The signature could not be read. Please sign again.	हस्ताक्षर पढ़ा नहीं जा सका। कृपया फिर से हस्ताक्षर करें।
+The signature image is too large.	हस्ताक्षर की इमेज बहुत बड़ी है।
+The signature must be a PNG image.	हस्ताक्षर PNG इमेज होना चाहिए।
+The file must be under 8 MB.	फ़ाइल 8 MB से छोटी होनी चाहिए।
+There is nothing to put in the pack yet.	पैक में डालने के लिए अभी कुछ नहीं है।
+This agreement is already cancelled.	यह अनुबंध पहले ही रद्द है।
+This agreement is already signed.	इस अनुबंध पर पहले ही हस्ताक्षर हो चुके हैं।
+This agreement is not waiting for a signature.	यह अनुबंध हस्ताक्षर के लिए बाकी नहीं है।
+This agreement was cancelled by the company.	यह अनुबंध कंपनी ने रद्द कर दिया।
+This certificate is already cancelled.	यह सर्टिफिकेट पहले ही रद्द है।
+This run sheet is not open.	यह रन शीट खुली नहीं है।
+Tick the box to agree to the terms.	शर्तें मानने के लिए बॉक्स पर टिक करें।
+Type your full name.	अपना पूरा नाम लिखें।
+Write why the claim is rejected.	क्लेम नामंज़ूर करने का कारण लिखें।
+Choose the document type.	दस्तावेज़ का प्रकार चुनें।
+Choose the vehicle.	गाड़ी चुनें।
+Valid till can't be before the issue date.	मान्य तक की तारीख जारी होने की तारीख से पहले नहीं हो सकती।
+Valid till can't be before the transit date.	मान्य तक की तारीख यात्रा की तारीख से पहले नहीं हो सकती।
+Amount can't be negative.	रकम माइनस में नहीं हो सकती।
+Could not save the file. Please try again.	फ़ाइल सेव नहीं हो सकी। कृपया फिर से कोशिश करें।
+Choose the cover.	कवर चुनें।
+Choose the LR or the move this claim is for.	यह क्लेम किस एलआर या शिफ्टिंग का है, चुनें।
+Choose the quotation or the move this agreement is for.	यह अनुबंध किस कोटेशन या शिफ्टिंग का है, चुनें।
+Choose the damage for {}.	{} का नुकसान चुनें।
+The amount for {} can't be negative.	{} की रकम माइनस में नहीं हो सकती।
+Approved amount can't be negative.	मंज़ूर रकम माइनस में नहीं हो सकती।
+Settled amount can't be negative.	निपटान रकम माइनस में नहीं हो सकती।
+Cash collected can't be negative.	वसूली गई नकद रकम माइनस में नहीं हो सकती।
+Total can't be negative.	कुल रकम माइनस में नहीं हो सकती।
+Advance can't be negative.	अग्रिम माइनस में नहीं हो सकता।
+Stop not found	स्टॉप नहीं मिला
+Vehicle not found	गाड़ी नहीं मिली
+Driver not found	ड्राइवर नहीं मिला
+Claimant name is too long (max {} characters).	क्लेम करने वाले का नाम बहुत लंबा है (ज़्यादा से ज़्यादा {} अक्षर)।
+Delivery run sheet	डिलीवरी रन शीट
+Run sheet no.	रन शीट नं.
+Area / route	एरिया / रूट
+Cash to collect	वसूलने वाली नकद
+Collected	वसूला
+Consignee and address	पाने वाला और पता
+To collect	वसूलना है
+Result	नतीजा
+Received by / sign	किसने लिया / हस्ताक्षर
+Cash handed over	सौंपी गई नकद
+Fleet document expiry sheet	गाड़ी दस्तावेज़ समाप्ति शीट
+FLEET DOCUMENT EXPIRY	गाड़ी दस्तावेज़ समाप्ति
+As on	तारीख तक
+Due within (days)	इतने दिन में खत्म
+Due soon	जल्द खत्म
+Missing	नहीं जोड़ा
+Valid	मान्य
+Vehicle / driver	गाड़ी / ड्राइवर
+Days left	बचे दिन
+(Driver)	(ड्राइवर)
+Nothing is due. All papers are valid.	कुछ बाकी नहीं है। सभी कागज़ मान्य हैं।
+Damage claim	नुकसान क्लेम
+Claim no.	क्लेम नं.
+Claimant	क्लेम करने वाला
+Noticed on	कब पता चला
+What happened	क्या हुआ
+Damage	नुकसान
+Claimed	क्लेम की गई रकम
+Approved	मंज़ूर
+Amount claimed	क्लेम की गई रकम
+Settled	निपटाया गया
+For office use	ऑफ़िस के उपयोग के लिए
+I state that the goods listed above were lost or damaged while in the care of the company, and the amounts are my fair estimate.	मैं बताता/बताती हूँ कि ऊपर लिखा सामान कंपनी की देखरेख में खोया या खराब हुआ, और रकम मेरा सही अनुमान है।
+Claims are settled as per the terms of the LR, quotation or agreement, and the insurance policy where the goods are insured.	क्लेम एलआर, कोटेशन या अनुबंध की शर्तों के अनुसार, और बीमित सामान के लिए बीमा पॉलिसी के अनुसार निपटाए जाते हैं।
+Claimant's signature	क्लेम करने वाले के हस्ताक्षर
+Claim settlement letter	क्लेम निपटान पत्र
+CLAIM SETTLEMENT	क्लेम निपटान
+Claim date	क्लेम की तारीख
+Decided on	फ़ैसले की तारीख
+Amount paid	दी गई रकम
+Paid by	भुगतान का तरीका
+Ref.	संदर्भ
+Voucher	वाउचर
+Note	नोट
+Dear {},	प्रिय {},
+We have reviewed your claim {} dated {}. The claim is settled as below.	हमने आपका दिनांक {} का क्लेम {} देखा। क्लेम नीचे दिए अनुसार निपटाया गया है।
+We have reviewed your claim {} dated {}. We are sorry, but we cannot accept it, for the reason below.	हमने आपका दिनांक {} का क्लेम {} देखा। हमें खेद है, नीचे दिए कारण से हम इसे मंज़ूर नहीं कर सकते।
+I accept the amount above in full and final settlement of this claim, and I have no further claim against the company for these goods.	मैं ऊपर की रकम इस क्लेम के पूरे और अंतिम निपटान के रूप में स्वीकार करता/करती हूँ, और इस सामान के लिए कंपनी पर मेरा कोई और क्लेम नहीं है।
+Received and accepted by	प्राप्त और स्वीकार किया
+Claim {}	क्लेम {}
+Transit insurance certificate	ट्रांज़िट बीमा सर्टिफिकेट
+Certificate no.	सर्टिफिकेट नं.
+Policy no.	पॉलिसी नं.
+Insured	बीमित
+Insurer	बीमा कंपनी
+Cover	कवर
+Transit from	यात्रा शुरू
+Goods	सामान
+Sum insured	बीमा राशि
+Premium	प्रीमियम
+Total premium	कुल प्रीमियम
+This certifies that the goods above are insured for this transit under the policy named above, subject to its terms, conditions and exclusions.	यह प्रमाणित किया जाता है कि ऊपर लिखा सामान इस यात्रा के लिए ऊपर लिखी पॉलिसी के तहत बीमित है, उसकी शर्तों और अपवादों के अधीन।
+Report any loss or damage in writing within 7 days of delivery, with photos and the packing list, so that a claim can be made.	कोई भी नुकसान डिलीवरी के 7 दिन के भीतर फोटो और पैकिंग लिस्ट के साथ लिखित में बताएँ, ताकि क्लेम किया जा सके।
+Cash, jewellery, documents and goods not on the packing list are not covered.	नकद, गहने, दस्तावेज़ और पैकिंग लिस्ट में न लिखा सामान कवर नहीं है।
+Used household goods and personal effects	इस्तेमाल किया हुआ घरेलू और निजी सामान
+Certificate {}	सर्टिफिकेट {}
+Service agreement	सेवा अनुबंध
+Agreement no.	अनुबंध नं.
+Service date	सेवा की तारीख
+Scope of work	काम का दायरा
+Total price	कुल कीमत
+Advance	अग्रिम
+Payment terms	भुगतान की शर्तें
+I have read and agree to the scope, price and terms above.	मैंने ऊपर लिखा दायरा, कीमत और शर्तें पढ़ ली हैं और मैं इनसे सहमत हूँ।
+Signed electronically	इलेक्ट्रॉनिक हस्ताक्षर
+on the signing link	हस्ताक्षर लिंक पर
+in person on the company's app	कंपनी के ऐप पर सामने
+Signed by	हस्ताक्षरकर्ता
+on	को
+from IP	IP से
+Document fingerprint (SHA-256)	दस्तावेज़ फिंगरप्रिंट (SHA-256)
+Agreement {}	अनुबंध {}
+Bill for claim	क्लेम के लिए बिल
+Pages	पेज
+Page	पेज
+Total billed	कुल बिल
+This pack holds copies of the documents of the move above, for the customer's claim or reimbursement. Each document can be checked with the QR code printed on it.	इस पैक में ऊपर की शिफ्टिंग के दस्तावेज़ों की कॉपी है, ग्राहक के क्लेम या भुगतान वापसी के लिए। हर दस्तावेज़ उस पर छपे QR कोड से जाँचा जा सकता है।
+Details	विवरण
+Sign the agreement	अनुबंध पर हस्ताक्षर करें
+Your full name	आपका पूरा नाम
+Sign in the box with your finger	बॉक्स में उंगली से हस्ताक्षर करें
+Your signature	आपके हस्ताक्षर
+Clear	मिटाएँ
+Your name, the time and your internet address are saved with your signature.	आपका नाम, समय और इंटरनेट पता आपके हस्ताक्षर के साथ सेव होते हैं।
+The company will send you a copy.	कंपनी आपको एक कॉपी भेजेगी।

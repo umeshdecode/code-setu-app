@@ -12,6 +12,10 @@ public final class DocType {
     public static final String VOUCHER = "VOUCHER";
     public static final String GOODS_DECLARATION = "GOODS_DECLARATION";
     public static final String VEHICLE_CONDITION = "VEHICLE_CONDITION";
+    public static final String RUN_SHEET = "RUN_SHEET";
+    public static final String DAMAGE_CLAIM = "DAMAGE_CLAIM";
+    public static final String TRANSIT_INSURANCE = "TRANSIT_INSURANCE";
+    public static final String SERVICE_AGREEMENT = "SERVICE_AGREEMENT";
 
     private DocType() {
     }
