@@ -67,7 +67,10 @@ public class DeliveryReceiptService implements DocRefResolver {
     @Transactional(readOnly = true)
     public DeliveryReceiptData get(LoggedInUser user, String uuid) {
         DeliveryReceipt r = load(user, uuid);
-        return toData(r, lrRepository.findById(r.getLrId()).orElse(null));
+        LorryReceipt lr = lrRepository.findById(r.getLrId()).orElse(null);
+        DeliveryReceiptData d = toData(r, lr);
+        if (lr != null) d.setCustomerLanguage(lrService.customerLanguage(lr.getCustomerId()));
+        return d;
     }
 
     /**

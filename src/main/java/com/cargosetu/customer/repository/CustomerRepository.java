@@ -14,6 +14,10 @@ import java.util.Optional;
 public interface CustomerRepository extends JpaRepository<Customer, Long>, JpaSpecificationExecutor<Customer> {
     int countCustomersByCustomerId(Long customerId);
 
+    /** Message language (EN / HI) the customer chose; empty when unknown or not set. */
+    @org.springframework.data.jpa.repository.Query("select c.preferredLanguage from Customer c where c.customerId = :id")
+    Optional<String> preferredLanguageOf(@org.springframework.data.repository.query.Param("id") Long id);
+
     Optional<Customer> findByUuidAndIsDelete(String uuid,boolean isDelete);
 
     Optional<Customer> findByCustomerIdAndIsDelete(Long customerId, boolean isDelete);

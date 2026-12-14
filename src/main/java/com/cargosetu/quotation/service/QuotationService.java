@@ -83,7 +83,9 @@ public class QuotationService {
     @Transactional(readOnly = true)
     public QuotationData get(LoggedInUser user, String uuid) {
         Quotation q = load(user, uuid);
-        QuotationData data = toData(q, customerOf(q));
+        Customer customer = customerOf(q);
+        QuotationData data = toData(q, customer);
+        if (customer != null) data.setCustomerLanguage(customer.getPreferredLanguage());
         List<QuotationData.RevisionSummary> revisions = new ArrayList<>();
         for (Quotation r : repository.findByRootQuotationIdAndIsDeleteFalseOrderByRevisionNoAsc(q.getRootQuotationId())) {
             QuotationData.RevisionSummary s = new QuotationData.RevisionSummary();

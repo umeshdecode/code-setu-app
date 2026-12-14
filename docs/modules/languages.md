@@ -79,3 +79,10 @@ Hindi SMS / push texts are the `hi(...)` entries in `StaticNotificationTemplates
 `templates/email/events/hi/<event>.html` (the layout footer switches with `${hi}`). The guard test
 fails when an English text has no Hindi version. `notification_audit.subject` / `message_body`
 are utf8mb4 (`g5-languages.changelog.xml`). The Hindi OTP SMS fits one 70-character Unicode SMS.
+
+### Customer language on documents
+
+`GET` of one quotation, LR, invoice, receipt (payment) or delivery receipt returns `customerLanguage`
+(the customer's `preferred_language`, EN / HI, or null). The apps write WhatsApp share texts in that
+language, falling back to the staff member's app language when it is null. Set it on the customer form
+(`preferredLanguage`, codes from the `APP_LANGUAGE` option list).
