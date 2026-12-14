@@ -439,4 +439,15 @@
             ('GST_DECLARATION', 'GTA_FORWARD_18', 'HI', 'GTA घोषणा (फॉरवर्ड चार्ज 18%)', 'घोषणा: हमने इस वित्त वर्ष के लिए माल ढुलाई सेवा पर फॉरवर्ड चार्ज में 18% GST भरना चुना है।');
         </sql>
     </changeSet>
+    <!-- I18N_05 wrote meta "native" as JSON \u escapes inside a MySQL string; MySQL drops the
+         backslash, so the app showed "u0939u093f..." instead of हिन्दी. Store the real letters. -->
+    <changeSet id="I18N_10_FIX_HINDI_NATIVE_NAME" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list"/>
+        </preConditions>
+        <sql>
+            UPDATE tblm_option_list SET meta_json = '{"locale":"hi","native":"हिन्दी"}'
+            WHERE list_code = 'APP_LANGUAGE' AND code = 'HI';
+        </sql>
+    </changeSet>
 </databaseChangeLog>
