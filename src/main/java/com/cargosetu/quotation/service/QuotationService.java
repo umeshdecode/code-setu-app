@@ -1159,6 +1159,12 @@ public class QuotationService {
         return StringUtils.hasText(c.getEmail()) ? c.getEmail() : c.getWorkEmail();
     }
 
+    /** The customer's message language (EN / HI); null when not set. */
+    @Transactional(readOnly = true)
+    public String customerLanguage(LoggedInUser user, String uuid) {
+        return customerOf(load(user, uuid)).getPreferredLanguage();
+    }
+
     @Transactional(readOnly = true)
     public Quotation entity(LoggedInUser user, String uuid) {
         return load(user, uuid);

@@ -245,10 +245,17 @@ public class TemplateService {
         String customerName = (customer.getFirstName() != null ? customer.getFirstName() : "") + 
                               (customer.getLastName() != null ? " " + customer.getLastName() : "");
         customerName = customerName.trim();
-        if (customerName.isEmpty()) customerName = "Customer";
+        boolean hindi = com.cargosetu.i18n.Lang.HI.equals(com.cargosetu.i18n.Lang.normalize(customer.getPreferredLanguage()));
+        if (customerName.isEmpty()) customerName = hindi ? "ग्राहक" : "Customer";
 
-        String subject = "Your Quotation from " + company.getCompanyName();
-        String body = "Dear " + customerName + ",\n\n"
+        String subject = hindi ? company.getCompanyName() + " की ओर से आपका कोटेशन"
+                : "Your Quotation from " + company.getCompanyName();
+        String body = hindi
+                ? "प्रिय " + customerName + ",\n\n"
+                    + shifting.getShiftFromCity() + " से " + shifting.getShiftToCity()
+                    + " तक आपकी शिफ्टिंग का कोटेशन संलग्न है।\n\n"
+                    + company.getCompanyName() + " चुनने के लिए धन्यवाद।"
+                : "Dear " + customerName + ",\n\n"
                     + "Please find attached the quotation for your upcoming shifting from " 
                     + shifting.getShiftFromCity() + " to " + shifting.getShiftToCity() + ".\n\n"
                     + "Thank you for choosing " + company.getCompanyName() + ".";
@@ -437,9 +444,20 @@ public class TemplateService {
 
     /** Sends a quotation PDF to the customer's email. */
     public void emailQuotationPdf(String to, String companyName, String quotationNo, byte[] pdf) throws Exception {
-        String subject = "Quotation " + quotationNo + " from " + companyName;
-        String body = "<p>Dear Customer,</p><p>Please find attached quotation " + quotationNo
-                + ".</p><p>Regards,<br/>" + companyName + "</p>";
+        emailQuotationPdf(to, companyName, quotationNo, pdf, null);
+    }
+
+    /** Emails the quotation in the customer's language (EN / HI). */
+    public void emailQuotationPdf(String to, String companyName, String quotationNo, byte[] pdf, String language) throws Exception {
+        boolean hindi = com.cargosetu.i18n.Lang.HI.equals(com.cargosetu.i18n.Lang.normalize(language));
+        String safeCompany = org.springframework.web.util.HtmlUtils.htmlEscape(companyName == null ? "" : companyName);
+        String subject = hindi
+                ? companyName + " से कोटेशन " + quotationNo
+                : "Quotation " + quotationNo + " from " + companyName;
+        String body = hindi
+                ? "<p>प्रिय ग्राहक,</p><p>कोटेशन " + quotationNo + " इस ईमेल के साथ संलग्न है।</p><p>सादर,<br/>" + safeCompany + "</p>"
+                : "<p>Dear Customer,</p><p>Please find attached quotation " + quotationNo
+                + ".</p><p>Regards,<br/>" + safeCompany + "</p>";
         emailChannelSender.sendEmailWithAttachment(to, subject, body, pdf, "Quotation-" + quotationNo.replace('/', '-') + ".pdf");
     }
 
@@ -911,10 +929,17 @@ public class TemplateService {
         String customerName = (customer.getFirstName() != null ? customer.getFirstName() : "") +
                               (customer.getLastName() != null ? " " + customer.getLastName() : "");
         customerName = customerName.trim();
-        if (customerName.isEmpty()) customerName = "Customer";
+        boolean hindi = com.cargosetu.i18n.Lang.HI.equals(com.cargosetu.i18n.Lang.normalize(customer.getPreferredLanguage()));
+        if (customerName.isEmpty()) customerName = hindi ? "ग्राहक" : "Customer";
 
-        String subject = "Packaging List from " + company.getCompanyName();
-        String body = "Dear " + customerName + ",\n\n"
+        String subject = hindi ? company.getCompanyName() + " की ओर से पैकिंग लिस्ट"
+                : "Packaging List from " + company.getCompanyName();
+        String body = hindi
+                ? "प्रिय " + customerName + ",\n\n"
+                    + shifting.getShiftFromCity() + " से " + shifting.getShiftToCity()
+                    + " तक आपकी शिफ्टिंग की पैकिंग लिस्ट संलग्न है।\n\n"
+                    + company.getCompanyName() + " चुनने के लिए धन्यवाद।"
+                : "Dear " + customerName + ",\n\n"
                     + "Please find attached the packaging list for your upcoming relocation move from "
                     + shifting.getShiftFromCity() + " to " + shifting.getShiftToCity() + ".\n\n"
                     + "Thank you for choosing " + company.getCompanyName() + ".";

@@ -8,11 +8,15 @@ import com.cargosetu.notification.model.NotificationChannel;
 import com.cargosetu.notification.model.NotificationStatus;
 import com.cargosetu.notification.model.NotificationAudit;
 import com.cargosetu.notification.repository.NotificationAuditRepository;
+import com.cargosetu.i18n.Lang;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -22,11 +26,30 @@ public class NotificationProcessingServiceImpl implements NotificationProcessing
     private final NotificationAuditRepository auditRepository;
     private final TemplateRenderingService renderingService;
     private final List<NotificationChannelSender> channelSenders;
+    private final RecipientLanguageResolver languageResolver;
 
     @Override
     public void processEvent(GenericNotificationEvent event) {
         log.info("Processing generic notification event: {} (ID: {})", event.templateCode(), event.eventId());
 
+        // Each reader gets the text in their own language (Hindi or English).
+        Map<String, List<String>> byLanguage = new LinkedHashMap<>();
+        for (String recipient : event.recipients()) {
+            if (recipient == null || recipient.isBlank()) {
+                continue;
+            }
+            String lang = languageResolver.languageOf(recipient.trim(), event.language());
+            byLanguage.computeIfAbsent(lang, k -> new ArrayList<>()).add(recipient);
+        }
+        for (Map.Entry<String, List<String>> group : byLanguage.entrySet()) {
+            String[] rendered = render(event, group.getKey());
+            send(event, group.getValue(), rendered[0], rendered[1]);
+        }
+    }
+
+    /** Subject and body of the event in a language. */
+    private String[] render(GenericNotificationEvent event, String language) {
+        boolean hindi = Lang.HI.equals(language);
         String renderedSubject;
         String renderedBody;
 
@@ -35,18 +58,18 @@ public class NotificationProcessingServiceImpl implements NotificationProcessing
             // fallback.html internally if the event has no file of its own).
             try {
                 TemplateRenderingService.RenderedNotification rendered =
-                        renderingService.renderEmailForEvent(event.templateCode(), event.variables());
+                        renderingService.renderEmailForEvent(event.templateCode(), event.variables(), language);
                 renderedSubject = rendered.subject();
                 renderedBody = rendered.body();
             } catch (Exception e) {
                 log.warn("Failed to render EMAIL template for {}: {} — using a generic fallback message",
                         event.templateCode(), e.getMessage());
-                renderedSubject = "Notification: " + event.templateCode().humanize();
-                renderedBody = "You have a new notification regarding " + event.templateCode().humanize() + ".";
+                renderedSubject = (hindi ? "सूचना: " : "Notification: ") + event.templateCode().humanize();
+                renderedBody = genericBody(event, hindi);
             }
         } else {
             // SMS/PUSH/WHATSAPP templates are short, static plain-text entries.
-            TemplateText template = StaticNotificationTemplates.find(event.templateCode(), event.channel()).orElse(null);
+            TemplateText template = StaticNotificationTemplates.find(event.templateCode(), event.channel(), language).orElse(null);
             if (template != null) {
                 try {
                     renderedSubject = renderingService.renderSubject(template.subject(), event.variables(), event.channel());
@@ -61,15 +84,24 @@ public class NotificationProcessingServiceImpl implements NotificationProcessing
                 log.warn("No static template found for {} ({}) — using a generic fallback message",
                         event.templateCode(), event.channel());
                 renderedSubject = null;
-                renderedBody = "You have a new notification regarding " + event.templateCode().humanize() + ".";
+                renderedBody = genericBody(event, hindi);
             }
         }
 
-        log.info("Final rendered template for {} ({}) before send:\nSubject: {}\nBody:\n{}",
-                event.templateCode(), event.channel(), renderedSubject, renderedBody);
+        log.info("Final rendered template for {} ({}, {}) before send:\nSubject: {}\nBody:\n{}",
+                event.templateCode(), event.channel(), language, renderedSubject, renderedBody);
+        return new String[]{renderedSubject, renderedBody};
+    }
 
+    private static String genericBody(GenericNotificationEvent event, boolean hindi) {
+        return hindi
+                ? event.templateCode().humanize() + " के बारे में आपके लिए एक नई सूचना है।"
+                : "You have a new notification regarding " + event.templateCode().humanize() + ".";
+    }
+
+    private void send(GenericNotificationEvent event, List<String> recipients, String renderedSubject, String renderedBody) {
         // For each recipient, create a PENDING audit record and send
-        for (String recipient : event.recipients()) {
+        for (String recipient : recipients) {
             if (recipient == null || recipient.isBlank()) {
                 continue;
             }

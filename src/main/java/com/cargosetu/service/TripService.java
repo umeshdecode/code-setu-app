@@ -145,7 +145,8 @@ public class TripService {
                 Map<String, Object> customerVariables = new HashMap<>(variables);
                 customerVariables.put("name", customer.getFirstName() != null ? customer.getFirstName() : "");
                 eventPublisher.publishEvent(new GenericNotificationEvent(
-                        eventType, List.of(customer.getEmail()), NotificationChannel.EMAIL, customerVariables));
+                        eventType, List.of(customer.getEmail()), NotificationChannel.EMAIL, customerVariables,
+                        customer.getPreferredLanguage()));
             }
         }
     }

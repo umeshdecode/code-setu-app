@@ -139,7 +139,8 @@ public class QuotationController {
                     Quotation q = service.entity(user, uuid);
                     byte[] pdf = templateService.renderQuotationRecord(q.getCompanyId(), q.getTemplateId(),
                             service.templateVariables(q), print(q, null));
-                    templateService.emailQuotationPdf(email, companyName(q), d.getQuotationNo(), pdf);
+                    templateService.emailQuotationPdf(email, companyName(q), d.getQuotationNo(), pdf,
+                            service.customerLanguage(user, uuid));
                 } catch (IllegalArgumentException e) {
                     throw e;
                 } catch (Exception e) {

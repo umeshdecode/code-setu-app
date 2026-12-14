@@ -1,0 +1,27 @@
+# Server messages the Hindi guard (ApiMessagesHaveHindiTest) skips. One message skeleton per line,
+# exactly as the test prints it: {} stands for code between string pieces.
+#
+# Developer and start-up errors that no app user sees:
+app.jwt.secret (env JWT_SECRET) must be set to at least 32 characters
+Missing font {}
+Cannot read font {}
+Cannot read {}
+Invalid push recipient key: {}
+No DOCUMENT_TYPE option marked customerCode
+HMAC not available
+Unknown app.sms.provider '{}'; use one of {}
+# Demo / admin test endpoints:
+User registration business transaction committed successfully! Check background thread logs to verify that asynchronous notifications were triggered.
+Order creation business transaction committed successfully! Check background thread logs to verify SMS and Email notifications.
+Test notification event published successfully! Event ID: {}
+Simulated Database Transaction Rollback Exception
+# Built from a choice ("a ? x : y"); each piece has its own phrase:
+{}Language fetched{}
+{}Language updated{}
+GST rate {}%{} on line {} is not allowed.
+Offer accepted. Booking {} is confirmed.{} The transporter now needs to assign a vehicle and driver to start the trip.{}
+{}Offer withdrawn{}Offer rejected
+Only the latest pending offer can be {}accept{}accepted{}countered{} (this one is {})
+{}Too many requests. Please try again in a minute.{}
+Enter the {}referenceLabel{}reference number{}.
+LR {} is billed to {}someone else{}. Put LRs of one billing party on an invoice.

@@ -44,14 +44,19 @@ public class RestAuthErrorHandlers implements AuthenticationEntryPoint, AccessDe
         String message = TOKEN_EXPIRED.equals(code)
                 ? "Your session has expired. Please log in again."
                 : "Please log in to continue.";
-        write(response, HttpStatus.UNAUTHORIZED, code, message);
+        write(response, HttpStatus.UNAUTHORIZED, code, inLanguage(request, message));
+    }
+
+    /** These replies skip the MVC advice, so they are put into the caller's language here. */
+    private static String inLanguage(HttpServletRequest request, String message) {
+        return com.cargosetu.i18n.I18nService.translate(message, com.cargosetu.i18n.Lang.of(request.getLocale()));
     }
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException accessDeniedException) throws IOException {
         write(response, HttpStatus.FORBIDDEN, ACCESS_DENIED,
-                "You do not have permission to do this. Ask your company admin.");
+                inLanguage(request, "You do not have permission to do this. Ask your company admin."));
     }
 
     public static Map<String, Object> body(HttpStatus status, String code, String message) {

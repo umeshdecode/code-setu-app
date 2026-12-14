@@ -317,6 +317,15 @@ public class OtpService {
     }
 
     String smsText(String otp) {
+        return smsText(otp, com.cargosetu.i18n.Lang.current());
+    }
+
+    /** OTP text in the app's language. The Hindi one stays within one 70-character Unicode SMS. */
+    String smsText(String otp, String lang) {
+        if (com.cargosetu.i18n.Lang.HI.equals(lang)) {
+            return otp + " आपका CargoSetu कोड है। " + props.getExpiryMinutes()
+                    + " मिनट तक मान्य। किसी को न बताएं।";
+        }
         return otp + " is your CargoSetu verification code. It expires in "
                 + props.getExpiryMinutes() + " minutes. Do not share it with anyone.";
     }

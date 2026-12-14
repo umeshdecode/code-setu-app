@@ -69,7 +69,7 @@ public class EmailChannelSender implements NotificationChannelSender {
                 log.info("[REAL EMAIL] Dispatching physical SMTP email to: {} via JavaMailSender", recipient);
                 var mimeMessage = mailSender.createMimeMessage();
                 org.springframework.mail.javamail.MimeMessageHelper helper =
-                        new org.springframework.mail.javamail.MimeMessageHelper(mimeMessage, false);
+                        new org.springframework.mail.javamail.MimeMessageHelper(mimeMessage, false, "UTF-8");
                 helper.setFrom(fromEmail);
                 helper.setTo(recipient);
                 helper.setSubject(audit.getSubject());
@@ -107,12 +107,12 @@ public class EmailChannelSender implements NotificationChannelSender {
         }
         log.info("[REAL EMAIL] Dispatching email with attachment to: {} via JavaMailSender", to);
         var message = mailSender.createMimeMessage();
-        org.springframework.mail.javamail.MimeMessageHelper helper = new org.springframework.mail.javamail.MimeMessageHelper(message, true);
+        org.springframework.mail.javamail.MimeMessageHelper helper = new org.springframework.mail.javamail.MimeMessageHelper(message, true, "UTF-8");
         
         helper.setFrom(fromEmail);
         helper.setTo(to);
         helper.setSubject(subject);
-        helper.setText(body);
+        helper.setText(body, body != null && body.trim().startsWith("<"));
         helper.addAttachment(attachmentName, new org.springframework.core.io.ByteArrayResource(attachment));
         
         mailSender.send(message);
