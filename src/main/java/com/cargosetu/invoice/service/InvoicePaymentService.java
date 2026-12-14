@@ -58,7 +58,9 @@ public class InvoicePaymentService {
 
     @Transactional(readOnly = true)
     public PaymentData get(LoggedInUser user, String uuid) {
-        return toData(load(user, uuid));
+        PaymentData d = toData(load(user, uuid));
+        d.setCustomerLanguage(invoices.customerLanguage(d.getCustomerId()));
+        return d;
     }
 
     @Transactional(readOnly = true)

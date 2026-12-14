@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- Phase G5: notifications go out in Hindi too, so their audit text columns must hold
+         Devanagari even on a latin1 database. Only the unindexed text columns change, so old
+         MySQL index length limits are not hit. -->
+    <changeSet id="G5_01_NOTIFICATION_SUBJECT_UTF8MB4" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <dbms type="mysql"/>
+            <columnExists tableName="notification_audit" columnName="subject"/>
+        </preConditions>
+        <sql>ALTER TABLE notification_audit MODIFY subject VARCHAR(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL</sql>
+    </changeSet>
+
+    <changeSet id="G5_02_NOTIFICATION_BODY_UTF8MB4" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <dbms type="mysql"/>
+            <columnExists tableName="notification_audit" columnName="message_body"/>
+        </preConditions>
+        <sql>ALTER TABLE notification_audit MODIFY message_body LONGTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL</sql>
+    </changeSet>
+
+</databaseChangeLog>

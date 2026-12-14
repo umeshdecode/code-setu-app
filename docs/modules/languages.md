@@ -54,3 +54,35 @@ Devanagari-only `unicode-range`, so the server needs no Hindi fonts.
 When you add an English label to a built-in template, add its Hindi to `phrases_hi.tsv`:
 `LocalizedDocumentsTest.everyBuiltInLabelHasHindi` fails otherwise. Set `PDF_OUT=/some/dir`
 and run that test class to write sample PDFs.
+
+## Phase G5: everything else
+
+**Server messages.** Every message the API sends (`setResponseMessege`, `ok("...")`, exceptions
+...) has a Hindi line in `phrases_hi.tsv`. `ApiMessagesHaveHindiTest.everyServerMessageHasHindi`
+reads the Java sources and fails when a new message has none; text joined with code is matched
+as a `{}` pattern (`"LR " + no + " not found"` is `LR {} not found`). Messages no app user sees go
+in `src/test/resources/i18n/english-only-messages.txt`. Map error bodies (`responseMessage`) and
+the login / permission errors written by `RestAuthErrorHandlers` are translated too.
+
+**Notifications.** `GenericNotificationEvent` has a `language` (EN / HI). Push recipients
+(`STAFF:12`, `CUSTOMER:7`) always get their own saved language (`RecipientLanguageResolver`);
+email and SMS use the event's language:
+
+| Message | Language |
+|---|---|
+| Customer welcome / update email + SMS, trip start / end email, quotation and packing list emails | `tblm_customers.preferred_language` |
+| Staff welcome | the new staff member's language, else the adder's |
+| Company registration, website inquiry acknowledgment, OTP SMS | the app's language (`Accept-Language`) |
+| Support-team inquiry alert | English |
+
+Hindi SMS / push texts are the `hi(...)` entries in `StaticNotificationTemplates`; Hindi emails are
+`templates/email/events/hi/<event>.html` (the layout footer switches with `${hi}`). The guard test
+fails when an English text has no Hindi version. `notification_audit.subject` / `message_body`
+are utf8mb4 (`g5-languages.changelog.xml`). The Hindi OTP SMS fits one 70-character Unicode SMS.
+
+### Customer language on documents
+
+`GET` of one quotation, LR, invoice, receipt (payment) or delivery receipt returns `customerLanguage`
+(the customer's `preferred_language`, EN / HI, or null). The apps write WhatsApp share texts in that
+language, falling back to the staff member's app language when it is null. Set it on the customer form
+(`preferredLanguage`, codes from the `APP_LANGUAGE` option list).

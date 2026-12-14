@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html xmlns:th="http://www.thymeleaf.org" lang="en" th:lang="${hi} ? 'hi' : 'en'">
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -40,8 +40,8 @@
                     <tr>
                         <td align="center" style="padding:0 40px 35px 40px;">
                             <p style="margin:0; font-size:13px; color:#64748b;">
-                                Need help? Reply to this email or visit our
-                                <a th:href="${contactUsUrl} ?: 'https://cargosetu.com/contact'" style="color:#2563eb; text-decoration:underline;">support page</a>.
+                                <span th:text="${hi} ? 'मदद चाहिए? इस ईमेल का जवाब दें या हमारा' : 'Need help? Reply to this email or visit our'">Need help? Reply to this email or visit our</span>
+                                <a th:href="${contactUsUrl} ?: 'https://cargosetu.com/contact'" style="color:#2563eb; text-decoration:underline;" th:text="${hi} ? 'सहायता पेज देखें' : 'support page'">support page</a>.
                             </p>
                         </td>
                     </tr>
@@ -50,13 +50,13 @@
                     <tr>
                         <td align="center" style="background-color:#f8fafc; border-top:1px solid #e2e8f0; padding:25px 40px;">
                             <p style="margin:0 0 10px 0; font-size:12px; color:#64748b;">
-                                <a th:href="${contactUsUrl} ?: 'https://cargosetu.com/contact'" style="color:#2563eb; text-decoration:none;">Contact Us</a>&nbsp;|&nbsp;
-                                <a th:href="${privacyPolicyUrl} ?: 'https://cargosetu.com/privacy'" style="color:#2563eb; text-decoration:none;">Privacy Policy</a>&nbsp;|&nbsp;
-                                <a th:href="${termsUrl} ?: 'https://cargosetu.com/terms'" style="color:#2563eb; text-decoration:none;">Terms &amp; Conditions</a>&nbsp;|&nbsp;
-                                <a th:href="${faqUrl} ?: 'https://cargosetu.com/faqs'" style="color:#2563eb; text-decoration:none;">FAQs</a>
+                                <a th:href="${contactUsUrl} ?: 'https://cargosetu.com/contact'" style="color:#2563eb; text-decoration:none;" th:text="${hi} ? 'संपर्क करें' : 'Contact Us'">Contact Us</a>&nbsp;|&nbsp;
+                                <a th:href="${privacyPolicyUrl} ?: 'https://cargosetu.com/privacy'" style="color:#2563eb; text-decoration:none;" th:text="${hi} ? 'गोपनीयता नीति' : 'Privacy Policy'">Privacy Policy</a>&nbsp;|&nbsp;
+                                <a th:href="${termsUrl} ?: 'https://cargosetu.com/terms'" style="color:#2563eb; text-decoration:none;" th:text="${hi} ? 'नियम और शर्तें' : 'Terms &amp; Conditions'">Terms &amp; Conditions</a>&nbsp;|&nbsp;
+                                <a th:href="${faqUrl} ?: 'https://cargosetu.com/faqs'" style="color:#2563eb; text-decoration:none;" th:text="${hi} ? 'सामान्य प्रश्न' : 'FAQs'">FAQs</a>
                             </p>
                             <p style="margin:0; font-size:12px; color:#94a3b8;">
-                                <span th:text="'© ' + ${currentYear} + ' ' + (${companyName} ?: 'CargoSetu') + '. All rights reserved.'">&#169; CargoSetu</span>
+                                <span th:text="'© ' + ${currentYear} + ' ' + (${companyName} ?: 'CargoSetu') + (${hi} ? '. सर्वाधिकार सुरक्षित।' : '. All rights reserved.')">&#169; CargoSetu</span>
                             </p>
                         </td>
                     </tr>

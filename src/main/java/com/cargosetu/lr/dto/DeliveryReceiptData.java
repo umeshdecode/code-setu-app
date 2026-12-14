@@ -10,6 +10,9 @@ import java.util.List;
 @Data
 public class DeliveryReceiptData {
     private String uuid;
+
+    /** Language (EN / HI) for messages to this document's customer; null when not set. Detail view only. */
+    private String customerLanguage;
     private String receiptNo;
     private String lrUuid;
     private String lrNo;

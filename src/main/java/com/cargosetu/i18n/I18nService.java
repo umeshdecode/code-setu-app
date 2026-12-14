@@ -67,6 +67,13 @@ public class I18nService {
         return book;
     }
 
+    /** Hindi for a fixed message without a Spring bean (filters, static helpers); English otherwise. */
+    public static String translate(String english, String lang) {
+        if (english == null || Lang.isEnglish(lang)) return english;
+        String hi = HINDI.translate(english);
+        return hi != null ? hi : english;
+    }
+
     static PhraseBook hindiPhrases() {
         return HINDI;
     }

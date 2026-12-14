@@ -304,7 +304,8 @@ public class CustomerService {
                     NotificationEventType.CUSTOMER_CREATED,
                     List.of(customer.getEmail()),
                     NotificationChannel.EMAIL,
-                    variables
+                    variables,
+                    customer.getPreferredLanguage()
                 ));
             }
             if (customer.getMobileNo() != null && !customer.getMobileNo().isBlank()) {
@@ -313,7 +314,8 @@ public class CustomerService {
                     NotificationEventType.CUSTOMER_CREATED,
                     List.of(fullMobile(customer)),
                     NotificationChannel.SMS,
-                    variables
+                    variables,
+                    customer.getPreferredLanguage()
                 ));
             }
         }else  {
@@ -441,7 +443,8 @@ public class CustomerService {
                         NotificationEventType.CUSTOMER_UPDATED,
                         List.of(customer.getEmail()),
                         NotificationChannel.EMAIL,
-                        variables
+                        variables,
+                        customer.getPreferredLanguage()
                     ));
                 }
             }else {

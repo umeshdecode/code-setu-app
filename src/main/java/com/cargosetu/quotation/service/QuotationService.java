@@ -83,7 +83,9 @@ public class QuotationService {
     @Transactional(readOnly = true)
     public QuotationData get(LoggedInUser user, String uuid) {
         Quotation q = load(user, uuid);
-        QuotationData data = toData(q, customerOf(q));
+        Customer customer = customerOf(q);
+        QuotationData data = toData(q, customer);
+        if (customer != null) data.setCustomerLanguage(customer.getPreferredLanguage());
         List<QuotationData.RevisionSummary> revisions = new ArrayList<>();
         for (Quotation r : repository.findByRootQuotationIdAndIsDeleteFalseOrderByRevisionNoAsc(q.getRootQuotationId())) {
             QuotationData.RevisionSummary s = new QuotationData.RevisionSummary();
@@ -1157,6 +1159,12 @@ public class QuotationService {
     public String customerEmail(LoggedInUser user, String uuid) {
         Customer c = customerOf(load(user, uuid));
         return StringUtils.hasText(c.getEmail()) ? c.getEmail() : c.getWorkEmail();
+    }
+
+    /** The customer's message language (EN / HI); null when not set. */
+    @Transactional(readOnly = true)
+    public String customerLanguage(LoggedInUser user, String uuid) {
+        return customerOf(load(user, uuid)).getPreferredLanguage();
     }
 
     @Transactional(readOnly = true)

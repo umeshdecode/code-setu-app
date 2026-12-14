@@ -356,7 +356,8 @@ public class CompanyServImpl implements CompanyService {
                 NotificationEventType.REGISTRATION,
                 List.of(company.getCompanyEmail()),
                 NotificationChannel.EMAIL,
-                variables
+                variables,
+                com.cargosetu.i18n.Lang.current()
         ));
     }
 

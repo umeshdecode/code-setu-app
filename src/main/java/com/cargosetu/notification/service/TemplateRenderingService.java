@@ -60,5 +60,13 @@ public interface TemplateRenderingService {
      * @param variables the event's variables
      * @return the rendered subject and layout-wrapped HTML body
      */
-    RenderedNotification renderEmailForEvent(NotificationEventType eventType, Map<String, Object> variables);
+    default RenderedNotification renderEmailForEvent(NotificationEventType eventType, Map<String, Object> variables) {
+        return renderEmailForEvent(eventType, variables, null);
+    }
+
+    /**
+     * Same, in a language (EN / HI): Hindi uses {@code templates/email/events/hi/<event>.html}
+     * when it exists and the layout's Hindi footer, else the English file.
+     */
+    RenderedNotification renderEmailForEvent(NotificationEventType eventType, Map<String, Object> variables, String language);
 }

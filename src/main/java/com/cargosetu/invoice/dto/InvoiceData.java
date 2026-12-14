@@ -14,6 +14,9 @@ import java.util.List;
 public class InvoiceData {
     private Long invoiceId;
     private String uuid;
+
+    /** Language (EN / HI) for messages to this document's customer; null when not set. Detail view only. */
+    private String customerLanguage;
     private String docKind;
     /** Phase G4: true for a proforma invoice. */
     private Boolean proforma;

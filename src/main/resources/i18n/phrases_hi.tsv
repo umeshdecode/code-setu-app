@@ -463,3 +463,598 @@ Move not found	शिफ़्टिंग नहीं मिली
 Survey link not found	सर्वे लिंक नहीं मिला
 Declaration not found	घोषणा पत्र नहीं मिला
 Vehicle condition report not found	गाड़ी स्थिति रिपोर्ट नहीं मिली
+
+# G5: server messages of every module (API replies, validation, errors)
+Logged out successfully.	लॉग आउट हो गया।
+Document series updated	दस्तावेज़ नंबर सीरीज़ अपडेट हो गई
+Unassigned successfully	हटा दिया गया
+No files uploaded	कोई फ़ाइल अपलोड नहीं हुई
+Mobile number verified	मोबाइल नंबर सत्यापित हो गया
+Option created	विकल्प बन गया
+Option updated	विकल्प अपडेट हो गया
+Unknown language: {}	अज्ञात भाषा: {}
+label is too long (max 150 characters)	लेबल बहुत लंबा है (अधिकतम 150 अक्षर)
+S3 config saved successfully	S3 सेटिंग सेव हो गई
+S3 config deactivated	S3 सेटिंग बंद कर दी गई
+Presigned URL generated successfully	लिंक बन गया
+Presigned URL generated	लिंक बन गया
+File uploaded successfully	फ़ाइल अपलोड हो गई
+File deleted from S3	फ़ाइल हटा दी गई
+Existence checked	जाँच हो गई
+Default template set successfully	डिफ़ॉल्ट टेम्पलेट सेट हो गया
+Quotation generated and sent to customer successfully.	कोटेशन बनकर ग्राहक को भेज दिया गया।
+Packaging inventory list generated and sent to customer successfully.	पैकिंग लिस्ट बनकर ग्राहक को भेज दी गई।
+Deleted successfully	हटा दिया गया
+customer created successfully!	ग्राहक जुड़ गया!
+customer not created!	ग्राहक नहीं जुड़ा!
+customer updated successfully!	ग्राहक की जानकारी अपडेट हो गई!
+An error occurred while updating customer	ग्राहक अपडेट करते समय गड़बड़ी हुई
+Customer found successfully!	ग्राहक मिल गया!
+Customer not found!	ग्राहक नहीं मिला!
+Database error occurred while fetching customers	ग्राहक लाते समय डेटाबेस में गड़बड़ी हुई
+Internal server error	सर्वर में गड़बड़ी हुई
+Customer ID is required for shifting.	शिफ्टिंग के लिए ग्राहक ज़रूरी है।
+Shifting created successfully!	शिफ्टिंग बन गई!
+An unexpected error occurred while creating the shifting.	शिफ्टिंग बनाते समय गड़बड़ी हुई।
+Shifting found successfully!	शिफ्टिंग मिल गई!
+An unexpected error occurred while retrieving the shifting.	शिफ्टिंग लाते समय गड़बड़ी हुई।
+Shifting ID is required for update.	अपडेट के लिए शिफ्टिंग ज़रूरी है।
+Shifting updated successfully!	शिफ्टिंग अपडेट हो गई!
+An unexpected error occurred while updating the shifting.	शिफ्टिंग अपडेट करते समय गड़बड़ी हुई।
+No shiftings found	कोई शिफ्टिंग नहीं मिली
+An unexpected error occurred while fetching shiftings.	शिफ्टिंग लाते समय गड़बड़ी हुई।
+No shiftings found for customer: {}	ग्राहक {} की कोई शिफ्टिंग नहीं मिली
+An unexpected error occurred while searching shiftings.	शिफ्टिंग खोजते समय गड़बड़ी हुई।
+Document Master Saved Successfully!	दस्तावेज़ सेव हो गया!
+Document Master Not Saved!	दस्तावेज़ सेव नहीं हुआ!
+Could not generate URL: {}	लिंक नहीं बन सका: {}
+Delete failed: {}	हटाया नहीं जा सका: {}
+Invalid file extension	फ़ाइल का प्रकार सही नहीं है
+Document uploaded successfully	दस्तावेज़ अपलोड हो गया
+File upload to S3 failed: {}	फ़ाइल अपलोड नहीं हुई: {}
+Document not found: {}	दस्तावेज़ नहीं मिला: {}
+Language fetched	भाषा मिल गई
+Tax invoice created from the proforma	प्रोफ़ॉर्मा से टैक्स इनवॉइस बन गया
+Invoice ready	इनवॉइस तैयार है
+Please confirm before issuing	जारी करने से पहले पुष्टि करें
+Payment recorded	भुगतान दर्ज हो गया
+Notes are too long.	नोट बहुत लंबा है।
+Enter the amount received.	मिली हुई राशि डालें।
+The receipt date can't be in the future.	रसीद की तारीख आगे की नहीं हो सकती।
+Choose how the money was paid.	भुगतान का तरीका चुनें।
+Enter the reference number.	रेफ़रेंस नंबर डालें।
+Enter the {}.	{} डालें।
+Reference number is too long.	रेफ़रेंस नंबर बहुत लंबा है।
+Enter the cheque date.	चेक की तारीख डालें।
+Allocated amounts can't be negative.	बाँटी गई राशि माइनस में नहीं हो सकती।
+Invoice {} is not open for payment.	इनवॉइस {} भुगतान के लिए खुला नहीं है।
+Invoice {} is for another customer.	इनवॉइस {} किसी दूसरे ग्राहक का है।
+Choose the customer who paid.	भुगतान करने वाला ग्राहक चुनें।
+The allocated amounts add up to more than was received.	बाँटी गई राशि मिली हुई राशि से ज़्यादा है।
+Only a cheque can bounce. Cancel the receipt instead.	केवल चेक बाउंस हो सकता है। इसकी जगह रसीद रद्द करें।
+Add a note on why the receipt is cancelled.	रसीद रद्द करने का कारण लिखें।
+This receipt is already {}.	यह रसीद पहले से {} है।
+Unknown payment status {}	अज्ञात भुगतान स्थिति {}
+Only an accepted quotation can be turned into an invoice.	केवल मंज़ूर कोटेशन से ही इनवॉइस बन सकता है।
+Only a proforma invoice can be converted.	केवल प्रोफ़ॉर्मा इनवॉइस ही बदला जा सकता है।
+Issue the proforma before converting it.	बदलने से पहले प्रोफ़ॉर्मा जारी करें।
+This proforma is already converted to an invoice.	यह प्रोफ़ॉर्मा पहले ही इनवॉइस में बदल चुका है।
+A cancelled proforma can't be converted.	रद्द प्रोफ़ॉर्मा बदला नहीं जा सकता।
+Some LRs on this proforma are already on another invoice.	इस प्रोफ़ॉर्मा के कुछ एलआर पहले से दूसरे इनवॉइस पर हैं।
+Invoice number {} is longer than the 16 characters GST allows. Shorten the invoice prefix in document series settings.	इनवॉइस नंबर {} GST की 16 अक्षरों की सीमा से लंबा है। दस्तावेज़ सीरीज़ सेटिंग में इनवॉइस प्रीफ़िक्स छोटा करें।
+Choose why the invoice is cancelled.	इनवॉइस रद्द करने का कारण चुनें।
+Add a note on why the invoice is cancelled.	इनवॉइस रद्द करने का कारण लिखें।
+Add at least one charge.	कम से कम एक चार्ज जोड़ें।
+The invoice total must be more than zero.	इनवॉइस का कुल शून्य से ज़्यादा होना चाहिए।
+Choose the invoice date.	इनवॉइस की तारीख चुनें।
+The invoice date can't be in the future.	इनवॉइस की तारीख आगे की नहीं हो सकती।
+Add who the invoice is for.	इनवॉइस किसके नाम है, यह जोड़ें।
+Add your company GSTIN in the company profile first.	पहले कंपनी प्रोफ़ाइल में अपना GSTIN जोड़ें।
+Add your company state in the company profile first.	पहले कंपनी प्रोफ़ाइल में अपना राज्य जोड़ें।
+Add your company address in the company profile first.	पहले कंपनी प्रोफ़ाइल में अपना पता जोड़ें।
+Add the customer's state or the origin state, so the place of supply is known.	ग्राहक का राज्य या शुरुआती राज्य जोड़ें, ताकि सप्लाई की जगह तय हो सके।
+Line {} needs a SAC code.	लाइन {} में SAC कोड चाहिए।
+SAC on line {} needs at least {} digits for your turnover.	आपके टर्नओवर के लिए लाइन {} के SAC में कम से कम {} अंक चाहिए।
+An issued invoice can't {}.	जारी इनवॉइस में {} नहीं हो सकता।
+The due date can't be before the invoice date.	देय तारीख इनवॉइस की तारीख से पहले नहीं हो सकती।
+Discount can't be more than 100%.	छूट 100% से ज़्यादा नहीं हो सकती।
+An invoice can have at most 200 lines.	एक इनवॉइस में अधिकतम 200 लाइनें हो सकती हैं।
+Unknown charge {}	अज्ञात चार्ज {}
+Line {} needs a description.	लाइन {} में विवरण चाहिए।
+Line {} description is too long.	लाइन {} का विवरण बहुत लंबा है।
+SAC on line {} must be 4 to 8 digits.	लाइन {} का SAC 4 से 8 अंकों का होना चाहिए।
+Unknown rate basis {}	अज्ञात रेट आधार {}
+Line {} bills an LR that is not on this invoice.	लाइन {} में ऐसा एलआर है जो इस इनवॉइस पर नहीं है।
+GST rate {}% on line {} is not allowed.	GST दर {}% लाइन {} पर मान्य नहीं है।
+Customer GSTIN is not valid.	ग्राहक का GSTIN सही नहीं है।
+Customer pincode must have 6 digits.	ग्राहक का पिनकोड 6 अंकों का होना चाहिए।
+Customer name is too long.	ग्राहक का नाम बहुत लंबा है।
+LR {} is not booked, so it can't be billed.	एलआर {} बुक नहीं है, इसलिए इसका बिल नहीं बन सकता।
+Choose at least one LR.	कम से कम एक एलआर चुनें।
+An invoice can bill at most 200 LRs.	एक इनवॉइस में अधिकतम 200 एलआर हो सकते हैं।
+LR {} is already on invoice {}.	एलआर {} पहले से इनवॉइस {} पर है।
+LR {} is billed to {}. Put LRs of one billing party on an invoice.	एलआर {} का बिल {} के नाम है। एक इनवॉइस पर एक ही बिलिंग पार्टी के एलआर रखें।
+someone else	किसी और
+A freight bill lists LRs; this invoice has none. Use the invoice PDF.	फ़्रेट बिल में एलआर होते हैं; इस इनवॉइस में कोई एलआर नहीं है। इनवॉइस PDF इस्तेमाल करें।
+Create your company first.	पहले अपनी कंपनी बनाएँ।
+Invoices are not turned on for your company type.	आपकी कंपनी के प्रकार के लिए इनवॉइस चालू नहीं हैं।
+Unknown {} {}	अज्ञात {} {}
+{} can't be negative.	{} माइनस में नहीं हो सकता।
+Linked documents	जुड़े दस्तावेज़
+Unknown document type {}	अज्ञात दस्तावेज़ प्रकार {}
+Challan dispatched	चालान रवाना हुआ
+Challan arrived	चालान पहुँच गया
+Delivery receipt details are not readable.	डिलीवरी रसीद की जानकारी पढ़ी नहीं जा सकी।
+LR ready	एलआर तैयार है
+LR dispatched	एलआर रवाना हुआ
+Delivery recorded	डिलीवरी दर्ज हो गई
+Delivery details are not readable.	डिलीवरी की जानकारी पढ़ी नहीं जा सकी।
+Could not create the file.	फ़ाइल नहीं बन सकी।
+Challans are not turned on for your company type.	आपकी कंपनी के प्रकार के लिए चालान चालू नहीं हैं।
+Add at least one LR before dispatching.	रवाना करने से पहले कम से कम एक एलआर जोड़ें।
+Add the vehicle number before dispatching.	रवाना करने से पहले गाड़ी नंबर जोड़ें।
+LR {} is no longer booked. Remove it first.	एलआर {} अब बुक नहीं है। पहले इसे हटाएँ।
+Only a dispatched challan can be marked arrived.	केवल रवाना हुआ चालान ही पहुँचा हुआ माना जा सकता है।
+Unknown vehicle source {}	अज्ञात गाड़ी स्रोत {}
+Owner PAN is not valid.	मालिक का PAN सही नहीं है।
+The advance can't be more than the hire amount.	एडवांस भाड़े से ज़्यादा नहीं हो सकता।
+LR {} is already on another challan.	एलआर {} पहले से दूसरे चालान पर है।
+Only booked LRs can go on a challan ({}).	चालान पर केवल बुक एलआर जा सकते हैं ({})।
+A {} challan can't {}.	{} चालान में {} नहीं हो सकता।
+Enter the amount paid.	दी गई राशि डालें।
+This hire is already settled.	इस भाड़े का हिसाब पहले ही हो चुका है।
+Too many deductions.	बहुत ज़्यादा कटौतियाँ हैं।
+Choose the deduction type.	कटौती का प्रकार चुनें।
+Enter the deduction amount.	कटौती की राशि डालें।
+Write what the {} deduction is for.	लिखें कि {} कटौती किस लिए है।
+Deductions are more than the balance hire.	कटौतियाँ बाकी भाड़े से ज़्यादा हैं।
+The amount is more than the balance payable.	राशि बाकी देय से ज़्यादा है।
+A hire slip is only for a hired truck.	हायर स्लिप केवल किराए के ट्रक के लिए है।
+Start km can't be negative.	शुरुआती किमी माइनस में नहीं हो सकता।
+End km can't be negative.	आखिरी किमी माइनस में नहीं हो सकता।
+End km must be more than start km.	आखिरी किमी शुरुआती किमी से ज़्यादा होना चाहिए।
+Diesel litres are not valid.	डीज़ल लीटर सही नहीं है।
+Text is too long (max {} characters).	लिखा हुआ बहुत लंबा है (अधिकतम {} अक्षर)।
+Enter who received the goods.	माल किसने लिया, यह डालें।
+This LR already has a delivery receipt.	इस एलआर की डिलीवरी रसीद पहले से है।
+A delivery receipt can list at most {} items.	डिलीवरी रसीद में अधिकतम {} सामान हो सकते हैं।
+Name the item for each shortage or damage.	हर कमी या नुकसान के लिए सामान का नाम लिखें।
+Choose what happened to {}.	{} के साथ क्या हुआ, चुनें।
+Describe what happened to {}.	{} के साथ क्या हुआ, लिखें।
+Check the quantity for {}.	{} की मात्रा जाँचें।
+Unknown reason {}	अज्ञात कारण {}
+Only an accepted quotation can be turned into an LR.	केवल मंज़ूर कोटेशन से ही एलआर बन सकता है।
+Add the {}, {} before booking.	बुक करने से पहले {}, {} जोड़ें।
+This LR is on a challan. Dispatch the challan instead.	यह एलआर एक चालान पर है। इसकी जगह चालान रवाना करें।
+A draft has no number yet. Delete it instead.	ड्राफ़्ट का अभी कोई नंबर नहीं है। इसकी जगह इसे हटा दें।
+This LR is on a dispatched challan and can't be cancelled.	यह एलआर रवाना हुए चालान पर है और रद्द नहीं हो सकता।
+Unknown condition {}	अज्ञात स्थिति {}
+Describe the shortage or damage in the remarks.	कमी या नुकसान टिप्पणी में लिखें।
+Could not save the POD photo or signature. Please try again.	POD फ़ोटो या हस्ताक्षर सेव नहीं हो सके। फिर से कोशिश करें।
+No POD {} for this LR	इस एलआर का POD {} नहीं है
+An e-way bill number has 12 digits.	ई-वे बिल नंबर 12 अंकों का होता है।
+Package count can't be negative.	पैकेज की गिनती माइनस में नहीं हो सकती।
+The advance can't be more than the freight.	एडवांस भाड़े से ज़्यादा नहीं हो सकता।
+Free days before demurrage must be 0 to 90.	डैमरेज से पहले के मुफ़्त दिन 0 से 90 होने चाहिए।
+{} GSTIN is not valid.	{} का GSTIN सही नहीं है।
+{} pincode must have 6 digits.	{} का पिनकोड 6 अंकों का होना चाहिए।
+This LR has been dispatched and can no longer be edited.	यह एलआर रवाना हो चुका है और अब बदला नहीं जा सकता।
+A {} LR can't {}.	{} एलआर में {} नहीं हो सकता।
+LRs are not turned on for your company type.	आपकी कंपनी के प्रकार के लिए एलआर चालू नहीं हैं।
+Driving licence number is too long.	ड्राइविंग लाइसेंस नंबर बहुत लंबा है।
+Vehicle number {} is not valid.	गाड़ी नंबर {} सही नहीं है।
+POD photo and signature must be images.	POD फ़ोटो और हस्ताक्षर इमेज होने चाहिए।
+POD images must be under 8 MB.	POD इमेज 8 MB से छोटी होनी चाहिए।
+listingId is required	लिस्टिंग ज़रूरी है
+listingId parameter is required to submit an offer	ऑफ़र भेजने के लिए लिस्टिंग ज़रूरी है
+User company context is required	पहले अपनी कंपनी चुनें
+Invalid booking request	बुकिंग अनुरोध सही नहीं है
+Agreed freight must be greater than zero	तय भाड़ा शून्य से ज़्यादा होना चाहिए
+Requested capacity must be greater than zero	माँगी गई क्षमता शून्य से ज़्यादा होनी चाहिए
+Cannot book your own listing	अपनी ही लिस्टिंग बुक नहीं कर सकते
+Listing is no longer available for booking	लिस्टिंग अब बुकिंग के लिए उपलब्ध नहीं है
+Listing has expired	लिस्टिंग की अवधि खत्म हो गई है
+You already have a pending booking request on this listing	इस लिस्टिंग पर आपका एक बुकिंग अनुरोध पहले से बाकी है
+Offer does not belong to this listing	यह ऑफ़र इस लिस्टिंग का नहीं है
+Only an ACCEPTED offer can be used to create a booking	केवल मंज़ूर ऑफ़र से ही बुकिंग बन सकती है
+Offer does not belong to your company	यह ऑफ़र आपकी कंपनी का नहीं है
+Agreed freight must match the accepted offer amount	तय भाड़ा मंज़ूर ऑफ़र की राशि के बराबर होना चाहिए
+Direct booking agreed freight must match listing fixed asking price	सीधी बुकिंग में तय भाड़ा लिस्टिंग की तय कीमत के बराबर होना चाहिए
+Vehicle does not belong to your company	यह गाड़ी आपकी कंपनी की नहीं है
+Driver does not belong to your company	यह ड्राइवर आपकी कंपनी का नहीं है
+Truck is no longer available for booking	ट्रक अब बुकिंग के लिए उपलब्ध नहीं है
+Insufficient available capacity on truck	ट्रक में पर्याप्त जगह नहीं है
+Failed to create booking	बुकिंग नहीं बन सकी
+Unauthorized: only booking participants can accept this booking	अनुमति नहीं: केवल बुकिंग से जुड़े लोग ही इसे मंज़ूर कर सकते हैं
+Cannot accept booking in status {}	{} स्थिति में बुकिंग मंज़ूर नहीं हो सकती
+Only the listing owner can approve a pending booking request	केवल लिस्टिंग का मालिक ही बाकी बुकिंग अनुरोध मंज़ूर कर सकता है
+Cannot accept your own counter-offer; waiting for the other party	अपना ही काउंटर ऑफ़र मंज़ूर नहीं कर सकते; दूसरी पार्टी का इंतज़ार है
+This load has already been booked by another transporter	यह लोड पहले ही किसी दूसरे ट्रांसपोर्टर ने बुक कर लिया है
+Only the transporter can assign a vehicle or driver	केवल ट्रांसपोर्टर ही गाड़ी या ड्राइवर तय कर सकता है
+Booking request accepted and confirmed	बुकिंग अनुरोध मंज़ूर और पक्का हो गया
+Failed to accept booking	बुकिंग मंज़ूर नहीं हो सकी
+Unauthorized: only booking participants can reject this booking	अनुमति नहीं: केवल बुकिंग से जुड़े लोग ही इसे नामंज़ूर कर सकते हैं
+Cannot reject booking in status {}	{} स्थिति में बुकिंग नामंज़ूर नहीं हो सकती
+Only the listing owner can reject an incoming booking request	केवल लिस्टिंग का मालिक ही आया हुआ बुकिंग अनुरोध नामंज़ूर कर सकता है
+Booking request rejected	बुकिंग अनुरोध नामंज़ूर हुआ
+Failed to reject booking	बुकिंग नामंज़ूर नहीं हो सकी
+Proposed counter freight must be greater than zero	प्रस्तावित काउंटर भाड़ा शून्य से ज़्यादा होना चाहिए
+Unauthorized: only booking participants can counter this booking	अनुमति नहीं: केवल बुकिंग से जुड़े लोग ही काउंटर कर सकते हैं
+Cannot counter booking in status {}	{} स्थिति में बुकिंग पर काउंटर नहीं हो सकता
+Counter price proposed successfully	काउंटर कीमत भेज दी गई
+Failed to counter booking	काउंटर नहीं भेजा जा सका
+Not authorized to cancel this booking	यह बुकिंग रद्द करने की अनुमति नहीं है
+Booking cannot be cancelled in status {}	{} स्थिति में बुकिंग रद्द नहीं हो सकती
+The trip has already started, so this booking can no longer be cancelled. Raise a dispute instead.	ट्रिप शुरू हो चुकी है, इसलिए यह बुकिंग अब रद्द नहीं हो सकती। इसकी जगह विवाद दर्ज करें।
+Booking cancelled successfully	बुकिंग रद्द हो गई
+Unauthorized to view this booking	यह बुकिंग देखने की अनुमति नहीं है
+Failed to get booking	बुकिंग नहीं मिल सकी
+Bookings retrieved successfully	बुकिंग मिल गईं
+Failed to get bookings	बुकिंग नहीं मिल सकीं
+Vehicle and driver assigned successfully	गाड़ी और ड्राइवर तय हो गए
+Call initiated	कॉल शुरू हुई
+Participant company is required	दूसरी कंपनी ज़रूरी है
+Cannot start a conversation with your own company	अपनी ही कंपनी से बातचीत शुरू नहीं कर सकते
+Cannot start a conversation with yourself	खुद से बातचीत शुरू नहीं कर सकते
+Participant staff does not belong to the specified participant company	यह स्टाफ बताई गई कंपनी का नहीं है
+Unauthorized participant for this listing: conversation must involve the listing owner	इस लिस्टिंग की बातचीत में लिस्टिंग का मालिक होना ज़रूरी है
+Booking does not belong to the specified listing	यह बुकिंग बताई गई लिस्टिंग की नहीं है
+Unauthorized: only booking participants can start a conversation for this booking	अनुमति नहीं: केवल बुकिंग से जुड़े लोग ही बातचीत शुरू कर सकते हैं
+Unauthorized to access existing booking conversation	इस बुकिंग की बातचीत देखने की अनुमति नहीं है
+Unauthorized to access existing conversation	यह बातचीत देखने की अनुमति नहीं है
+Conversation started successfully	बातचीत शुरू हो गई
+Failed to start conversation	बातचीत शुरू नहीं हो सकी
+Message text cannot be empty	संदेश खाली नहीं हो सकता
+Unauthorized to send message in this conversation	इस बातचीत में संदेश भेजने की अनुमति नहीं है
+Message sent successfully	संदेश भेज दिया गया
+Failed to send message	संदेश नहीं भेजा जा सका
+Conversations retrieved successfully	बातचीत मिल गई
+Failed to get conversations	बातचीत नहीं मिल सकी
+Unauthorized to view this conversation	यह बातचीत देखने की अनुमति नहीं है
+Messages retrieved successfully	संदेश मिल गए
+Failed to get messages	संदेश नहीं मिल सके
+Unauthorized to mark messages as read in this conversation	इस बातचीत के संदेश पढ़े हुए मार्क करने की अनुमति नहीं है
+Messages marked as read	संदेश पढ़े हुए मार्क हो गए
+Failed to mark messages as read	संदेश पढ़े हुए मार्क नहीं हो सके
+Unauthorized to view this dispute	यह विवाद देखने की अनुमति नहीं है
+Unauthorized to update this dispute	यह विवाद बदलने की अनुमति नहीं है
+Unauthorized to add evidence to this dispute	इस विवाद में सबूत जोड़ने की अनुमति नहीं है
+Failed to create load post	लोड पोस्ट नहीं बन सकी
+Failed to create truck post	ट्रक पोस्ट नहीं बन सकी
+Listing not found or unauthorized	लिस्टिंग नहीं मिली या अनुमति नहीं है
+Only active or expired listings can be renewed (current: {})	केवल चालू या खत्म हुई लिस्टिंग ही दोबारा चालू हो सकती है (अभी: {})
+Pickup date has passed. Update the pickup date before renewing.	पिकअप की तारीख निकल चुकी है। दोबारा चालू करने से पहले पिकअप तारीख बदलें।
+Listing renewed for 72 hours	लिस्टिंग 72 घंटे के लिए दोबारा चालू हो गई
+Failed to renew listing	लिस्टिंग दोबारा चालू नहीं हो सकी
+Listing is not in DRAFT status	लिस्टिंग ड्राफ़्ट में नहीं है
+Listing published successfully	लिस्टिंग प्रकाशित हो गई
+Failed to publish listing	लिस्टिंग प्रकाशित नहीं हो सकी
+This listing has an active booking. Cancel the booking before closing the listing.	इस लिस्टिंग पर एक चालू बुकिंग है। लिस्टिंग बंद करने से पहले बुकिंग रद्द करें।
+Listing is already closed	लिस्टिंग पहले से बंद है
+Listing closed successfully	लिस्टिंग बंद हो गई
+Failed to close listing	लिस्टिंग बंद नहीं हो सकी
+Cannot update listing in {} status	{} स्थिति में लिस्टिंग नहीं बदली जा सकती
+Failed to update load post	लोड पोस्ट अपडेट नहीं हो सकी
+Failed to update truck post	ट्रक पोस्ट अपडेट नहीं हो सकी
+Failed to search loads	लोड नहीं खोजे जा सके
+Failed to search trucks	ट्रक नहीं खोजे जा सके
+My load posts retrieved successfully	मेरी लोड पोस्ट मिल गईं
+Failed to fetch my load posts	मेरी लोड पोस्ट नहीं मिल सकीं
+My truck posts retrieved successfully	मेरी ट्रक पोस्ट मिल गईं
+Failed to fetch my truck posts	मेरी ट्रक पोस्ट नहीं मिल सकीं
+Error fetching audit history: {}	इतिहास लाते समय गड़बड़ी: {}
+Error fetching audit by actor: {}	इतिहास लाते समय गड़बड़ी: {}
+Unauthorized to view this trip	यह ट्रिप देखने की अनुमति नहीं है
+Unauthorized to update this trip	यह ट्रिप बदलने की अनुमति नहीं है
+No location recorded for this trip yet	इस ट्रिप की अभी कोई लोकेशन दर्ज नहीं है
+searchType must be LOAD or TRUCK	खोज का प्रकार लोड या ट्रक होना चाहिए
+Choose at least an origin or a destination city for the alert	अलर्ट के लिए कम से कम शुरुआती या मंज़िल शहर चुनें
+You can keep up to {} saved searches. Delete one first.	आप अधिकतम {} सेव खोजें रख सकते हैं। पहले एक हटाएँ।
+Search saved. We'll notify you about new matches.	खोज सेव हो गई। नए मिलान होने पर हम आपको बताएँगे।
+Failed to save search	खोज सेव नहीं हो सकी
+Saved searches retrieved	सेव खोजें मिल गईं
+Failed to get saved searches	सेव खोजें नहीं मिल सकीं
+Failed to delete saved search	सेव खोज हटाई नहीं जा सकी
+Offer amount must be greater than zero	ऑफ़र की राशि शून्य से ज़्यादा होनी चाहिए
+Advance percentage must be between 0 and 100	एडवांस प्रतिशत 0 से 100 के बीच होना चाहिए
+Listing is no longer open for offers	लिस्टिंग पर अब ऑफ़र नहीं दिए जा सकते
+You cannot bid on your own listing	अपनी ही लिस्टिंग पर बोली नहीं लगा सकते
+You already have an open offer on this listing. Respond to it or wait for the owner.	इस लिस्टिंग पर आपका एक ऑफ़र पहले से खुला है। उसका जवाब दें या मालिक का इंतज़ार करें।
+Offer submitted successfully	ऑफ़र भेज दिया गया
+Failed to create offer	ऑफ़र नहीं भेजा जा सका
+Offer accepted. Booking {} is confirmed.	ऑफ़र मंज़ूर हुआ। बुकिंग {} पक्की हो गई।
+Offer accepted. Booking {} is confirmed. The transporter now needs to assign a vehicle and driver to start the trip.	ऑफ़र मंज़ूर हुआ। बुकिंग {} पक्की हो गई। ट्रिप शुरू करने के लिए अब ट्रांसपोर्टर को गाड़ी और ड्राइवर तय करना है।
+Failed to accept offer	ऑफ़र मंज़ूर नहीं हो सका
+This offer is already {}	यह ऑफ़र पहले से {} है
+Only negotiation participants can reject this offer	केवल मोलभाव से जुड़े लोग ही यह ऑफ़र नामंज़ूर कर सकते हैं
+Offer withdrawn	ऑफ़र वापस लिया गया
+Offer rejected	ऑफ़र नामंज़ूर हुआ
+Failed to reject offer	ऑफ़र नामंज़ूर नहीं हो सका
+Counter offer amount must be greater than zero	काउंटर ऑफ़र की राशि शून्य से ज़्यादा होनी चाहिए
+Counter offer sent	काउंटर ऑफ़र भेज दिया गया
+Failed to counter offer	काउंटर ऑफ़र नहीं भेजा जा सका
+Offers retrieved successfully	ऑफ़र मिल गए
+Failed to get offers	ऑफ़र नहीं मिल सके
+Incoming offers retrieved successfully	आए हुए ऑफ़र मिल गए
+Failed to get incoming offers	आए हुए ऑफ़र नहीं मिल सके
+My offers retrieved successfully	मेरे ऑफ़र मिल गए
+Failed to get my offers	मेरे ऑफ़र नहीं मिल सके
+Only negotiation participants can view this thread	केवल मोलभाव से जुड़े लोग ही यह बातचीत देख सकते हैं
+Negotiation history retrieved	मोलभाव का इतिहास मिल गया
+Failed to get negotiation history	मोलभाव का इतिहास नहीं मिल सका
+Only the latest pending offer can be accepted (this one is {})	केवल सबसे नया बाकी ऑफ़र ही मंज़ूर हो सकता है (यह {} है)
+Only the latest pending offer can be countered (this one is {})	केवल सबसे नए बाकी ऑफ़र पर ही काउंटर हो सकता है (यह {} है)
+This offer has expired	इस ऑफ़र की अवधि खत्म हो गई है
+Listing is no longer open for negotiation	लिस्टिंग पर अब मोलभाव नहीं हो सकता
+You can't {} your own offer; waiting for the other party	आप अपने ही ऑफ़र पर {} नहीं कर सकते; दूसरी पार्टी का इंतज़ार है
+Only negotiation participants can {} this offer	केवल मोलभाव से जुड़े लोग ही इस ऑफ़र पर {} कर सकते हैं
+Ratings can only be submitted for completed bookings	रेटिंग केवल पूरी हुई बुकिंग के लिए दी जा सकती है
+You have already submitted a rating for this booking	आप इस बुकिंग के लिए पहले ही रेटिंग दे चुके हैं
+Rating submitted successfully!	रेटिंग भेज दी गई!
+An unexpected error occurred while submitting rating.	रेटिंग भेजते समय गड़बड़ी हुई।
+An unexpected error occurred while fetching ratings.	रेटिंग लाते समय गड़बड़ी हुई।
+An unexpected error occurred while fetching company ratings.	कंपनी की रेटिंग लाते समय गड़बड़ी हुई।
+Settlement completed	हिसाब पूरा हुआ
+Insufficient balance	पर्याप्त बैलेंस नहीं है
+Insufficient balance for hold	रोकने के लिए पर्याप्त बैलेंस नहीं है
+Enter the declaration.	घोषणा लिखें।
+This declaration is already cancelled.	यह घोषणा पहले से रद्द है।
+A declaration can list at most {} items.	घोषणा में अधिकतम {} सामान हो सकते हैं।
+Check the quantity of {}.	{} की मात्रा जाँचें।
+The value of {} can't be negative.	{} का मूल्य माइनस में नहीं हो सकता।
+Choose the move.	शिफ्टिंग चुनें।
+{} must be an image.	{} इमेज होनी चाहिए।
+{} must be under 8 MB.	{} 8 MB से छोटी होनी चाहिए।
+Could not save the {}. Please try again.	{} सेव नहीं हो सका। फिर से कोशिश करें।
+{} is too long (max {} characters).	{} बहुत लंबा है (अधिकतम {} अक्षर)।
+Declaration draft	घोषणा का ड्राफ़्ट
+Declaration cancelled	घोषणा रद्द हुई
+Vehicle report cancelled	गाड़ी रिपोर्ट रद्द हुई
+The details sent are not readable.	भेजी गई जानकारी पढ़ी नहीं जा सकी।
+Survey form	सर्वे फ़ॉर्म
+A survey link can stay open 1 to {} days.	सर्वे लिंक 1 से {} दिन तक खुला रह सकता है।
+Add at most {} items.	अधिकतम {} सामान जोड़ें।
+Check the value of {}.	{} का मूल्य जाँचें।
+Choose the move or the LR.	शिफ्टिंग या एलआर चुनें।
+Enter the vehicle details.	गाड़ी की जानकारी डालें।
+Check the number of keys.	चाबियों की गिनती जाँचें।
+Add at most {} photos.	अधिकतम {} फ़ोटो जोड़ें।
+This report is already cancelled.	यह रिपोर्ट पहले से रद्द है।
+Unknown checklist item {}	अज्ञात चेकलिस्ट आइटम {}
+Unknown result {}	अज्ञात नतीजा {}
+Mark at most {} damages.	अधिकतम {} नुकसान मार्क करें।
+Choose the {}.	{} चुनें।
+Device registered for push notifications.	सूचनाओं के लिए डिवाइस जुड़ गया।
+Device unregistered.	डिवाइस हटा दिया गया।
+Device not found.	डिवाइस नहीं मिला।
+Device removed.	डिवाइस हटा दिया गया।
+Quotation ready	कोटेशन तैयार है
+The customer has no email address.	ग्राहक का कोई ईमेल पता नहीं है।
+Quotation marked as sent, but the email failed: {}	कोटेशन भेजा हुआ मार्क हो गया, पर ईमेल नहीं गया: {}
+Revision created	संशोधन बन गया
+We couldn't create the PDF right now. Please try again in a minute.	अभी PDF नहीं बन सका। एक मिनट बाद फिर से कोशिश करें।
+Unknown charge head {}	अज्ञात चार्ज हेड {}
+GST rate {}% is not in the list.	GST दर {}% सूची में नहीं है।
+SAC must be 4 to 8 digits.	SAC 4 से 8 अंकों का होना चाहिए।
+Default rate can't be negative.	डिफ़ॉल्ट रेट माइनस में नहीं हो सकता।
+A revision stays with the same customer.	संशोधन उसी ग्राहक के लिए रहता है।
+Add at least one charge before sending.	भेजने से पहले कम से कम एक चार्ज जोड़ें।
+Revision {} is already open as a draft.	संशोधन {} पहले से ड्राफ़्ट में खुला है।
+This quotation was already accepted.	यह कोटेशन पहले ही मंज़ूर हो चुका है।
+Quotation {} is already accepted for this job.	इस काम के लिए कोटेशन {} पहले ही मंज़ूर हो चुका है।
+That shifting belongs to another customer.	वह शिफ्टिंग किसी दूसरे ग्राहक की है।
+Unknown truck size {}	अज्ञात ट्रक साइज़ {}
+Unknown payment term {}	अज्ञात भुगतान शर्त {}
+Discount can't be over 100%.	छूट 100% से ज़्यादा नहीं हो सकती।
+A quotation can have at most 50 lines.	एक कोटेशन में अधिकतम 50 लाइनें हो सकती हैं।
+Unknown GST option {}	अज्ञात GST विकल्प {}
+GST rate {}% is not allowed.	GST दर {}% की अनुमति नहीं है।
+Unknown charge treatment {} on line {}	अज्ञात चार्ज प्रकार {}, लाइन {}
+Choose a customer.	ग्राहक चुनें।
+Customer missing	ग्राहक नहीं चुना गया
+Unknown quotation type {}	अज्ञात कोटेशन प्रकार {}
+Your company type does not use {} quotations.	आपकी कंपनी के प्रकार में {} कोटेशन इस्तेमाल नहीं होते।
+Advance can't be more than the total.	एडवांस कुल से ज़्यादा नहीं हो सकता।
+Can't {} a quotation that is {}.	{} नहीं हो सकता, कोटेशन {} है।
+{} is not a known state code.	{} कोई मान्य राज्य कोड नहीं है।
+Pincode must be 6 digits.	पिनकोड 6 अंकों का होना चाहिए।
+Login Request cannot be null	लॉगिन की जानकारी खाली नहीं हो सकती
+please enter valid email!!	सही ईमेल डालें!!
+please enter valid password!!	सही पासवर्ड डालें!!
+email address is invalid	ईमेल पता सही नहीं है
+User not found,try with correct credentials!!	यूज़र नहीं मिला, सही जानकारी से कोशिश करें!!
+Password is incorrect!!	पासवर्ड गलत है!!
+Account not found for username {},try with correct credentials!!	यूज़रनेम {} का खाता नहीं मिला, सही जानकारी से कोशिश करें!!
+Account not found for email {},try with correct credentials!!	ईमेल {} का खाता नहीं मिला, सही जानकारी से कोशिश करें!!
+Invalid token claims	लॉगिन सही नहीं है, फिर से लॉग इन करें
+Session expired, please login again.	सेशन खत्म हो गया, फिर से लॉग इन करें।
+Your session has expired. Please log in again.	आपका सेशन खत्म हो गया है। फिर से लॉग इन करें।
+Please log in to continue.	आगे बढ़ने के लिए लॉग इन करें।
+You do not have permission to do this. Ask your company admin.	आपको यह करने की अनुमति नहीं है। अपनी कंपनी के एडमिन से पूछें।
+Branch created successfully!	शाखा बन गई!
+Failed to create branch!	शाखा नहीं बन सकी!
+An unexpected error occurred while creating the branch.	शाखा बनाते समय गड़बड़ी हुई।
+Branch updated successfully!	शाखा अपडेट हो गई!
+An unexpected error occurred while updating the branch.	शाखा अपडेट करते समय गड़बड़ी हुई।
+Branch found successfully!	शाखा मिल गई!
+An unexpected error occurred while retrieving the branch.	शाखा लाते समय गड़बड़ी हुई।
+Branch deleted successfully!	शाखा हटा दी गई!
+An unexpected error occurred while deleting the branch.	शाखा हटाते समय गड़बड़ी हुई।
+No company yet	अभी कोई कंपनी नहीं है
+Prefix must be 1-20 letters, digits or '-'	प्रीफ़िक्स में 1-20 अक्षर, अंक या '-' होने चाहिए
+Next number can't go below {} (numbers already used)	अगला नंबर {} से कम नहीं हो सकता (ये नंबर इस्तेमाल हो चुके हैं)
+Could not create number series for {}	{} के लिए नंबर सीरीज़ नहीं बन सकी
+Driver login was already enabled.	ड्राइवर लॉगिन पहले से चालू है।
+Driver has no phone number to log in with.	ड्राइवर का लॉगिन के लिए कोई फ़ोन नंबर नहीं है।
+Driver login enabled successfully.	ड्राइवर लॉगिन चालू हो गया।
+This account is not a driver login.	यह ड्राइवर लॉगिन खाता नहीं है।
+Profile updated successfully!	प्रोफ़ाइल अपडेट हो गई!
+No vehicle currently assigned.	अभी कोई गाड़ी तय नहीं है।
+Unable to fetch vehicle.	गाड़ी की जानकारी नहीं मिल सकी।
+Unable to fetch trips.	ट्रिप नहीं मिल सकीं।
+This trip is not assigned to you.	यह ट्रिप आपको नहीं सौंपी गई है।
+Your account is disabled. Please contact your company admin.	आपका खाता बंद है। अपनी कंपनी के एडमिन से संपर्क करें।
+Your Google email is not verified.	आपका Google ईमेल सत्यापित नहीं है।
+This email is linked to a different Google account.	यह ईमेल किसी दूसरे Google खाते से जुड़ा है।
+Google ID token is required.	Google लॉगिन ज़रूरी है।
+Could not verify your Google sign-in. Please try again.	आपका Google लॉगिन सत्यापित नहीं हो सका। फिर से कोशिश करें।
+Google sign-in is invalid or expired. Please try again.	Google लॉगिन सही नहीं है या खत्म हो गया। फिर से कोशिश करें।
+Inquiry submitted successfully.	पूछताछ भेज दी गई।
+Unable to save inquiry. Please try again later.	पूछताछ सेव नहीं हो सकी। बाद में फिर से कोशिश करें।
+Something went wrong while processing your request.	आपका अनुरोध पूरा करते समय कुछ गड़बड़ हुई।
+Mobile number is required.	मोबाइल नंबर ज़रूरी है।
+OTP service is busy today. Please log in with email or Google.	OTP सेवा आज व्यस्त है। ईमेल या Google से लॉग इन करें।
+Could not send the OTP right now. Please try again in a minute.	अभी OTP नहीं भेजा जा सका। एक मिनट बाद फिर से कोशिश करें।
+Please wait {} seconds before asking for a new OTP.	नया OTP माँगने से पहले {} सेकंड रुकें।
+Too many OTP requests. Please try again in 15 minutes.	बहुत ज़्यादा OTP अनुरोध। 15 मिनट बाद फिर से कोशिश करें।
+OTP limit for this number is reached for today. Please log in with email or Google.	इस नंबर की आज की OTP सीमा पूरी हो गई। ईमेल या Google से लॉग इन करें।
+Too many OTP requests from this network. Please try again later.	इस नेटवर्क से बहुत ज़्यादा OTP अनुरोध। बाद में फिर से कोशिश करें।
+Too many wrong OTPs. OTP login for this number is locked for {} more minutes.	बहुत बार गलत OTP। इस नंबर का OTP लॉगिन {} मिनट और बंद रहेगा।
+Please log in again.	फिर से लॉग इन करें।
+Unknown country code {}.	अज्ञात देश कोड {}।
+Mobile number must be {} digits for {}.	मोबाइल नंबर {} अंकों का होना चाहिए ({} के लिए)।
+Mobile number looks wrong.	मोबाइल नंबर गलत लग रहा है।
+Password is required	पासवर्ड ज़रूरी है
+Cannot assign roles belonging to another company	दूसरी कंपनी के रोल नहीं दिए जा सकते
+Invalid staff id	स्टाफ सही नहीं है
+Profile image upload failed: {}	प्रोफ़ाइल फ़ोटो अपलोड नहीं हुई: {}
+Profile image file is required	प्रोफ़ाइल फ़ोटो ज़रूरी है
+Profile image must be 5 MB or smaller	प्रोफ़ाइल फ़ोटो 5 MB या उससे छोटी होनी चाहिए
+Profile image file name is invalid	प्रोफ़ाइल फ़ोटो का फ़ाइल नाम सही नहीं है
+Only jpg, jpeg, png and webp images are allowed	केवल jpg, jpeg, png और webp इमेज चल सकती हैं
+please choose correct mobile country code	सही मोबाइल देश कोड चुनें
+email is required!!	ईमेल ज़रूरी है!!
+please enter valid mobile number	सही मोबाइल नंबर डालें
+please enter your preferred Username	अपना पसंदीदा यूज़रनेम डालें
+Invalid request!!	अनुरोध सही नहीं है!!
+Failed to upload template file to S3	टेम्पलेट फ़ाइल अपलोड नहीं हुई
+Template not found: {}	टेम्पलेट नहीं मिला: {}
+Failed to read template file from S3: {}	टेम्पलेट फ़ाइल पढ़ी नहीं जा सकी: {}
+Shifting not found: {}	शिफ्टिंग नहीं मिली: {}
+Company not found for customer	ग्राहक की कंपनी नहीं मिली
+No active QUOTATION template in DB	कोई चालू कोटेशन टेम्पलेट नहीं है
+Customer email is missing for shifting ID: {}	शिफ्टिंग {} के ग्राहक का ईमेल नहीं है
+No active {} template in DB	कोई चालू {} टेम्पलेट नहीं है
+No active Invoice template	कोई चालू इनवॉइस टेम्पलेट नहीं है
+Trip document uploaded successfully!	ट्रिप दस्तावेज़ अपलोड हो गया!
+Trip document found!	ट्रिप दस्तावेज़ मिल गया!
+Trip documents fetched for trip!	ट्रिप के दस्तावेज़ मिल गए!
+Trip document updated successfully!	ट्रिप दस्तावेज़ अपडेट हो गया!
+Trip document deleted successfully!	ट्रिप दस्तावेज़ हटा दिया गया!
+Trip expense created successfully!	ट्रिप खर्च जुड़ गया!
+Trip expense found!	ट्रिप खर्च मिल गया!
+Trip expenses fetched for trip!	ट्रिप के खर्च मिल गए!
+Trip expense updated successfully!	ट्रिप खर्च अपडेट हो गया!
+Trip expense deleted successfully!	ट्रिप खर्च हटा दिया गया!
+Driver belongs to another company	ड्राइवर किसी दूसरी कंपनी का है
+Driver {} is {}	ड्राइवर {} {} है
+Driver {}'s licence expired on {}	ड्राइवर {} का लाइसेंस {} को खत्म हो गया
+Driver {} is already on trip {}	ड्राइवर {} पहले से ट्रिप {} पर है
+Vehicle belongs to another company	गाड़ी किसी दूसरी कंपनी की है
+Vehicle {} is {}	गाड़ी {} {} है
+Vehicle {}'s insurance expired on {}	गाड़ी {} का बीमा {} को खत्म हो गया
+Vehicle {}'s pollution certificate expired on {}	गाड़ी {} का प्रदूषण प्रमाणपत्र {} को खत्म हो गया
+Vehicle {} is already on trip {}	गाड़ी {} पहले से ट्रिप {} पर है
+Trip created successfully!	ट्रिप बन गई!
+An unexpected error occurred while creating the trip.	ट्रिप बनाते समय गड़बड़ी हुई।
+Trip found successfully!	ट्रिप मिल गई!
+An unexpected error occurred while retrieving the trip.	ट्रिप लाते समय गड़बड़ी हुई।
+An unexpected error occurred while fetching trips.	ट्रिप लाते समय गड़बड़ी हुई।
+Trip updated successfully!	ट्रिप अपडेट हो गई!
+An unexpected error occurred while updating the trip.	ट्रिप अपडेट करते समय गड़बड़ी हुई।
+Trip deleted successfully!	ट्रिप हटा दी गई!
+An unexpected error occurred while deleting the trip.	ट्रिप हटाते समय गड़बड़ी हुई।
+Trip status history created successfully!	ट्रिप स्थिति दर्ज हो गई!
+Trip status history found!	ट्रिप स्थिति इतिहास मिल गया!
+Trip status histories fetched for trip!	ट्रिप का स्थिति इतिहास मिल गया!
+Trip status history updated successfully!	ट्रिप स्थिति इतिहास अपडेट हो गया!
+Trip status history deleted successfully!	ट्रिप स्थिति इतिहास हटा दिया गया!
+clientServices data found	सेवाओं की जानकारी मिल गई
+Failed to fetch clientServices data	सेवाओं की जानकारी नहीं मिल सकी
+clientServices data already exists, cannot create duplicate!	सेवाओं की जानकारी पहले से है, दोबारा नहीं बन सकती!
+Failed to create Client service data	सेवा की जानकारी नहीं बन सकी
+Failed to update Client service data	सेवा की जानकारी अपडेट नहीं हो सकी
+Failed to fetch Client Service data	सेवा की जानकारी नहीं मिल सकी
+Company email already exists	यह कंपनी ईमेल पहले से है
+Failed to create company	कंपनी नहीं बन सकी
+Failed to update company	कंपनी अपडेट नहीं हो सकी
+Failed to fetch company	कंपनी की जानकारी नहीं मिल सकी
+Failed to fetch companies	कंपनियाँ नहीं मिल सकीं
+Failed to delete company	कंपनी हटाई नहीं जा सकी
+Files are required	फ़ाइलें ज़रूरी हैं
+Invalid file	फ़ाइल सही नहीं है
+File size must not exceed 1 MB	फ़ाइल 1 MB से बड़ी नहीं होनी चाहिए
+File name is invalid	फ़ाइल नाम सही नहीं है
+Only pdf, jpg, jpeg, png and svg files are allowed	केवल pdf, jpg, jpeg, png और svg फ़ाइलें चल सकती हैं
+Asset upload to S3 failed: {}	फ़ाइल अपलोड नहीं हुई: {}
+Company details fetched successfully.	कंपनी की जानकारी मिल गई।
+Failed to fetch company details.	कंपनी की जानकारी नहीं मिल सकी।
+Failed to fetch departments	विभाग नहीं मिल सके
+department found	विभाग मिल गया
+Failed to fetch department	विभाग नहीं मिल सका
+please use different Department code,this code is already present	कोई दूसरा विभाग कोड डालें, यह कोड पहले से है
+Failed to update department	विभाग अपडेट नहीं हो सका
+Failed to delete department	विभाग हटाया नहीं जा सका
+Department already exists, cannot create duplicate!	विभाग पहले से है, दोबारा नहीं बन सकता!
+Failed to create department	विभाग नहीं बन सका
+Staff ID is mandatory	स्टाफ ज़रूरी है
+No active staff found with staff ID: {}	स्टाफ {} चालू नहीं मिला
+Driver creation failed	ड्राइवर नहीं जुड़ सका
+Driver is {} and cannot be assigned	ड्राइवर {} है और तय नहीं किया जा सकता
+Vehicle is {} and cannot be assigned	गाड़ी {} है और तय नहीं की जा सकती
+Driver is already assigned to vehicle {}. Unassign first.	ड्राइवर पहले से गाड़ी {} पर है। पहले उसे हटाएँ।
+Vehicle is already assigned to driver {}. Unassign first.	गाड़ी पहले से ड्राइवर {} को दी गई है। पहले उसे हटाएँ।
+Failed to fetch permissions	अनुमतियाँ नहीं मिल सकीं
+Permission found	अनुमति मिल गई
+Failed to fetch Permission	अनुमति नहीं मिल सकी
+please use different Permission code,this code is already present	कोई दूसरा अनुमति कोड डालें, यह कोड पहले से है
+Failed to update Permission	अनुमति अपडेट नहीं हो सकी
+Failed to delete Permission	अनुमति हटाई नहीं जा सकी
+Permission already exists, cannot create duplicate!	अनुमति पहले से है, दोबारा नहीं बन सकती!
+Failed to create Permission	अनुमति नहीं बन सकी
+Failed to fetch roles	रोल नहीं मिल सके
+Role found	रोल मिल गया
+Failed to fetch role	रोल नहीं मिल सका
+System roles can only be changed by the super admin	सिस्टम रोल केवल सुपर एडमिन बदल सकता है
+Cannot update a role belonging to another company	दूसरी कंपनी का रोल नहीं बदला जा सकता
+please use different Role code,this code is already present	कोई दूसरा रोल कोड डालें, यह कोड पहले से है
+Failed to update role	रोल अपडेट नहीं हो सका
+System roles can only be deleted by the super admin	सिस्टम रोल केवल सुपर एडमिन हटा सकता है
+Cannot delete a role belonging to another company	दूसरी कंपनी का रोल नहीं हटाया जा सकता
+Failed to delete role	रोल हटाया नहीं जा सका
+Role already exists, cannot create duplicate!	रोल पहले से है, दोबारा नहीं बन सकता!
+Failed to create role	रोल नहीं बन सका
+Truck type is mandatory	ट्रक का प्रकार ज़रूरी है
+Truck type already exists: {}	ट्रक का प्रकार पहले से है: {}
+Vehicle not found: {}	गाड़ी नहीं मिली: {}
+Failed to create vehicle	गाड़ी नहीं जुड़ सकी
+Shift ID is required for inventory item.	सामान के लिए शिफ्टिंग ज़रूरी है।
+Shift inventory item created successfully!	सामान जुड़ गया!
+An unexpected error occurred while creating the inventory item.	सामान जोड़ते समय गड़बड़ी हुई।
+Shift inventory items retrieved successfully!	सामान की सूची मिल गई!
+An unexpected error occurred while retrieving inventory items.	सामान की सूची लाते समय गड़बड़ी हुई।
+Shift inventory item deleted successfully!	सामान हटा दिया गया!
+An unexpected error occurred while deleting inventory item.	सामान हटाते समय गड़बड़ी हुई।
+Bulk shift inventory items created successfully!	सारे सामान जुड़ गए!
+An unexpected error occurred while creating bulk inventory items.	सामान जोड़ते समय गड़बड़ी हुई।
+Shift inventory item found successfully!	सामान मिल गया!
+An unexpected error occurred while retrieving the inventory item.	सामान लाते समय गड़बड़ी हुई।
+Shift inventory item updated successfully!	सामान अपडेट हो गया!
+An unexpected error occurred while updating the inventory item.	सामान अपडेट करते समय गड़बड़ी हुई।
+Shift inventory item status updated successfully!	सामान की स्थिति अपडेट हो गई!
+An unexpected error occurred while updating the item status.	सामान की स्थिति अपडेट करते समय गड़बड़ी हुई।
+File size limit exceeds. Please provide document within {}MB	फ़ाइल बहुत बड़ी है। {}MB तक का दस्तावेज़ दें
+Exception While reading CSV file: {}	CSV फ़ाइल पढ़ते समय गड़बड़ी: {}
+Files are empty	फ़ाइलें खाली हैं
+Invalid file name	फ़ाइल नाम सही नहीं है
+Invalid file path	फ़ाइल का पाथ सही नहीं है
+Could not store files	फ़ाइलें सेव नहीं हो सकीं
+Voucher cancelled	वाउचर रद्द हुआ
+Enter the voucher details.	वाउचर की जानकारी डालें।
+The voucher date can't be in the future.	वाउचर की तारीख आगे की नहीं हो सकती।
+Choose what the payment is for.	भुगतान किस लिए है, चुनें।
+Enter who was paid.	भुगतान किसे किया, डालें।
+The amount is too large.	राशि बहुत ज़्यादा है।
+Write what the payment was for.	भुगतान किस लिए था, लिखें।
+This voucher is already cancelled.	यह वाउचर पहले से रद्द है।
+Add a note on why the voucher is cancelled.	वाउचर रद्द करने का कारण लिखें।

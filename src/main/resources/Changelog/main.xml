@@ -36,5 +36,6 @@
     <include file="classpath:Changelog/i18n.changelog.xml"/>
     <include file="classpath:Changelog/g3-templates.changelog.xml"/>
     <include file="classpath:Changelog/g4-documents.changelog.xml"/>
+    <include file="classpath:Changelog/g5-languages.changelog.xml"/>
 
 </databaseChangeLog>
