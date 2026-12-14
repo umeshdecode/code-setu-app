@@ -572,4 +572,54 @@
         </update>
     </changeSet>
 
+    <!-- One saved look (accent color + which fields show) per card owner: COMPANY (the single,
+     shared card every staff member sees) or STAFF (a staff member's own personal card). -->
+    <changeSet id="BUSINESS_CARD_CONFIG_20261214_01" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not>
+                <tableExists tableName="tblm_business_card_config"/>
+            </not>
+        </preConditions>
+        <createTable tableName="tblm_business_card_config">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="owner_type" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="owner_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="accent_color" type="VARCHAR(9)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="visible_fields" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+            <column name="created_by" type="BIGINT"/>
+        </createTable>
+        <addUniqueConstraint tableName="tblm_business_card_config"
+                             columnNames="owner_type, owner_id"
+                             constraintName="UK_bcc_owner"/>
+        <createIndex tableName="tblm_business_card_config" indexName="IDX_bcc_owner">
+            <column name="owner_type"/>
+            <column name="owner_id"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- Card layout choice (DIAGONAL / BORDERED / BLOCK), alongside the existing accent color. -->
+    <changeSet id="BUSINESS_CARD_CONFIG_TEMPLATE_20261215_01" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not>
+                <columnExists tableName="tblm_business_card_config" columnName="template"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="tblm_business_card_config">
+            <column name="template" type="VARCHAR(30)" defaultValue="DIAGONAL">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
 </databaseChangeLog>
