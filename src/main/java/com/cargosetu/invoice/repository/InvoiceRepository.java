@@ -28,4 +28,9 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
     List<Invoice> findOpen(@Param("companyId") Integer companyId);
 
     List<Invoice> findByInvoiceIdIn(Collection<Long> ids);
+
+    /** Invoices of a move, or made from one quotation (Phase G6 bill-for-claim pack). */
+    List<Invoice> findByCompanyIdAndShiftingIdAndIsDeleteFalseOrderByInvoiceDateAsc(Integer companyId, Long shiftingId);
+
+    List<Invoice> findByCompanyIdAndQuotationIdAndIsDeleteFalseOrderByInvoiceDateAsc(Integer companyId, Long quotationId);
 }

@@ -74,6 +74,15 @@ public final class OptionLists {
     public static final String VEHICLE_CHECK_RESULT = "VEHICLE_CHECK_RESULT";
     public static final String VEHICLE_DAMAGE_TYPE = "VEHICLE_DAMAGE_TYPE";
     public static final String SURVEY_ROOM = "SURVEY_ROOM";
+    // Phase G6
+    public static final String RUN_SHEET_RESULT = "RUN_SHEET_RESULT";
+    public static final String FLEET_DOC_TYPE = "FLEET_DOC_TYPE";
+    public static final String FLEET_DOC_STATE = "FLEET_DOC_STATE";
+    public static final String CLAIM_STATUS = "CLAIM_STATUS";
+    public static final String TRANSIT_COVER_TYPE = "TRANSIT_COVER_TYPE";
+    public static final String AGREEMENT_CLAUSE = "AGREEMENT_CLAUSE";
+    public static final String AGREEMENT_STATUS = "AGREEMENT_STATUS";
+    public static final String CLAIM_PACK_PART = "CLAIM_PACK_PART";
 
     private OptionLists() {
     }

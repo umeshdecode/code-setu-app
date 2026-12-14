@@ -195,6 +195,42 @@ public final class TestOptionLists {
         add(lists, OptionLists.INVOICE_RULE, "CANCEL_SAME_DAY", false, "{\"value\":true}");
         add(lists, OptionLists.INVOICE_RULE, "DEFAULT_TERMS", false, "{\"value\":\"Pay by the due date.\"}");
 
+        // Phase G6
+        add(lists, OptionLists.DOCUMENT_TYPE, "RUN_SHEET", false, "{\"yearly\":false,\"separator\":\"-DRS-\"}");
+        add(lists, OptionLists.RUN_SHEET_RESULT, "PENDING", "Pending", "{\"color\":\"#6b7280\"}");
+        add(lists, OptionLists.RUN_SHEET_RESULT, "DELIVERED", "Delivered", "{\"color\":\"#15803d\",\"delivered\":true,\"podCondition\":\"OK\"}");
+        add(lists, OptionLists.RUN_SHEET_RESULT, "DELIVERED_DAMAGED", "Delivered with damage", "{\"color\":\"#b45309\",\"delivered\":true,\"podCondition\":\"DAMAGED\",\"needsNote\":true}");
+        add(lists, OptionLists.RUN_SHEET_RESULT, "NOT_AVAILABLE", "Consignee not available", "{\"color\":\"#1d4ed8\"}");
+        add(lists, OptionLists.RUN_SHEET_RESULT, "REFUSED", "Refused by consignee", "{\"color\":\"#b91c1c\",\"needsNote\":true}");
+        add(lists, OptionLists.FLEET_DOC_TYPE, "RC", "Registration certificate (RC)", "{\"required\":true,\"expires\":true}");
+        add(lists, OptionLists.FLEET_DOC_TYPE, "INSURANCE", "Insurance", "{\"required\":true,\"expires\":true,\"vehicleField\":\"insurance\"}");
+        add(lists, OptionLists.FLEET_DOC_TYPE, "PERMIT", "State permit", "{\"required\":true,\"expires\":true}");
+        add(lists, OptionLists.FLEET_DOC_TYPE, "NATIONAL_PERMIT", "National permit", "{\"expires\":true}");
+        add(lists, OptionLists.FLEET_DOC_TYPE, "PUC", "Pollution (PUC)", "{\"required\":true,\"expires\":true,\"warnDays\":15,\"vehicleField\":\"pollution\"}");
+        add(lists, OptionLists.FLEET_DOC_TYPE, "DRIVING_LICENCE", "Driving licence", "{\"driver\":true,\"expires\":true}");
+        add(lists, OptionLists.FLEET_DOC_STATE, "EXPIRED", "Expired", "{\"color\":\"#b91c1c\"}");
+        add(lists, OptionLists.FLEET_DOC_STATE, "DUE_SOON", "Due soon", "{\"color\":\"#b45309\"}");
+        add(lists, OptionLists.FLEET_DOC_STATE, "MISSING", "Missing", "{\"color\":\"#6b7280\"}");
+        add(lists, OptionLists.FLEET_DOC_STATE, "VALID", "Valid", "{\"color\":\"#15803d\"}");
+        add(lists, OptionLists.FLEET_DOC_STATE, "NO_EXPIRY", "No expiry", null);
+        add(lists, OptionLists.CLAIM_STATUS, "FILED", "Open", null);
+        add(lists, OptionLists.CLAIM_STATUS, "SETTLED", "Settled", null);
+        add(lists, OptionLists.CLAIM_STATUS, "REJECTED", "Rejected", null);
+        add(lists, OptionLists.VOUCHER_TYPE, "CLAIM_SETTLEMENT", false, null);
+        add(lists, OptionLists.TRANSIT_COVER_TYPE, "ALL_RISK", "All risks", "{\"rate\":3,\"gst\":18,\"minPremium\":500}");
+        add(lists, OptionLists.TRANSIT_COVER_TYPE, "TOTAL_LOSS", "Total loss only", "{\"rate\":0.75,\"gst\":18,\"minPremium\":200}");
+        lists.get(OptionLists.TRANSIT_COVER_TYPE).get(0).setIsDefault(true);
+        lists.get(OptionLists.TRANSIT_COVER_TYPE).get(0).setDescription("Covers loss or damage to the goods from any outside cause during the transit, including handling, loading and unloading.");
+        add(lists, OptionLists.AGREEMENT_STATUS, "PENDING", "Waiting for signature", null);
+        add(lists, OptionLists.AGREEMENT_STATUS, "SIGNED", "Signed", null);
+        add(lists, OptionLists.AGREEMENT_CLAUSE, "PAYMENT", "Payment", null);
+        add(lists, OptionLists.AGREEMENT_CLAUSE, "LIABILITY", "Liability and insurance", null);
+        lists.get(OptionLists.AGREEMENT_CLAUSE).get(0).setDescription("The customer will pay the advance before packing starts and the balance before the goods are unloaded, unless agreed otherwise in writing.");
+        lists.get(OptionLists.AGREEMENT_CLAUSE).get(1).setDescription("Goods are carried at owner's risk unless transit insurance is taken. Any claim must be made in writing within 7 days of delivery, and is limited to the declared value.");
+        for (String part : List.of("SERVICE_AGREEMENT", "QUOTATION", "PACKING_LIST", "GOODS_DECLARATION", "LR", "TRANSIT_INSURANCE", "INVOICE", "RECEIPT")) {
+            add(lists, OptionLists.CLAIM_PACK_PART, part, part.charAt(0) + part.substring(1).toLowerCase().replace('_', ' '), null);
+        }
+
         OptionCatalog catalog = mock(OptionCatalog.class);
         lenient().when(catalog.activeList(anyString()))
                 .thenAnswer(inv -> lists.getOrDefault(inv.getArgument(0, String.class), List.of()));
