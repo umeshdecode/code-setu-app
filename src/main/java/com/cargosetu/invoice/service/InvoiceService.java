@@ -91,6 +91,10 @@ public class InvoiceService {
     private final QuotationTaxService tax;
     private final ChargeHeadService chargeHeads;
     private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+    /** DOCUMENT_TYPE code whose series numbers proforma invoices. */
+    static final String PROFORMA_DOC_TYPE = "PROFORMA";
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.cargosetu.links.DocumentLinkService links;
 
     public InvoiceService(InvoiceRepository repository, PaymentRepository paymentRepository,
                           CompanyRepository companyRepository, CustomerRepository customerRepository,
@@ -130,12 +134,22 @@ public class InvoiceService {
     public Page<InvoiceData> list(LoggedInUser user, String status, String paymentStatus, Long customerId,
                                   Long shiftingId, Long quotationId, Long lrId, String q, LocalDate from,
                                   LocalDate to, int page, int size) {
+        return list(user, status, paymentStatus, customerId, shiftingId, quotationId, lrId, q, from, to, page, size, false);
+    }
+
+    /** Same, for proforma invoices when {@code proforma} is true, else tax invoices and bills only. */
+    @Transactional(readOnly = true)
+    public Page<InvoiceData> list(LoggedInUser user, String status, String paymentStatus, Long customerId,
+                                  Long shiftingId, Long quotationId, Long lrId, String q, LocalDate from,
+                                  LocalDate to, int page, int size, boolean proforma) {
         Integer companyId = user.getCompanyId();
         LocalDate today = today();
         Specification<Invoice> spec = (root, query, cb) -> {
             List<Predicate> p = new ArrayList<>();
             p.add(cb.equal(root.get("companyId"), companyId));
             p.add(cb.isFalse(root.get("isDelete")));
+            p.add(proforma ? cb.isTrue(root.get("proforma"))
+                    : cb.or(cb.isNull(root.get("proforma")), cb.isFalse(root.get("proforma"))));
             if (StringUtils.hasText(paymentStatus)) {
                 switch (paymentStatus) {
                     case InvoiceStatus.PAY_UNPAID -> p.add(cb.equal(root.get("status"), InvoiceStatus.ISSUED));
@@ -411,10 +425,97 @@ public class InvoiceService {
         inv.setUuid(UUID.randomUUID().toString());
         inv.setCreatedBy(user.getStaffId());
         inv.setCreatedAt(LocalDateTime.now());
+        inv.setProforma(Boolean.TRUE.equals(data.getProforma()));
         apply(data, inv, company, user, null, true);
         calc(inv, company);
         inv.setUpdatedAt(LocalDateTime.now());
-        return toData(repository.save(inv));
+        Invoice saved = repository.save(inv);
+        if (links != null && saved.getQuotationId() != null) {
+            links.link(saved.getCompanyId(), com.cargosetu.links.DocType.QUOTATION, saved.getQuotationId(),
+                    linkType(saved), saved.getInvoiceId());
+        }
+        return toData(saved);
+    }
+
+    /** INVOICE or PROFORMA, the document type of this record in tbl_document_link. */
+    static String linkType(Invoice inv) {
+        return inv.isProformaInvoice() ? com.cargosetu.links.DocType.PROFORMA : com.cargosetu.links.DocType.INVOICE;
+    }
+
+    /**
+     * Makes a draft tax invoice from an issued proforma, with the same party, lines and LRs. The
+     * proforma is marked converted and both are linked. The new draft is issued the usual way.
+     */
+    @Transactional
+    public InvoiceData convert(LoggedInUser user, String uuid) {
+        Invoice pf = load(user, uuid);
+        if (!pf.isProformaInvoice()) throw new IllegalArgumentException("Only a proforma invoice can be converted.");
+        if (InvoiceStatus.DRAFT.equals(pf.getStatus())) throw new IllegalArgumentException("Issue the proforma before converting it.");
+        if (InvoiceStatus.CONVERTED.equals(pf.getStatus())) {
+            throw new IllegalArgumentException("This proforma is already converted to an invoice.");
+        }
+        if (InvoiceStatus.CANCELLED.equals(pf.getStatus())) throw new IllegalArgumentException("A cancelled proforma can't be converted.");
+        Company company = company(user);
+        checkModule(company);
+        if (!pf.getLrIds().isEmpty() && !repository.findActiveByLrIds(pf.getLrIds()).isEmpty()) {
+            throw new IllegalArgumentException("Some LRs on this proforma are already on another invoice.");
+        }
+        Invoice inv = blank(company);
+        inv.setUuid(UUID.randomUUID().toString());
+        inv.setCreatedBy(user.getStaffId());
+        inv.setCreatedAt(LocalDateTime.now());
+        inv.setProforma(false);
+        inv.setProformaId(pf.getInvoiceId());
+        inv.setSourceType(pf.getSourceType());
+        inv.setQuotationId(pf.getQuotationId());
+        inv.setShiftingId(pf.getShiftingId());
+        inv.setBranchId(pf.getBranchId());
+        inv.setCustomerId(pf.getCustomerId());
+        inv.setBillTo(Parties.copy(pf.getBillTo()));
+        inv.setFromCity(pf.getFromCity());
+        inv.setFromStateCode(pf.getFromStateCode());
+        inv.setToCity(pf.getToCity());
+        inv.setToStateCode(pf.getToStateCode());
+        inv.setDeclaredValue(pf.getDeclaredValue());
+        inv.setGstPayer(pf.getGstPayer());
+        inv.setGstMode(pf.getGstMode());
+        inv.setCommonGstRate(pf.getCommonGstRate());
+        inv.setDiscountPercent(pf.getDiscountPercent());
+        inv.setDiscountAmount(pf.getDiscountAmount());
+        inv.setTerms(pf.getTerms());
+        inv.setNotes(pf.getNotes());
+        inv.getLrIds().addAll(pf.getLrIds());
+        List<InvoiceLine> lines = new ArrayList<>();
+        for (InvoiceLine l : pf.getLines()) {
+            InvoiceLine c = new InvoiceLine();
+            c.setChargeCode(l.getChargeCode());
+            c.setDescription(l.getDescription());
+            c.setSacCode(l.getSacCode());
+            c.setRateBasis(l.getRateBasis());
+            c.setQuantity(l.getQuantity());
+            c.setRate(l.getRate());
+            c.setGstRate(l.getGstRate());
+            c.setGstApplicable(l.getGstApplicable());
+            c.setLrId(l.getLrId());
+            lines.add(c);
+        }
+        inv.replaceLines(lines);
+        calc(inv, company);
+        inv.setUpdatedAt(LocalDateTime.now());
+        Invoice saved = repository.save(inv);
+        pf.setStatus(InvoiceStatus.CONVERTED);
+        pf.setConvertedInvoiceId(saved.getInvoiceId());
+        pf.setUpdatedAt(LocalDateTime.now());
+        repository.save(pf);
+        if (links != null) {
+            links.link(company.getCompanyId(), com.cargosetu.links.DocType.PROFORMA, pf.getInvoiceId(),
+                    com.cargosetu.links.DocType.INVOICE, saved.getInvoiceId());
+            if (saved.getQuotationId() != null) {
+                links.link(company.getCompanyId(), com.cargosetu.links.DocType.QUOTATION, saved.getQuotationId(),
+                        com.cargosetu.links.DocType.INVOICE, saved.getInvoiceId());
+            }
+        }
+        return toData(saved);
     }
 
     /** Edits a draft. An issued invoice is never edited; it is cancelled or corrected with a note. */
@@ -452,6 +553,20 @@ public class InvoiceService {
         inv.setDocKind(docKind(company));
         calc(inv, company);
         checkReadyToIssue(inv, company);
+        if (inv.isProformaInvoice()) {
+            // A proforma gets its own number and is never open for payment or advances.
+            inv.setInvoiceNo(numberService.nextNumber(company.getCompanyId(), PROFORMA_DOC_TYPE));
+            inv.setStatus(InvoiceStatus.PROFORMA);
+            inv.setIssuedAt(LocalDateTime.now());
+            if (!StringUtils.hasText(inv.getTerms())) inv.setTerms(defaultTerms(company));
+            inv.setGtaTaxMode(company.getGtaTaxMode());
+            inv.setCompanySnapshot(json(companySnapshot(company)));
+            inv.setAmountReceived(BigDecimal.ZERO);
+            inv.setAmountCredited(BigDecimal.ZERO);
+            inv.setBalanceDue(inv.getGrandTotal());
+            inv.setUpdatedAt(LocalDateTime.now());
+            return toData(repository.save(inv));
+        }
 
         Customer customer = inv.getCustomerId() == null ? null : customerRepository.findById(inv.getCustomerId()).orElse(null);
         if (!confirm) {
@@ -514,6 +629,8 @@ public class InvoiceService {
     String cancelBlocker(Invoice inv) {
         if (InvoiceStatus.DRAFT.equals(inv.getStatus())) return "A draft is deleted, not cancelled.";
         if (InvoiceStatus.CANCELLED.equals(inv.getStatus())) return "This invoice is already cancelled.";
+        if (InvoiceStatus.CONVERTED.equals(inv.getStatus())) return "This proforma is already converted to an invoice. Cancel the invoice instead.";
+        if (inv.isProformaInvoice()) return null;
         if (nz(inv.getAmountReceived()).signum() > 0) {
             return "Money has been received against this invoice. Cancel or move its receipts first.";
         }
@@ -864,7 +981,17 @@ public class InvoiceService {
         d.setInvoiceId(inv.getInvoiceId());
         d.setUuid(inv.getUuid());
         d.setDocKind(inv.getDocKind());
-        d.setDocKindLabel(label(OptionLists.INVOICE_KIND, inv.getDocKind()));
+        d.setDocKindLabel(inv.isProformaInvoice() ? label(OptionLists.DOCUMENT_TYPE, PROFORMA_DOC_TYPE)
+                : label(OptionLists.INVOICE_KIND, inv.getDocKind()));
+        d.setProforma(inv.isProformaInvoice());
+        if (inv.getProformaId() != null) repository.findById(inv.getProformaId()).ifPresent(p -> {
+            d.setProformaUuid(p.getUuid());
+            d.setProformaNo(p.getInvoiceNo());
+        });
+        if (inv.getConvertedInvoiceId() != null) repository.findById(inv.getConvertedInvoiceId()).ifPresent(c -> {
+            d.setConvertedInvoiceUuid(c.getUuid());
+            d.setConvertedInvoiceNo(displayNo(c));
+        });
         d.setInvoiceNo(inv.getInvoiceNo());
         d.setDisplayNo(displayNo(inv));
         d.setInvoiceDate(inv.getInvoiceDate());
@@ -1025,6 +1152,13 @@ public class InvoiceService {
         JsonNode kindMeta = options.meta(OptionLists.INVOICE_KIND, inv.getDocKind());
         m.put("title", kindMeta.path("title").asText(InvoiceStatus.KIND_BILL.equals(inv.getDocKind()) ? "BILL"
                 : InvoiceStatus.KIND_BILL_OF_SUPPLY.equals(inv.getDocKind()) ? "BILL OF SUPPLY" : "TAX INVOICE"));
+        m.put("proforma", inv.isProformaInvoice());
+        m.put("proformaNote", null);
+        if (inv.isProformaInvoice()) {
+            m.put("title", "PROFORMA INVOICE");
+            m.put("proformaNote", "This is a proforma invoice, not a tax invoice. A tax invoice will be issued on billing.");
+            m.put("paid", false);
+        }
         m.put("billOfSupply", InvoiceStatus.isNonTax(inv.getDocKind()));
         m.put("plainBill", InvoiceStatus.KIND_BILL.equals(inv.getDocKind()));
         m.put("fromStateName", options.stateName(inv.getFromStateCode()));
@@ -1142,6 +1276,61 @@ public class InvoiceService {
         vars.put("copies", copies);
         vars.put("upiQrBase64", upiQr);
         vars.put("einvoiceQrBase64", StringUtils.hasText(inv.getSignedQr()) ? QrCodes.pngBase64(inv.getSignedQr(), 300) : null);
+        return vars;
+    }
+
+    /**
+     * Variables for the freight bill (G4b): the invoice variables plus one row per LR with its parties,
+     * packages, weight and the amount billed for it, and the charges not tied to an LR.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> freightBillVariables(Invoice inv) {
+        if (inv.getLrIds().isEmpty()) throw new IllegalArgumentException("A freight bill lists LRs; this invoice has none. Use the invoice PDF.");
+        Map<String, Object> vars = new HashMap<>(templateVariables(inv, List.of()));
+        Map<Long, BigDecimal> billed = new HashMap<>();
+        List<Map<String, Object>> other = new ArrayList<>();
+        for (InvoiceLine l : inv.getLines()) {
+            BigDecimal value = l.getTaxableValue() != null ? l.getTaxableValue() : nz(l.getAmount());
+            if (l.getLrId() != null) {
+                billed.merge(l.getLrId(), value, BigDecimal::add);
+            } else {
+                Map<String, Object> o = new HashMap<>();
+                o.put("description", l.getDescription());
+                o.put("amount", value);
+                other.add(o);
+            }
+        }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        BigDecimal totalBilled = BigDecimal.ZERO;
+        int packages = 0;
+        BigDecimal weight = BigDecimal.ZERO;
+        int serial = 0;
+        for (LorryReceipt lr : lrRepository.findByLrIdIn(inv.getLrIds()).stream()
+                .sorted(Comparator.comparing(LorryReceipt::getLrDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(LorryReceipt::getLrId)).toList()) {
+            Map<String, Object> row = new HashMap<>();
+            BigDecimal w = lr.getTotalChargedWeight() != null ? lr.getTotalChargedWeight() : lr.getTotalActualWeight();
+            BigDecimal amount = billed.getOrDefault(lr.getLrId(), BigDecimal.ZERO);
+            row.put("serial", ++serial);
+            row.put("lrNo", lr.getLrNo());
+            row.put("lrDate", fmt(lr.getLrDate()));
+            row.put("from", lr.getFromCity());
+            row.put("to", lr.getToCity());
+            row.put("vehicleNo", lr.getVehicleNo());
+            row.put("consignor", lr.getConsignor() == null ? null : lr.getConsignor().getName());
+            row.put("consignee", lr.getConsignee() == null ? null : lr.getConsignee().getName());
+            row.put("invoiceRef", lr.getEwayBillNo());
+            row.put("packages", lr.getTotalPackages());
+            row.put("weight", w);
+            row.put("amount", amount);
+            rows.add(row);
+            totalBilled = totalBilled.add(amount);
+            if (lr.getTotalPackages() != null) packages += lr.getTotalPackages();
+            if (w != null) weight = weight.add(w);
+        }
+        vars.put("freightLrs", rows);
+        vars.put("freightOther", other);
+        vars.put("freightTotals", Map.of("lrCount", rows.size(), "packages", packages, "weight", weight, "billed", totalBilled));
         return vars;
     }
 

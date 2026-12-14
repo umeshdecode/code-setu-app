@@ -315,3 +315,151 @@ Box no.	बॉक्स नं.
 FRAGILE · HANDLE WITH CARE	नाज़ुक · सावधानी से उठाएं
 FRAGILE	नाज़ुक
 MSME	MSME
+PROFORMA INVOICE	प्रोफॉर्मा इनवॉइस
+This is a proforma invoice, not a tax invoice. A tax invoice will be issued on billing.	यह प्रोफॉर्मा इनवॉइस है, टैक्स इनवॉइस नहीं। बिलिंग पर टैक्स इनवॉइस जारी किया जाएगा।
+Delivery receipt	डिलीवरी रसीद
+DELIVERY RECEIPT	डिलीवरी रसीद
+LR date	बिल्टी तारीख
+Condition on delivery	डिलीवरी पर माल की हालत
+Received all packages in good condition.	सभी पैकेज अच्छी हालत में प्राप्त हुए।
+Received with the shortage or damage listed below.	नीचे लिखी कमी या नुकसान के साथ प्राप्त हुआ।
+Shortage / damage	कमी / नुकसान
+Delivery receipt {} for LR {}	डिलीवरी रसीद {} बिल्टी {} के लिए
+Payment voucher	भुगतान वाउचर
+PAYMENT VOUCHER	भुगतान वाउचर
+Voucher no.	वाउचर नं.
+Paid to	किसे भुगतान
+Paid for	भुगतान किस लिए
+Narration	विवरण
+Received the above amount	ऊपर लिखी राशि प्राप्त की
+Approved by	स्वीकृतकर्ता
+This is a computer generated voucher.	यह कंप्यूटर से बना वाउचर है।
+Voucher {} · amounts in Indian Rupees	वाउचर {} · राशि भारतीय रुपये में
+FREIGHT BILL	भाड़ा बिल
+From → To	कहाँ से → कहाँ तक
+Consignor / consignee	प्रेषक / प्राप्तकर्ता
+Freight bill {} · amounts in Indian Rupees	भाड़ा बिल {} · राशि भारतीय रुपये में
+LORRY HIRE SLIP	लॉरी भाड़ा पर्ची
+Truck owner	ट्रक मालिक
+Broker	ब्रोकर
+Trip	ट्रिप
+Deductions	कटौती
+No deductions.	कोई कटौती नहीं।
+Payments	भुगतान
+Settlement	हिसाब
+Less: advance	घटाएँ: एडवांस
+Less: deductions	घटाएँ: कटौती
+Less: paid	घटाएँ: भुगतान किया
+Settled on {}	{} को हिसाब पूरा
+Owner / broker signature	मालिक / ब्रोकर के हस्ताक्षर
+Received the hire as settled above	ऊपर के हिसाब से भाड़ा प्राप्त किया
+This is a computer generated slip.	यह कंप्यूटर से बनी पर्ची है।
+Hire slip for challan {} · amounts in Indian Rupees	चालान {} की भाड़ा पर्ची · राशि भारतीय रुपये में
+TRIP SHEET	ट्रिप शीट
+Running	चलना
+Start km	शुरुआती किमी
+End km	अंतिम किमी
+Distance (km)	दूरी (किमी)
+Diesel (litres)	डीज़ल (लीटर)
+Mileage (km per litre)	माइलेज (किमी प्रति लीटर)
+No LRs on this trip.	इस ट्रिप में कोई बिल्टी नहीं।
+Expenses	खर्च
+No vouchers on this trip.	इस ट्रिप पर कोई वाउचर नहीं।
+Trip result	ट्रिप का नतीजा
+Freight income	भाड़ा आमदनी
+Less: lorry hire	घटाएँ: लॉरी भाड़ा
+Less: expenses	घटाएँ: खर्च
+Profit	मुनाफ़ा
+Loss	घाटा
+Hired	किराये का
+Own	अपना
+Driver's signature	ड्राइवर के हस्ताक्षर
+Checked by	जाँचकर्ता
+This is a computer generated trip sheet.	यह कंप्यूटर से बनी ट्रिप शीट है।
+Trip sheet for challan {} · amounts in Indian Rupees	चालान {} की ट्रिप शीट · राशि भारतीय रुपये में
+# G4c: goods declaration, vehicle condition report, survey link
+Goods declaration	सामान घोषणा पत्र
+GOODS DECLARATION	सामान घोषणा पत्र
+Declaration no.	घोषणा नं.
+Moving from	कहाँ से
+Moving to	कहाँ तक
+Declaration by the customer	ग्राहक की घोषणा
+The goods do not include cash, jewellery, valuable documents, firearms, explosives, inflammable, illegal or banned articles.	इस सामान में नकद, गहने, कीमती कागज़ात, हथियार, विस्फोटक, ज्वलनशील, गैर-कानूनी या प्रतिबंधित वस्तुएँ नहीं हैं।
+The values below are my own estimate of the present value of the goods.	नीचे दी गई कीमतें सामान की आज की कीमत का मेरा अपना अनुमान हैं।
+The goods are carried at owner's risk. I was offered transit insurance, and any claim is limited as per the terms of the company.	सामान मालिक के जोखिम पर ले जाया जा रहा है। मुझे ट्रांज़िट बीमा का विकल्प दिया गया था, और कोई भी दावा कंपनी की शर्तों के अनुसार सीमित है।
+The goods are carried at carrier's risk up to the declared value, as per the terms of the company.	कंपनी की शर्तों के अनुसार, घोषित कीमत तक सामान ट्रांसपोर्टर के जोखिम पर ले जाया जा रहा है।
+I, {}, declare that the goods listed below are my used household goods and personal effects, for my own use and not for sale.	मैं, {}, घोषणा करता/करती हूँ कि नीचे लिखा सामान मेरा इस्तेमाल किया हुआ घरेलू और निजी सामान है, मेरे अपने उपयोग के लिए है और बिक्री के लिए नहीं है।
+Value / pc	कीमत / नग
+Condition	हालत
+Total declared value	कुल घोषित कीमत
+Declared by	घोषणा करने वाला
+Place	स्थान
+Signed	हस्ताक्षर
+Customer's signature	ग्राहक के हस्ताक्षर
+This is a computer generated document.	यह कंप्यूटर से बना दस्तावेज़ है।
+Goods declaration {}	सामान घोषणा पत्र {}
+Vehicle condition report	गाड़ी स्थिति रिपोर्ट
+VEHICLE CONDITION REPORT	गाड़ी स्थिति रिपोर्ट
+Vehicle condition report {}	गाड़ी स्थिति रिपोर्ट {}
+Report no.	रिपोर्ट नं.
+Checked on	जाँच का समय
+Stage	चरण
+Colour	रंग
+Registration no.	रजिस्ट्रेशन नं.
+Chassis	चेसिस
+Odometer	ओडोमीटर
+Keys	चाबियाँ
+Fuel	ईंधन
+Damage marks	नुकसान के निशान
+Rear	पीछे
+Front	आगे
+Damage found	मिला नुकसान
+No damage marked.	कोई नुकसान नहीं लिखा गया।
+Checklist	जाँच सूची
+Photos	फ़ोटो
+Checked by (our staff)	जाँच करने वाला (हमारा स्टाफ़)
+The customer agrees that the condition above is how the vehicle was handed over. Damage not noted here is not accepted later.	ग्राहक सहमत है कि गाड़ी ऊपर लिखी हालत में सौंपी गई। यहाँ न लिखा गया नुकसान बाद में नहीं माना जाएगा।
+{} more photos in the app	ऐप में {} और फ़ोटो
+{} km	{} km
+List your goods	अपने सामान की सूची बनाएँ
+Add each item you want moved, room by room. We use this list to prepare your quotation.	जो भी सामान ले जाना है, कमरे के हिसाब से जोड़ें। इसी सूची से आपका कोटेशन बनेगा।
+1. Choose the room	1. कमरा चुनें
+2. Add an item	2. सामान जोड़ें
+Sofa, bed, fridge...	सोफ़ा, बेड, फ्रिज...
+Quantity	संख्या
+Value of one piece (₹, optional)	एक नग की कीमत (₹, ज़रूरी नहीं)
+Add to list	सूची में जोड़ें
+Your list	आपकी सूची
+Nothing added yet.	अभी कुछ नहीं जोड़ा।
+Anything else we should know? (optional)	और कुछ बताना है? (ज़रूरी नहीं)
+Floor, lift, fragile items, dates...	मंज़िल, लिफ़्ट, नाज़ुक सामान, तारीख़...
+Send my list	मेरी सूची भेजें
+This link is not valid. Please check with the company that sent it.	यह लिंक सही नहीं है। कृपया भेजने वाली कंपनी से पूछें।
+This link has expired. Please ask the company for a new one.	इस लिंक का समय खत्म हो गया है। कृपया कंपनी से नया लिंक माँगें।
+Thank you! Your list was sent.	धन्यवाद! आपकी सूची भेज दी गई।
+The company will call you with the quotation.	कंपनी कोटेशन के साथ आपको फ़ोन करेगी।
+This list was already sent. Thank you!	यह सूची पहले ही भेजी जा चुकी है। धन्यवाद!
+Type or pick an item first.	पहले सामान लिखें या चुनें।
+Something went wrong. Please try again.	कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।
+Move for	शिफ़्टिंग:
+pcs	नग
+Too many requests. Please try again in a minute.	बहुत ज़्यादा अनुरोध। कृपया एक मिनट बाद फिर कोशिश करें।
+Add at least one item.	कम से कम एक सामान जोड़ें।
+List at least one item.	कम से कम एक सामान लिखें।
+Enter the customer's name.	ग्राहक का नाम डालें।
+Choose owner's or carrier's risk.	मालिक या ट्रांसपोर्टर का जोखिम चुनें।
+Enter the registration number.	रजिस्ट्रेशन नंबर डालें।
+Choose the move or the LR this vehicle belongs to.	यह गाड़ी किस शिफ़्टिंग या LR की है, चुनें।
+A damage mark is outside the drawing.	नुकसान का निशान चित्र के बाहर है।
+Check the odometer reading.	ओडोमीटर रीडिंग जाँचें।
+Describe the damage to the {}.	{} का नुकसान लिखें।
+Declaration saved	घोषणा पत्र सेव हो गया
+Vehicle report saved	गाड़ी रिपोर्ट सेव हो गई
+Survey link made	सर्वे लिंक बन गया
+Survey link stopped	सर्वे लिंक बंद कर दिया
+This move already has {} open survey links. Stop one first.	इस शिफ़्टिंग के {} सर्वे लिंक पहले से खुले हैं। पहले एक बंद करें।
+This link is no longer open.	यह लिंक अब खुला नहीं है।
+Move not found	शिफ़्टिंग नहीं मिली
+Survey link not found	सर्वे लिंक नहीं मिला
+Declaration not found	घोषणा पत्र नहीं मिला
+Vehicle condition report not found	गाड़ी स्थिति रिपोर्ट नहीं मिली

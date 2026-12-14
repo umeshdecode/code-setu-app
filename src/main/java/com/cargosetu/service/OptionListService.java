@@ -39,6 +39,12 @@ public class OptionListService {
         return list(listCode).stream().filter(o -> o.getCode().equals(code)).findFirst();
     }
 
+    /** The option's label, or the code itself when the option is unknown; null for a null code. */
+    public String labelOf(String listCode, String code) {
+        if (code == null) return null;
+        return find(listCode, code).map(OptionItem::getLabel).orElse(code);
+    }
+
     public boolean isValid(String listCode, String code) {
         return find(listCode, code).isPresent();
     }

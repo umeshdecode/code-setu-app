@@ -7,6 +7,10 @@ public final class InvoiceStatus {
     public static final String PARTLY_PAID = "PARTLY_PAID";
     public static final String PAID = "PAID";
     public static final String CANCELLED = "CANCELLED";
+    /** A numbered proforma invoice (never open for payment). */
+    public static final String PROFORMA = "PROFORMA";
+    /** A proforma that a tax invoice was made from. */
+    public static final String CONVERTED = "CONVERTED";
 
     public static final String KIND_TAX_INVOICE = "TAX_INVOICE";
     public static final String KIND_BILL_OF_SUPPLY = "BILL_OF_SUPPLY";

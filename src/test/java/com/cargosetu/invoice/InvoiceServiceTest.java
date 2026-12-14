@@ -71,9 +71,10 @@ class InvoiceServiceTest {
                 .filter(i -> i.getUuid().equals(inv.getArgument(0)) && !Boolean.TRUE.equals(i.getIsDelete())).findFirst());
         when(repo.findActiveByLrIds(any())).thenAnswer(inv -> {
             Collection<Long> ids = inv.getArgument(0);
-            return invoices.values().stream().filter(i -> !"CANCELLED".equals(i.getStatus())
+            return invoices.values().stream().filter(i -> !"CANCELLED".equals(i.getStatus()) && !i.isProformaInvoice()
                     && i.getLrIds().stream().anyMatch(ids::contains)).toList();
         });
+        when(repo.findById(anyLong())).thenAnswer(inv -> Optional.ofNullable(invoices.get(inv.getArgument(0, Long.class))));
         when(repo.findOpenForCustomer(anyInt(), anyLong())).thenAnswer(inv -> invoices.values().stream()
                 .filter(i -> i.getCustomerId() != null && i.getCustomerId().equals(inv.getArgument(1))
                         && ("ISSUED".equals(i.getStatus()) || "PARTLY_PAID".equals(i.getStatus())))
@@ -161,6 +162,7 @@ class InvoiceServiceTest {
         DocumentNumberService numbers = mock(DocumentNumberService.class);
         when(numbers.nextNumber(eq(5), eq("INVOICE"))).thenAnswer(inv -> "SM/26-27/000" + (invoiceNumbers++));
         when(numbers.nextNumber(eq(5), eq("RECEIPT"))).thenAnswer(inv -> "SM-R-000" + (receiptNumbers++));
+        when(numbers.nextNumber(eq(5), eq("PROFORMA"))).thenReturn("SM-PI-0001");
 
         QuotationTaxService tax = new QuotationTaxService(options);
         service = new InvoiceService(repo, payRepo, companies, customers, mock(ShiftingRepository.class), quotations,
@@ -227,6 +229,34 @@ class InvoiceServiceTest {
     }
 
     @Test
+    void proformaHasItsOwnNumberIsNeverPaidAndConvertsToADraftInvoice() {
+        InvoiceData d = service.prefill(user, "q-1", null, null, null);
+        d.setProforma(true);
+        InvoiceData draft = service.create(user, d);
+        assertTrue(draft.getProforma());
+        InvoiceData pf = service.issue(user, draft.getUuid(), false);
+        assertEquals("PROFORMA", pf.getStatus());
+        assertEquals("SM-PI-0001", pf.getInvoiceNo());
+        assertNull(pf.getPaymentStatus(), "a proforma is never open for payment");
+        assertEquals(0, invoiceNumbers - 1, "no tax invoice number used");
+
+        Map<String, Object> vars = service.templateVariables(invoices.get(pf.getInvoiceId()), List.of());
+        assertEquals("PROFORMA INVOICE", ((Map<?, ?>) vars.get("invoice")).get("title"));
+
+        InvoiceData inv = service.convert(user, pf.getUuid());
+        assertFalse(inv.getProforma());
+        assertEquals("DRAFT", inv.getStatus());
+        assertEquals(pf.getUuid(), inv.getProformaUuid());
+        assertEquals(2, inv.getLines().size());
+        money("17700", inv.getGrandTotal());
+        InvoiceData converted = service.get(user, pf.getUuid());
+        assertEquals("CONVERTED", converted.getStatus());
+        assertEquals(inv.getUuid(), converted.getConvertedInvoiceUuid());
+        assertThrows(IllegalArgumentException.class, () -> service.convert(user, pf.getUuid()));
+        assertThrows(IllegalArgumentException.class, () -> service.cancel(user, pf.getUuid(), "DATA_ENTRY_MISTAKE", null));
+    }
+
+    @Test
     void quotationBecomesInvoiceWithTheSameLines() {
         InvoiceData d = service.prefill(user, "q-1", null, null, null);
         assertEquals("QUOTATION", d.getSourceType());
@@ -258,6 +288,36 @@ class InvoiceServiceTest {
         money("0", d.getCgst());
         money("35000", d.getGrandTotal());
         assertEquals(2, d.getLrs().size());
+    }
+
+    @Test
+    void freightBillListsEveryLrWithWhatWasBilledForIt() {
+        lr(1, "CONSIGNOR", "20000");
+        lr(2, "CONSIGNOR", "15000");
+        InvoiceData issued = saveAndIssue(service.prefill(user, null, List.of("lr-1", "lr-2"), null, null));
+        Map<String, Object> vars = service.freightBillVariables(invoices.get(issued.getInvoiceId()));
+        List<?> rows = (List<?>) vars.get("freightLrs");
+        assertEquals(2, rows.size());
+        @SuppressWarnings("unchecked") Map<String, Object> first = (Map<String, Object>) rows.get(0);
+        assertEquals("LR/26-27/0001", first.get("lrNo"));
+        assertEquals("Acme Steels Pvt Ltd", first.get("consignor"));
+        money("20000", (BigDecimal) first.get("amount"));
+        @SuppressWarnings("unchecked") Map<String, Object> totals = (Map<String, Object>) vars.get("freightTotals");
+        money("35000", (BigDecimal) totals.get("billed"));
+        for (String style : BuiltInTemplatesRenderTest.STYLES) {
+            String html = renderOrFail("freight-bill", style, vars);
+            assertTrue(html.contains("FREIGHT BILL"));
+            assertTrue(html.contains("LR/26-27/0002"));
+            assertTrue(html.contains("20,000.00"));
+        }
+        try {
+            com.cargosetu.template.G3TemplateDetailsTest.writeSamples("freight-bill", "freight-bill", vars);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+        lr(3, "CONSIGNOR", "1000");
+        InvoiceData blank = service.create(user, service.prefill(user, "q-1", null, null, null));
+        assertThrows(IllegalArgumentException.class, () -> service.freightBillVariables(invoices.get(blank.getInvoiceId())));
     }
 
     @Test

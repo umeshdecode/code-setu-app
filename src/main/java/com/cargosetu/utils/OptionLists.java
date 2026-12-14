@@ -63,6 +63,17 @@ public final class OptionLists {
     public static final String CHARGE_TREATMENT = "CHARGE_TREATMENT";
     public static final String COMPANY_BADGE = "COMPANY_BADGE";
     public static final String WATERMARK_MODE = "WATERMARK_MODE";
+    // Phase G4
+    public static final String DAMAGE_TYPE = "DAMAGE_TYPE";
+    public static final String VOUCHER_TYPE = "VOUCHER_TYPE";
+    public static final String HIRE_DEDUCTION = "HIRE_DEDUCTION";
+    public static final String MOVED_VEHICLE_TYPE = "MOVED_VEHICLE_TYPE";
+    public static final String VEHICLE_REPORT_STAGE = "VEHICLE_REPORT_STAGE";
+    public static final String FUEL_LEVEL = "FUEL_LEVEL";
+    public static final String VEHICLE_CHECKLIST_ITEM = "VEHICLE_CHECKLIST_ITEM";
+    public static final String VEHICLE_CHECK_RESULT = "VEHICLE_CHECK_RESULT";
+    public static final String VEHICLE_DAMAGE_TYPE = "VEHICLE_DAMAGE_TYPE";
+    public static final String SURVEY_ROOM = "SURVEY_ROOM";
 
     private OptionLists() {
     }

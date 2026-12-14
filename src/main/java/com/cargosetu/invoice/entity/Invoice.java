@@ -181,6 +181,20 @@ public class Invoice implements GstDocument {
     @Column(name = "is_delete")
     private Boolean isDelete = false;
 
+    /** Phase G4: a proforma invoice (its own PROFORMA series, never paid, converts to a tax invoice). */
+    @Column(name = "is_proforma")
+    private Boolean proforma = false;
+    /** On a tax invoice: the proforma it was made from. */
+    @Column(name = "proforma_id")
+    private Long proformaId;
+    /** On a converted proforma: the tax invoice made from it. */
+    @Column(name = "converted_invoice_id")
+    private Long convertedInvoiceId;
+
+    public boolean isProformaInvoice() {
+        return Boolean.TRUE.equals(proforma);
+    }
+
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")
     private List<InvoiceLine> lines = new ArrayList<>();
