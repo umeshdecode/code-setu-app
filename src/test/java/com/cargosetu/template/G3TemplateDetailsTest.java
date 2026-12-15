@@ -92,6 +92,10 @@ public class G3TemplateDetailsTest {
      * (skipped when the variable is not set). Used for review before release.
      */
     public static void writeSamples(String file, String name, Map<String, Object> vars) throws Exception {
+        writeSamples(file, name, vars, STYLES);
+    }
+
+    public static void writeSamples(String file, String name, Map<String, Object> vars, List<String> styles) throws Exception {
         String out = System.getenv("SAMPLES_OUT");
         if (out == null) return;
         java.nio.file.Files.createDirectories(java.nio.file.Path.of(out));
@@ -99,7 +103,7 @@ public class G3TemplateDetailsTest {
         var hindi = com.cargosetu.i18n.PhraseBook.load(com.cargosetu.i18n.I18nService.PHRASES_HI);
         Map<String, Object> withHeader = new java.util.HashMap<>(vars);
         withHeader.putIfAbsent("badges", sampleBadges());
-        for (String style : STYLES) {
+        for (String style : styles) {
             String html = BuiltInTemplatesRenderTest.render(file, style, new java.util.HashMap<>(withHeader));
             for (String lang : List.of("EN", "HI")) {
                 String localized = com.cargosetu.i18n.DocumentLocalizer.localize(html, hindi, lang);

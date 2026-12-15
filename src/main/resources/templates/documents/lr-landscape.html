@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<title>Consignment note</title>
+<!-- Built-in CargoSetu template: the LR (bilty) on A4 landscape, one page per copy.
+     Styles: s-landscape (fully boxed, copies on tinted paper like a carbon bilty book)
+     and s-landscape_modern (a band in the brand colour, white paper). -->
+<style>
+  :root { --brand: #1f4e79; --paper: #ffffff; --line: #222; }
+  @page { size: A4 landscape; margin: 7mm 8mm 8mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 9.6px; line-height: 1.3; color: #111; margin: 0; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { vertical-align: top; }
+  .page { position: relative; height: 194mm; overflow: hidden; }
+  .page + .page { page-break-before: always; }
+  .frame { height: 100%; display: flex; flex-direction: column; }
+  .r { text-align: right; } .c { text-align: center; } .nw { white-space: nowrap; }
+  .mu { color: #555; } .sm { font-size: 8.4px; } b { font-weight: 700; }
+  .pre { white-space: pre-line; }
+
+  /* Header: company | title and copy | LR number */
+  .hd { display: grid; grid-template-columns: 64px minmax(0,1fr) 210px 205px; gap: 8px; align-items: center; padding: 6px 8px; }
+  .logo img { max-height: 56px; max-width: 64px; object-fit: contain; display: block; }
+  .mono { width: 54px; height: 54px; border-radius: 8px; background: var(--brand); color: #fff; font-weight: 700; font-size: 24px; display: flex; align-items: center; justify-content: center; }
+  .co .nm { font-size: 21px; font-weight: 700; line-height: 1.05; color: var(--brand); text-transform: uppercase; }
+  .co .tagl { font-style: italic; font-size: 9px; margin: 1px 0; }
+  .co .ln1 { font-size: 9px; }
+  .bdgs { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+  .bdg { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--bc, #1f4e79); border-radius: 9px; padding: 0 5px 0 0; font-size: 7.5px; background: #fff; color: #222; line-height: 13px; }
+  .bdg b { background: var(--bc, #1f4e79); color: #fff; border-radius: 9px 0 0 9px; padding: 0 4px; font-size: 7px; }
+  .bdg img { height: 13px; }
+  .ttl { text-align: center; }
+  .ttl h1 { margin: 0; font-size: 14.5px; letter-spacing: .04em; white-space: nowrap; }
+  .ttl .sub { font-size: 8.5px; letter-spacing: .08em; text-transform: uppercase; }
+  .copy { display: inline-block; margin-top: 4px; padding: 2px 10px; font-weight: 700; font-size: 9.5px; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: var(--brand); }
+  .juris { font-size: 8px; margin-top: 3px; text-transform: uppercase; font-weight: 700; }
+  .no { border: 2px solid var(--brand); padding: 4px 7px; background: #fff; }
+  .no .k { font-size: 8px; text-transform: uppercase; letter-spacing: .05em; color: #444; }
+  .no .v { font-size: 16px; font-weight: 700; color: var(--brand); }
+  .no table td { padding: 1px 0; font-size: 9.5px; }
+  .no table td.v2 { text-align: right; font-weight: 700; }
+  .bc img { height: 26px; max-width: 100%; display: block; margin-top: 2px; }
+
+  .body { flex: 1; display: flex; flex-direction: column; padding: 0 8px 6px; gap: 5px; min-height: 0; }
+  .grid { display: grid; gap: 0; }
+  .box { border: 1px solid var(--line); padding: 4px 6px; background: rgba(255,255,255,.45); min-width: 0; }
+  .grid > .box + .box { border-left: 0; }
+  .lab { font-size: 7.8px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--brand); margin-bottom: 1px; }
+  .pn { font-weight: 700; font-size: 11px; }
+  .big { font-size: 12px; font-weight: 700; color: var(--brand); }
+  .parties { grid-template-columns: 1fr 1fr 0.9fr; }
+  .facts { grid-template-columns: repeat(7, 1fr); }
+  .mid { display: grid; grid-template-columns: minmax(0,1fr) 250px; gap: 6px; flex: 1; min-height: 0; }
+  .lines { border: 1px solid var(--line); background: rgba(255,255,255,.45); }
+  .lines th { font-size: 8.2px; text-transform: uppercase; letter-spacing: .03em; padding: 3px 5px; border: 1px solid var(--line); background: color-mix(in srgb, var(--brand) 14%, #fff); text-align: left; }
+  .lines th.r { text-align: right; }
+  .lines td { padding: 3px 5px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .lines tr.fill td { height: 100%; }
+  .lines tr.tf td { border-top: 1px solid var(--line); font-weight: 700; }
+  .goods { display: flex; flex-direction: column; }
+  .goods .lines { flex: 1; height: 100%; }
+  .chg { border: 1px solid var(--line); display: flex; flex-direction: column; background: rgba(255,255,255,.45); }
+  .chg table td { padding: 2.5px 6px; border-bottom: 1px solid color-mix(in srgb, var(--line) 30%, transparent); }
+  .chg .hdr { font-size: 8.2px; font-weight: 700; text-transform: uppercase; padding: 3px 6px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--brand) 14%, #fff); display: flex; justify-content: space-between; }
+  .chg .g td { font-weight: 700; font-size: 11.5px; border-top: 1.5px solid var(--line); border-bottom: 0; }
+  .chg .term { margin-top: auto; padding: 4px 6px; border-top: 1px solid var(--line); text-align: center; }
+  .chg .term .big { font-size: 13px; text-transform: uppercase; }
+  .words { font-size: 8.6px; font-style: italic; padding: 2px 6px; }
+  .bottom { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 0; }
+  .bottom > .box + .box { border-left: 0; }
+  .bottom .box { min-height: 74px; }
+  .sigrow { display: flex; justify-content: space-between; align-items: flex-end; height: 100%; gap: 6px; }
+  .sigrow .s { text-align: center; flex: 1; }
+  .sigrow .ln { border-top: 1px solid #555; padding-top: 2px; font-size: 8.4px; }
+  .sigrow img.seal { height: 44px; } .sigrow img.sign { height: 32px; }
+  .vqr { text-align: center; font-size: 7.5px; color: #555; }
+  .vqr img { width: 46px; height: 46px; display: block; margin: 0 auto 1px; }
+  .dem { font-weight: 700; font-size: 8.6px; }
+  .foot { display: flex; justify-content: space-between; font-size: 8px; color: #555; padding: 0 80px 2px 8px; }
+  .stamp { position: absolute; top: 230px; left: 330px; font-size: 80px; color: rgba(200,0,0,.16); font-weight: 700; transform: rotate(-18deg); z-index: 5; }
+  .wm { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 0; }
+  .wm img { width: 38%; opacity: .06; }
+  .wm span { font-size: 110px; font-weight: 700; color: rgba(0,0,0,.06); transform: rotate(-20deg); letter-spacing: .1em; }
+
+  /* Landscape: fully boxed bilty on the copy's paper tint */
+  .s-landscape .frame { border: 2px solid var(--line); background: var(--paper); }
+  .s-landscape .hd { border-bottom: 2px solid var(--line); }
+  .s-landscape .co .nm { font-family: "Noto Serif", Georgia, "Times New Roman", serif; }
+  .s-landscape .ttl { border-left: 1px solid var(--line); border-right: 1px solid var(--line); padding: 0 6px; }
+  .s-landscape .ttl h1 { border: 1.5px solid var(--line); padding: 2px; }
+  .s-landscape .no { border-color: var(--line); }
+
+  /* Landscape band: brand-colour header band, softer boxes, white paper */
+  .s-landscape_modern { --line: #c9ced8; }
+  .s-landscape_modern .hd { background: var(--brand); color: #fff; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; }
+  .s-landscape_modern .co .nm, .s-landscape_modern .ttl h1 { color: #fff; }
+  .s-landscape_modern .co .ln1, .s-landscape_modern .co .tagl, .s-landscape_modern .juris { color: rgba(255,255,255,.85); }
+  .s-landscape_modern .mono { background: #fff; color: var(--brand); }
+  .s-landscape_modern .logo img { background: #fff; border-radius: 6px; padding: 3px; }
+  .s-landscape_modern .copy { background: #fff; color: var(--brand); border-radius: 10px; }
+  .s-landscape_modern .no { border: 0; border-radius: 6px; color: #111; }
+  .s-landscape_modern .body { padding: 0; }
+  .s-landscape_modern .box { border-radius: 0; background: color-mix(in srgb, var(--brand) 5%, #fff); }
+  .s-landscape_modern .lines th, .s-landscape_modern .chg .hdr { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .s-landscape_modern .foot { padding: 2px 0 0; }
+</style>
+</head>
+<body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#1f4e79')}"
+      th:with="coName=${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName}">
+<div class="wm" th:if="${watermark != null}"><img th:if="${watermark['logo'] != null}" th:src="'data:image/png;base64,' + ${watermark['logo']}"/><span th:if="${watermark['text'] != null}" th:text="${watermark['text']}">COPY</span></div>
+<div class="page" th:each="copy : ${copies}" th:style="${'--paper:' + (copy.paper != null ? copy.paper : '#ffffff')}">
+  <div class="stamp" th:if="${stamp != null}" th:style="${'color:' + stamp.color}" th:text="${stamp.label}">DRAFT</div>
+  <div class="frame">
+  <div class="hd">
+    <div class="logo">
+      <img th:if="${company.logoBase64 != null}" th:src="'data:image/png;base64,' + ${company.logoBase64}"/>
+      <div th:unless="${company.logoBase64 != null}" class="mono" th:text="${#strings.toUpperCase(#strings.substring(coName,0,1))}">S</div>
+    </div>
+    <div class="co">
+      <div class="nm" th:text="${coName}">Company</div>
+      <div class="tagl" th:if="${company.tagline != null and company.tagline != ''}" th:text="${company.tagline}"></div>
+      <div class="ln1"><span th:text="${company.address}"></span><span th:if="${company.city != null}" th:text="${', ' + company.city}"></span><span th:if="${company.state != null}" th:text="${', ' + company.state}"></span><span th:if="${company.pincode != null}" th:text="${' ' + company.pincode}"></span></div>
+      <div class="ln1"><span th:text="${'Mob. ' + company.contactNo1}"></span><span th:if="${company.contactNo2 != null}" th:text="${', ' + company.contactNo2}"></span><span th:if="${company.companyEmail != null and company.companyEmail != ''}" th:text="${' · ' + company.companyEmail}"></span></div>
+      <div class="ln1"><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN <b th:text="${company.gstNumber}"></b></th:block><th:block th:if="${company.panNumber != null and company.panNumber != ''}"><span th:if="${company.gstNumber != null and company.gstNumber != ''}"> · </span>PAN <span th:text="${company.panNumber}"></span></th:block></div>
+      <div class="bdgs" th:if="${badges != null and !badges.isEmpty()}"><span class="bdg" th:each="b : ${badges}" th:style="${'--bc:' + b.color}"><img th:if="${b.image != null}" th:src="${b.image}"/><b th:unless="${b.image != null}" th:text="${b.short}">MSME</b><span th:text="${b.label}"></span></span></div>
+    </div>
+    <div class="ttl">
+      <h1>CONSIGNMENT NOTE</h1>
+      <div class="sub">Lorry receipt</div>
+      <span class="copy" th:text="${copy.label}">Copy</span>
+      <div class="juris" th:if="${company.city != null}" th:text="${'Subject to ' + company.city + ' jurisdiction'}"></div>
+    </div>
+    <div class="no">
+      <div class="k">LR no.</div>
+      <div class="v" th:text="${lr.displayNo}"></div>
+      <table>
+        <tr><td class="mu">Date</td><td class="v2" th:text="${lr.lrDate}"></td></tr>
+        <tr th:if="${lr.vehicleNo != null}"><td class="mu">Vehicle no.</td><td class="v2" th:text="${lr.vehicleNo}"></td></tr>
+      </table>
+      <div class="bc" th:if="${lr['barcodeBase64'] != null}"><img th:src="'data:image/png;base64,' + ${lr['barcodeBase64']}"/></div>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="grid parties">
+      <div class="box">
+        <div class="lab">Consignor</div>
+        <div class="pn" th:text="${lr.consignor.name}"></div>
+        <div><span th:text="${lr.consignor.address}"></span><span th:if="${lr.consignor.city != null}" th:text="${', ' + lr.consignor.city}"></span><span th:if="${lr.consignor.stateName != null}" th:text="${', ' + lr.consignor.stateName}"></span><span th:if="${lr.consignor.pincode != null}" th:text="${' ' + lr.consignor.pincode}"></span></div>
+        <div><th:block th:if="${lr.consignor.gstin != null}">GSTIN <b th:text="${lr.consignor.gstin}"></b></th:block><span th:if="${lr.consignor.phone != null}" th:text="${'  Mob. ' + lr.consignor.phone}"></span></div>
+      </div>
+      <div class="box">
+        <div class="lab">Consignee</div>
+        <div class="pn" th:text="${lr.consignee.name}"></div>
+        <div><span th:text="${lr.consignee.address}"></span><span th:if="${lr.consignee.city != null}" th:text="${', ' + lr.consignee.city}"></span><span th:if="${lr.consignee.stateName != null}" th:text="${', ' + lr.consignee.stateName}"></span><span th:if="${lr.consignee.pincode != null}" th:text="${' ' + lr.consignee.pincode}"></span></div>
+        <div><th:block th:if="${lr.consignee.gstin != null}">GSTIN <b th:text="${lr.consignee.gstin}"></b></th:block><span th:if="${lr.consignee.phone != null}" th:text="${'  Mob. ' + lr.consignee.phone}"></span></div>
+      </div>
+      <div class="box">
+        <div class="lab">Route</div>
+        <div class="pn"><span th:text="${lr.fromCity}"></span> → <span th:text="${lr.toCity}"></span></div>
+        <div class="sm mu" th:if="${lr.fromStateName != null or lr.toStateName != null}" th:text="${(lr.fromStateName != null ? lr.fromStateName : '') + ' to ' + (lr.toStateName != null ? lr.toStateName : '')}"></div>
+        <div th:if="${lr.driverName != null}">Driver <b th:text="${lr.driverName}"></b><span th:if="${lr.driverPhone != null}" th:text="${' · ' + lr.driverPhone}"></span></div>
+        <div th:if="${lr['driverLicenseNo'] != null}">DL <span th:text="${lr['driverLicenseNo']}"></span></div>
+      </div>
+    </div>
+
+    <div class="grid facts">
+      <div class="box"><div class="lab">Billing party</div><div th:text="${lr.payer.name}"></div></div>
+      <div class="box"><div class="lab">GST payable by</div><div th:text="${lr.gstPayerLabel}"></div></div>
+      <div class="box"><div class="lab">Risk</div><div th:text="${lr.riskTypeLabel}"></div></div>
+      <div class="box"><div class="lab">E-way bill</div><div th:text="${lr.ewayBillNo != null ? lr.ewayBillNo : '-'}"></div><div class="sm mu" th:if="${lr.ewayBillValidTill != null}" th:text="${'Valid till ' + lr.ewayBillValidTill}"></div></div>
+      <div class="box"><div class="lab">Goods invoice</div><div th:text="${lr.goodsInvoiceNo != null ? lr.goodsInvoiceNo : '-'}"></div><div class="sm mu" th:if="${lr.goodsInvoiceDate != null}" th:text="${lr.goodsInvoiceDate}"></div></div>
+      <div class="box"><div class="lab">Invoice / declared value</div><div th:text="${lr.goodsValue != null ? 'Rs ' + inr.format(lr.goodsValue) : (lr.declaredValue != null ? 'Rs ' + inr.format(lr.declaredValue) : '-')}"></div></div>
+      <div class="box"><div class="lab">Insurance</div>
+        <div th:if="${lr.insuranceCompany != null}" th:text="${lr.insuranceCompany}"></div>
+        <div class="sm" th:if="${lr.insurancePolicyNo != null}" th:text="${'Policy ' + lr.insurancePolicyNo}"></div>
+        <div th:if="${lr.insuranceCompany == null and lr.insurancePolicyNo == null}">Not insured</div></div>
+    </div>
+
+    <div class="mid">
+      <div class="goods">
+        <table class="lines">
+          <thead><tr><th class="r">Pkgs</th><th>Packing</th><th>Said to contain</th><th>HSN</th><th class="r">Actual wt</th><th class="r">Charged wt</th></tr></thead>
+          <tbody>
+          <tr th:each="p : ${packages}">
+            <td class="r" th:text="${p.packageCount}"></td>
+            <td th:text="${p.packingType}"></td>
+            <td th:text="${p.description}"></td>
+            <td th:text="${p.hsnCode}"></td>
+            <td class="r nw" th:text="${p.actualWeight != null ? inr.number(p.actualWeight) + ' kg' : ''}"></td>
+            <td class="r nw" th:text="${p.chargedWeight != null ? inr.number(p.chargedWeight) + ' kg' : ''}"></td>
+          </tr>
+          <tr class="fill"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="tf">
+            <td class="r" th:text="${lr.totalPackages}"></td><td colspan="3">Total packages</td>
+            <td class="r nw" th:text="${lr.totalActualWeight != null ? inr.number(lr.totalActualWeight) + ' kg' : ''}"></td>
+            <td class="r nw" th:text="${lr.totalChargedWeight != null ? inr.number(lr.totalChargedWeight) + ' kg' : ''}"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="chg">
+        <div class="hdr"><span>Freight and charges</span><span>Rs</span></div>
+        <table>
+          <tr th:if="${copy.hideFreight}"><td colspan="2">Freight as agreed</td></tr>
+          <th:block th:unless="${copy.hideFreight}">
+            <tr th:each="c : ${charges}"><td><span th:text="${c.description}"></span><span class="mu sm" th:if="${c.quantityText != null and c.quantityText != ''}" th:text="${' (' + c.quantityText + ')'}"></span></td><td class="r nw" th:text="${inr.format(c.amount)}"></td></tr>
+            <tr class="g"><td>Total freight</td><td class="r nw" th:text="${inr.format(lr.freightTotal)}"></td></tr>
+            <tr th:if="${lr.advanceReceived != null and lr.advanceReceived.signum() > 0}"><td>Advance received</td><td class="r nw" th:text="${inr.format(lr.advanceReceived)}"></td></tr>
+            <tr th:if="${lr.advanceReceived != null and lr.advanceReceived.signum() > 0}"><td><b>Balance</b></td><td class="r nw"><b th:text="${inr.format(lr.balanceDue)}"></b></td></tr>
+          </th:block>
+        </table>
+        <div class="words" th:unless="${copy.hideFreight}" th:text="${inr.words(lr.freightTotal)}"></div>
+        <div class="term"><div class="lab">Freight</div><div class="big" th:text="${lr.paymentTermLabel}">Paid</div><div class="sm mu">GST is charged on the tax invoice, not on this note.</div></div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="box">
+        <div class="lab">Remarks and conditions of carriage</div>
+        <div th:if="${lr.remarks != null}" th:text="${lr.remarks}"></div>
+        <div class="dem" th:if="${lr['demurragePerDay'] != null and lr['demurragePerDay'].signum() > 0}" th:text="${'Demurrage: Rs ' + inr.format(lr['demurragePerDay']) + ' per day after ' + (lr['demurrageFreeDays'] != null ? lr['demurrageFreeDays'] : 0) + ' free days from arrival.'}"></div>
+        <div class="sm pre" th:text="${lr.terms}"></div>
+      </div>
+      <div class="box">
+        <div class="lab">Proof of delivery</div>
+        <th:block th:if="${lr.delivered}">
+          <div>Received by <b th:text="${lr.podReceivedBy}"></b><span th:if="${lr.podReceiverPhone != null}" th:text="${' (' + lr.podReceiverPhone + ')'}"></span></div>
+          <div th:text="${lr.deliveredAt}"></div>
+          <div th:text="${lr.podConditionLabel}"></div>
+          <div class="sm" th:if="${lr.podRemarks != null}" th:text="${lr.podRemarks}"></div>
+          <img th:if="${podSignatureBase64 != null}" th:src="'data:image/png;base64,' + ${podSignatureBase64}" style="height:30px"/>
+        </th:block>
+        <th:block th:unless="${lr.delivered}">
+          <div>Received the above goods in good condition.</div>
+          <div class="sm mu" style="margin-top:24px; border-top:1px solid #999; width:90%">Consignee's name, signature, date and stamp</div>
+        </th:block>
+      </div>
+      <div class="box">
+        <div class="sigrow">
+          <div class="vqr" th:if="${verifyQrBase64 != null}"><img th:src="'data:image/png;base64,' + ${verifyQrBase64}"/><span>Scan to verify</span></div>
+          <div class="s"><div style="height:44px"></div><div class="ln">Consignor's signature</div></div>
+          <div class="s">
+            <div style="height:44px"><img class="seal" th:if="${company.sealBase64 != null}" th:src="'data:image/png;base64,' + ${company.sealBase64}"/><img class="sign" th:if="${company.signatureBase64 != null}" th:src="'data:image/png;base64,' + ${company.signatureBase64}"/></div>
+            <div class="ln">For <b th:text="${coName}"></b><div class="mu" th:text="${company.signatoryDesignation != null ? company.signatoryDesignation : 'Authorised signatory'}"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span th:text="${copy.label}"></span><span>This is a computer generated consignment note.</span></div>
+  </div>
+</div>
+</body>
+</html>

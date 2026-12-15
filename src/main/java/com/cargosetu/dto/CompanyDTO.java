@@ -164,6 +164,8 @@ public class CompanyDTO {
                 .state(c.getState())
                 .contactNo1(c.getContactNo1())
                 .contactNo2(c.getContactNo2())
+                .landlineNo(c.getLandlineNo())
+                .tollFreeNumber(c.getTollFreeNumber())
                 .companyEmail(c.getCompanyEmail())
                 .whatsappNumber(c.getWhatsappNumber())
                 .panNumber(c.getPanNumber())
