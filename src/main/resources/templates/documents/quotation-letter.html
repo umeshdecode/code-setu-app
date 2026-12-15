@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<title>Quotation</title>
+<!-- Built-in CargoSetu template: the letter-style quotation that packers and movers print on their
+     letterhead. Styles: s-letterhead (white paper) and s-bright (coloured paper, bold bars). -->
+<style>
+  :root { --brand: #c62828; --paper: #ffffff; --ink: #111; }
+  @page { size: A4; margin: 8mm 8mm 9mm; }
+  * { box-sizing: border-box; }
+  html, body { background: var(--paper); }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; line-height: 1.35; color: var(--ink); margin: 0; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { vertical-align: top; }
+  .page { position: relative; }
+  .r { text-align: right; } .c { text-align: center; } .nw { white-space: nowrap; }
+  .mu { color: #555; } .sm { font-size: 9px; } b { font-weight: 700; }
+  .pre { white-space: pre-line; }
+
+  /* Letterhead */
+  .lh { display: grid; grid-template-columns: 78px minmax(0,1fr) 78px; align-items: center; gap: 8px; }
+  .lh .logo img { max-height: 70px; max-width: 78px; object-fit: contain; display: block; }
+  .mono { width: 62px; height: 62px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; font-size: 28px; display: flex; align-items: center; justify-content: center; }
+  .lh .side { text-align: center; }
+  .lh .side img { width: 66px; height: 66px; display: block; margin: 0 auto; }
+  .nm { text-align: center; font-size: 30px; line-height: 1.05; font-weight: 700; letter-spacing: .01em; text-transform: uppercase; }
+  .nm .f { color: var(--brand); }
+  .tagl { text-align: center; font-weight: 700; font-size: 11px; margin-top: 3px; }
+  .bdgs { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 3px; }
+  .bdg { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--bc, #1f4e79); border-radius: 9px; padding: 0 6px 0 0; font-size: 8px; color: #222; background: #fff; line-height: 14px; }
+  .bdg b { background: var(--bc, #1f4e79); color: #fff; border-radius: 9px 0 0 9px; padding: 0 5px; font-size: 7.5px; }
+  .bdg img { height: 14px; }
+  .care { margin: 5px 0 3px; text-align: center; font-size: 15px; font-weight: 700; letter-spacing: .02em; border: 1px solid var(--ink); background: #fff; padding: 1px 0; }
+  .addr { text-align: center; font-size: 11px; line-height: 1.4; }
+  .addr .ofc { font-size: 12px; }
+  .addr .ids { font-weight: 700; font-size: 11.5px; }
+
+  /* Customer and quotation details */
+  .meta { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--ink); margin-top: 5px; }
+  .meta .cust { padding: 4px 6px; border-right: 1px solid var(--ink); min-height: 54px; }
+  .meta .cust .pn { font-weight: 700; font-size: 11.5px; }
+  .meta table td { padding: 4px 6px; border-bottom: 1px solid var(--ink); width: 50%; }
+  .meta table tr:last-child td { border-bottom: 0; }
+  .meta table td + td { border-left: 1px solid var(--ink); }
+  .meta .k { color: #444; }
+  .meta .v { font-weight: 700; }
+  .sub { margin-top: 5px; background: var(--brand); color: #fff; text-align: center; font-weight: 700; font-size: 12px; padding: 3px; letter-spacing: .03em; text-transform: uppercase; }
+  .intro { margin: 5px 0 4px; font-size: 11px; }
+  .intro .dear { font-weight: 700; }
+
+  /* Charges */
+  .lines { border: 1px solid var(--ink); }
+  .lines th { background: var(--ink); color: #fff; font-size: 10.5px; padding: 3px 6px; white-space: nowrap; text-transform: uppercase; letter-spacing: .03em; }
+  .lines td { border: 1px solid var(--ink); padding: 3px 6px; font-size: 11px; }
+  .lines td.sr { width: 58px; text-align: center; font-weight: 700; }
+  .lines td.amt { width: 110px; text-align: right; font-weight: 700; white-space: nowrap; }
+  .lines td.gst { width: 62px; text-align: center; }
+  .lines tr { break-inside: avoid; }
+  .lines thead { display: table-header-group; }
+  .lines .q { color: #555; font-size: 9.5px; }
+  .lines tr.nc td { color: #666; }
+  .lines tr.tx td { font-weight: 400; }
+  .lines tr.tot td { font-size: 13px; font-weight: 700; background: color-mix(in srgb, var(--brand) 10%, #fff); }
+  .lines tr.adv td { font-weight: 700; }
+  .trt { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 8px; font-size: 7.5px; font-weight: 700; color: var(--tc, #6b7280); border: 1px solid var(--tc, #6b7280); text-transform: uppercase; vertical-align: 1px; background: #fff; }
+  .words { font-size: 10px; font-style: italic; margin-top: 3px; }
+  .note { font-size: 9.5px; margin-top: 3px; }
+
+  /* Terms and sign-off */
+  .terms { margin-top: 7px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; break-inside: avoid; }
+  .terms h3 { margin: 0 0 3px; color: var(--brand); font-size: 12.5px; }
+  .terms ol { margin: 0; padding-left: 22px; font-size: 10px; }
+  .terms li { margin-bottom: 1.5px; padding-left: 4px; }
+  .terms .qrs { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .qr { text-align: center; font-size: 8px; color: #444; width: 86px; }
+  .qr img { width: 66px; height: 66px; display: block; margin: 0 auto 1px; background: #fff; padding: 2px; }
+  .bank { margin-top: 6px; font-size: 9.5px; border-top: 1px dashed #777; padding-top: 3px; }
+  .sign { margin-top: 8px; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px; align-items: end; break-inside: avoid; }
+  .sign .for { color: var(--brand); font-weight: 700; font-size: 11.5px; }
+  .sign .imgs { height: 46px; display: flex; align-items: flex-end; gap: 6px; }
+  .sign .imgs img.seal { height: 46px; } .sign .imgs img.sig { height: 36px; }
+  .sign .who { font-weight: 700; }
+  .token { border: 1.5px solid var(--ink); display: grid; grid-template-columns: auto 1fr; background: #fff; }
+  .token .t { font-weight: 700; padding: 3px 6px; border-right: 1.5px solid var(--ink); line-height: 1.15; font-size: 11px; }
+  .token .a { font-weight: 700; font-size: 14px; padding: 3px 8px; align-self: center; }
+  .party { text-align: center; }
+  .party .ln { border-top: 1px solid var(--ink); padding-top: 2px; margin-top: 34px; font-weight: 700; }
+  .branches { margin-top: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px 14px; color: var(--brand); font-weight: 700; font-size: 10.5px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); padding: 3px 0; break-inside: avoid; }
+  .branches .b span:last-child { color: var(--ink); margin-left: 8px; }
+  .decl { font-size: 9px; margin-top: 5px; border-left: 2px solid var(--brand); padding: 1px 0 1px 6px; }
+  .foot { margin-top: 6px; font-size: 8.5px; color: #555; text-align: center; }
+  .stamp { position: absolute; top: 330px; left: 120px; font-size: 72px; color: rgba(200,0,0,.16); font-weight: 700; transform: rotate(-25deg); }
+  .wm { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 0; }
+  .wm img { width: 55%; opacity: .06; }
+  .wm span { font-size: 110px; font-weight: 700; color: rgba(0,0,0,.06); transform: rotate(-30deg); letter-spacing: .1em; }
+
+  /* Letterhead: white paper, brand colour for the name and bars */
+  .s-letterhead .lhwrap { border-bottom: 3px double var(--brand); padding-bottom: 4px; }
+  .s-letterhead .care { border-color: var(--brand); color: var(--brand); }
+
+  /* Bright: coloured paper like a printed letterhead pad */
+  @page bright { size: A4; margin: 0; }
+  .s-bright { --paper: #fff59d; background: #fff59d; page: bright; }
+  .s-bright .page { padding: 8mm 8mm 9mm; min-height: 297mm; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .s-bright .meta, .s-bright .lines td { background: rgba(255,255,255,.35); }
+  .s-bright .lines tr.tot td { background: #fff; }
+  .s-bright .care { background: #fff; }
+  .s-bright .sub { font-size: 12.5px; }
+</style>
+</head>
+<body th:class="${docStyle}" th:style="${'--brand:' + (company.brandColor != null ? company.brandColor : '#c62828')}"
+      th:with="coName=${company.tradeName != null and company.tradeName != '' ? company.tradeName : company.companyName},
+               coFirst=${coName.trim().contains(' ') ? coName.trim().substring(0, coName.trim().indexOf(' ')) : coName.trim()},
+               coRest=${coName.trim().contains(' ') ? coName.trim().substring(coName.trim().indexOf(' ')) : ''},
+               household=${quotation.quoteType != 'FREIGHT'}">
+<div class="wm" th:if="${watermark != null}"><img th:if="${watermark['logo'] != null}" th:src="'data:image/png;base64,' + ${watermark['logo']}"/><span th:if="${watermark['text'] != null}" th:text="${watermark['text']}">COPY</span></div>
+<div class="page">
+  <div class="lhwrap">
+    <div class="lh">
+      <div class="logo">
+        <img th:if="${company.logoBase64 != null}" th:src="'data:image/png;base64,' + ${company.logoBase64}"/>
+        <div th:unless="${company.logoBase64 != null}" class="mono" th:text="${#strings.toUpperCase(#strings.substring(coName,0,1))}">S</div>
+      </div>
+      <div>
+        <div class="nm"><span class="f" th:text="${coFirst}"></span><span th:text="${coRest}"></span></div>
+        <div class="tagl" th:if="${company.tagline != null and company.tagline != ''}" th:text="${company.tagline}"></div>
+        <div class="bdgs" th:if="${badges != null and !badges.isEmpty()}"><span class="bdg" th:each="b : ${badges}" th:style="${'--bc:' + b.color}"><img th:if="${b.image != null}" th:src="${b.image}"/><b th:unless="${b.image != null}" th:text="${b.short}">MSME</b><span th:text="${b.label}"></span></span></div>
+      </div>
+      <div class="side">
+        <img th:if="${company.sealBase64 != null and company.logoBase64 != null}" th:src="'data:image/png;base64,' + ${company.sealBase64}"/>
+      </div>
+    </div>
+    <th:block th:with="care=${company.tollFreeNumber != null and company.tollFreeNumber != '' ? company.tollFreeNumber : company.contactNo1}">
+    <div class="care" th:if="${care != null}">CUSTOMER CARE NO. : <span th:text="${care}">9876543210</span></div>
+    </th:block>
+    <div class="addr">
+      <div class="ofc"><b>Office :</b> <span th:text="${company.address}"></span><span th:if="${company.city != null}" th:text="${', ' + company.city}"></span><span th:if="${company.pincode != null}" th:text="${' - ' + company.pincode}"></span><span th:if="${company.state != null}" th:text="${', ' + company.state}"></span></div>
+      <div><b>M. :</b> <span th:text="${company.contactNo1}"></span><span th:if="${company.contactNo2 != null}" th:text="${', ' + company.contactNo2}"></span><span th:if="${company.whatsappNumber != null and company.whatsappNumber != company.contactNo1}" th:text="${', ' + company.whatsappNumber}"></span><span th:if="${company.landlineNo != null and company.landlineNo != ''}" th:text="${', ' + company.landlineNo}"></span></div>
+      <div th:each="b : ${branches}" th:if="${b['headOffice'] != true and b['address'] != null}"><b>B.O. :</b> <span th:text="${b['address']}"></span><span th:if="${b['phone'] != null}" th:text="${'. M. ' + b['phone']}"></span></div>
+      <div th:if="${(company.website != null and company.website != '') or (company.companyEmail != null and company.companyEmail != '')}">
+        <th:block th:if="${company.website != null and company.website != ''}">Website: <span th:text="${company.website}"></span></th:block><span th:if="${company.website != null and company.website != '' and company.companyEmail != null and company.companyEmail != ''}">, </span><th:block th:if="${company.companyEmail != null and company.companyEmail != ''}">E-mail : <span th:text="${company.companyEmail}"></span></th:block></div>
+      <div class="ids" th:if="${(company.panNumber != null and company.panNumber != '') or (company.gstNumber != null and company.gstNumber != '')}">
+        <th:block th:if="${company.panNumber != null and company.panNumber != ''}">PAN No.: <span th:text="${company.panNumber}"></span></th:block><span th:if="${company.panNumber != null and company.panNumber != '' and company.gstNumber != null and company.gstNumber != ''}"> | </span><th:block th:if="${company.gstNumber != null and company.gstNumber != ''}">GSTIN : <span th:text="${company.gstNumber}"></span></th:block></div>
+    </div>
+  </div>
+
+  <div class="meta">
+    <div class="cust">
+      <div class="pn" th:text="${customer.displayName}">Customer</div>
+      <div th:if="${customer.legalName != null and customer.legalName != customer.displayName}" th:text="${customer.legalName}"></div>
+      <div th:text="${customer.billingAddress}"></div>
+      <div th:if="${customer.mobile != null}">Mobile no. <span th:text="${customer.mobile}"></span></div>
+      <div th:if="${customer.gstin != null and customer.gstin != ''}">GSTIN <b th:text="${customer.gstin}"></b></div>
+    </div>
+    <table>
+      <tr><td><span class="k" th:text="${quotation.estimate == true ? 'Estimate no.' : 'Quote No.'}">Quote No.</span> <span class="v" th:text="${quotation.displayNo}"></span></td>
+          <td><span class="k">Date</span> <span class="v" th:text="${quotation.quoteDate}"></span></td></tr>
+      <tr><td><span class="k">From:</span> <span class="v" th:text="${quotation.fromCity}"></span></td>
+          <td><span class="k">To:</span> <span class="v" th:text="${quotation.toCity}"></span></td></tr>
+      <tr th:if="${quotation.moveDate != null or quotation.validTill != null}">
+          <td><th:block th:if="${quotation.moveDate != null}"><span class="k">Move date</span> <span class="v" th:text="${quotation.moveDate}"></span></th:block></td>
+          <td><th:block th:if="${quotation.validTill != null}"><span class="k">Valid till</span> <span class="v" th:text="${quotation.validTill}"></span></th:block></td></tr>
+      <tr th:if="${quotation.suggestedTruckLabel != null or quotation.vehicleType != null or quotation.itemCount != null}">
+          <td><th:block th:if="${quotation.suggestedTruckLabel != null or quotation.vehicleType != null}"><span class="k">Vehicle</span> <span class="v" th:text="${quotation.suggestedTruckLabel != null ? quotation.suggestedTruckLabel : quotation.vehicleType}"></span></th:block></td>
+          <td><th:block th:if="${quotation.itemCount != null}"><span class="k">Items</span> <span class="v" th:text="${quotation.itemCount}"></span></th:block></td></tr>
+    </table>
+  </div>
+
+  <div class="sub" th:text="${(quotation.estimate == true ? 'Sub: Estimate for ' : 'Sub: Quotation for ') + (household ? 'packing and moving' : 'transportation')}">Sub: Quotation for packing and moving</div>
+  <div class="intro">
+    <div class="dear">Dear Sir / Madam,</div>
+    <div th:if="${household}">We are pleased to receive your enquiry and submit our best proposal for shifting your goods on a turn-key basis at the most suitable cost.</div>
+    <div th:unless="${household}">We are pleased to receive your enquiry and submit our best rates for the transportation of your goods.</div>
+  </div>
+
+  <table class="lines">
+    <thead><tr>
+      <th class="c">Sr. No.</th><th class="c">Particulars</th>
+      <th class="c" th:if="${quotation.taxMode != 'NONE'}">GST</th><th class="r">Charges</th>
+    </tr></thead>
+    <tbody>
+    <tr th:each="l, s : ${lines}" th:classappend="${l['counted'] == false ? 'nc' : ''}">
+      <td class="sr" th:text="${s.count}"></td>
+      <td><span th:text="${l.description}"></span>
+        <span class="q" th:if="${l.percentOfDeclared and l.rate != null}" th:text="${' @ ' + l.rate.stripTrailingZeros().toPlainString() + '% on declared value of goods' + (quotation.declaredValue != null ? ' (Rs ' + inr.format(quotation.declaredValue) + ')' : '')}"></span>
+        <span class="q" th:if="${!l.percentOfDeclared and l.quantityText != null and l.quantityText != '1' and l.quantityText != '1 job'}" th:text="${' (' + l.quantityText + (l.rate != null ? ' x Rs ' + inr.format(l.rate) : '') + ')'}"></span>
+        <span class="q" th:if="${l.reverseCharge}"> (reverse charge)</span>
+        <span class="trt" th:if="${l['treatment'] != null}" th:style="${'--tc:' + l['treatment'].color}" th:text="${l['treatment'].label}"></span></td>
+      <td class="gst" th:if="${quotation.taxMode != 'NONE'}" th:text="${l.gstApplicable == false ? '-' : l.gstRate}"></td>
+      <td class="amt" th:text="${l['treatment'] != null and l['treatment'].atActuals ? 'At actuals' : (l['treatment'] != null and l['treatment'].hideAmount ? '-' : (l.amount == null or l.amount.signum() == 0 ? 'Nil' : inr.format(l.amount)))}"></td>
+    </tr>
+    <tr class="tx" th:if="${quotation.discountAmount != null and quotation.discountAmount.signum() > 0}"><td></td><td class="r" th:colspan="${quotation.taxMode != 'NONE' ? 2 : 1}">Discount</td><td class="amt" th:text="${'- ' + inr.format(quotation.discountAmount)}"></td></tr>
+    <tr class="tx" th:if="${quotation.taxMode == 'INTRA'}"><td></td><td class="r" colspan="2">CGST</td><td class="amt" th:text="${inr.format(quotation.cgst)}"></td></tr>
+    <tr class="tx" th:if="${quotation.taxMode == 'INTRA'}"><td></td><td class="r" colspan="2">SGST</td><td class="amt" th:text="${inr.format(quotation.sgst)}"></td></tr>
+    <tr class="tx" th:if="${quotation.taxMode == 'INTER'}"><td></td><td class="r" colspan="2">IGST</td><td class="amt" th:text="${inr.format(quotation.igst)}"></td></tr>
+    <tr class="tx" th:if="${quotation.roundOff != null and quotation.roundOff.signum() != 0}"><td></td><td class="r" th:colspan="${quotation.taxMode != 'NONE' ? 2 : 1}">Round off</td><td class="amt" th:text="${inr.format(quotation.roundOff)}"></td></tr>
+    <tr class="tot"><td></td><td class="r" th:colspan="${quotation.taxMode != 'NONE' ? 2 : 1}">Total</td><td class="amt" th:text="${'Rs ' + inr.format(quotation.grandTotal)}"></td></tr>
+    </tbody>
+  </table>
+  <div class="words" th:text="${inr.words(quotation.grandTotal)}"></div>
+  <div class="note" th:if="${hasUncounted == true}">Charges marked optional, extra at actuals or not included are not in the total.</div>
+  <div class="note" th:if="${quotation.rcmNote != null}" th:text="${quotation.rcmNote}"></div>
+  <div class="note" th:if="${quotation.taxMode == 'NONE' and unregistered != true}">GST is not charged on this quotation.</div>
+  <div class="note pre" th:if="${quotation.notes != null and quotation.notes != ''}" th:text="${quotation.notes}"></div>
+
+  <div class="terms">
+    <div th:if="${quotation.terms != null and quotation.terms != ''}">
+      <h3>Terms &amp; Conditions :</h3>
+      <ol>
+        <li th:each="t : ${quotation.terms.split('\n')}" th:if="${!t.trim().isEmpty()}" th:text="${t.trim().replaceFirst('^\d+\s*[.)-]\s*', '')}"></li>
+      </ol>
+    </div>
+    <div th:unless="${quotation.terms != null and quotation.terms != ''}"></div>
+    <div class="qrs" th:if="${upiQrBase64 != null or verifyQrBase64 != null}">
+      <div class="qr" th:if="${upiQrBase64 != null}"><img th:src="'data:image/png;base64,' + ${upiQrBase64}"/>Scan to pay the advance by UPI.</div>
+      <div class="qr" th:if="${verifyQrBase64 != null}"><img th:src="'data:image/png;base64,' + ${verifyQrBase64}"/>Scan to verify</div>
+    </div>
+  </div>
+  <div class="bank" th:if="${company.bankName != null and company.bankName != ''}">
+    <b>Bank details:</b> <span th:text="${company.bankName}"></span><span th:if="${company.bankBranch != null and company.bankBranch != ''}" th:text="${', ' + company.bankBranch}"></span>
+    · A/c <b th:text="${company.accountNo}"></b> · IFSC <b th:text="${company.ifscCode}"></b><span th:if="${company.accountHolder != null and company.accountHolder != ''}" th:text="${' · Account name: ' + company.accountHolder}"></span><span th:if="${company.upiId != null and company.upiId != ''}" th:text="${' · UPI: ' + company.upiId}"></span>
+  </div>
+  <div class="decl" th:if="${gstDeclaration != null}" th:text="${gstDeclaration}"></div>
+
+  <div class="sign">
+    <div>
+      <div class="for">For, <span th:text="${#strings.toUpperCase(coName)}"></span></div>
+      <div class="imgs">
+        <img class="seal" th:if="${company.sealBase64 != null}" th:src="'data:image/png;base64,' + ${company.sealBase64}"/>
+        <img class="sig" th:if="${company.signatureBase64 != null}" th:src="'data:image/png;base64,' + ${company.signatureBase64}"/>
+      </div>
+      <div class="who" th:if="${company.signatoryName != null}" th:text="${company.signatoryName}"></div>
+      <div th:text="${'(' + (company.signatoryDesignation != null ? company.signatoryDesignation : 'Authorised signatory') + ')'}">(Authorised signatory)</div>
+    </div>
+    <div class="token">
+      <div class="t">TOKEN<br/>MONEY</div>
+      <div class="a" th:text="${quotation.advanceAmount != null and quotation.advanceAmount.signum() > 0 ? 'Rs ' + inr.format(quotation.advanceAmount) + ' /-' : 'Rs :/-'}">Rs :/-</div>
+    </div>
+    <div class="party"><div class="ln">( Party Signature )</div></div>
+  </div>
+
+  <div class="branches" th:if="${branches != null and branches.size() > 1}">
+    <div class="b" th:each="b : ${branches}"><span th:text="${#strings.toUpperCase(b['city'] != null ? b['city'] : b['name'])}"></span><span th:text="${b['phone']}"></span></div>
+  </div>
+  <div class="foot" th:text="${(quotation.estimate == true ? 'Estimate ' : 'Quotation ') + quotation.displayNo + ' · amounts in Indian Rupees · computer generated'}"></div>
+  <div class="stamp" th:if="${stamp != null}" th:style="${'color:' + stamp.color}" th:text="${stamp.label}">DRAFT</div>
+</div>
+</body>
+</html>

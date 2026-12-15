@@ -5,6 +5,7 @@ import com.cargosetu.model.OptionItem;
 import com.cargosetu.service.OptionListService;
 import com.cargosetu.repo.TemplateRepository;
 import com.cargosetu.utils.OptionLists;
+import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -74,13 +75,34 @@ public class DocumentTemplateInstaller {
                 continue;
             }
             for (OptionItem style : styles) {
+                String file = fileFor(style, doc);
+                if (file == null) continue;
                 try {
-                    install(doc, style, html, style.getCode().equals(defaultStyle));
+                    String styleHtml = file.equals(doc.file()) ? html : read(file);
+                    install(doc, style, styleHtml, style.getCode().equals(defaultStyle));
                 } catch (Exception e) {
                     log.warn("Could not install the {} {} template: {}", style.getCode(), doc.type(), e.getMessage());
                 }
             }
         }
+    }
+
+    /**
+     * The HTML file of a document in a style. A style whose meta has {@code docs} (document type to file
+     * name under templates/documents) is only for those documents and uses its own file, like the
+     * letter-style quotation or the landscape LR. Other styles cover every document with its shared file.
+     */
+    static String fileFor(OptionItem style, Doc doc) {
+        JsonNode docs = OptionListService.parseMeta(style).path("docs");
+        if (!docs.isObject() || docs.isEmpty()) return doc.file();
+        JsonNode f = docs.get(doc.type());
+        if (f == null || !f.isTextual() || f.asText().isBlank()) return null;
+        String name = f.asText().trim();
+        return name.startsWith("templates/") ? name : "templates/documents/" + name + (name.endsWith(".html") ? "" : ".html");
+    }
+
+    private static String read(String file) throws java.io.IOException {
+        return new String(new ClassPathResource(file).getInputStream().readAllBytes(), StandardCharsets.UTF_8);
     }
 
     void install(Doc doc, OptionItem style, String html, boolean isDefault) {

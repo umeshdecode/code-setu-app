@@ -82,3 +82,24 @@ Every built-in document now gets, from `TemplateService.renderDocument(..., Docu
 - Packing list groups items by room, shows item photos and CFT per item and in total.
 - Box labels: `GET /api/v2/cargosetu/templates/packing-list/{shiftingId}/labels/pdf?lang=` prints
   one sticker per package (LR no., box no., room, FRAGILE), 10 per A4 page, at most 500.
+
+## Styles for one document (letterhead quotation, landscape LR)
+
+A `TEMPLATE_STYLE` option whose `meta_json` has `docs` (document type to file name in
+`templates/documents`) is installed only for those documents, from its own HTML file.
+Styles without `docs` (Classic, Modern, Minimal) still cover every document from the shared file.
+
+| Style | Document | File | Look |
+|---|---|---|---|
+| `LETTERHEAD` | QUOTATION | `quotation-letter.html` | Letter-style quotation: big centred name, customer care number, office and branch offices, "Dear Sir / Madam", numbered charges (0 prints "Nil"), numbered terms, token money box, party signature, branch phones at the foot |
+| `BRIGHT` | QUOTATION | `quotation-letter.html` | The same on yellow paper (full-bleed page, own `@page bright` with no margin) |
+| `LANDSCAPE` | LR | `lr-landscape.html` | A4 landscape bilty, fully boxed, one page per copy on the copy's paper tint |
+| `LANDSCAPE_MODERN` | LR | `lr-landscape.html` | A4 landscape with a brand-colour band, white paper |
+
+To add another one-document design: add the HTML file, then a `TEMPLATE_STYLE` row with
+`{"docs":{"<TYPE>":"<file>"}}`. The CSS class is `s-` + the code in lower case.
+
+Every document now also gets `branches` (active branches, head office first: `name`, `city`,
+`phone`, `address`, `headOffice`), and the company map carries `tollFreeNumber` and `landlineNo`
+(the letterhead prints the toll-free number as "Customer care no.", else the first mobile).
+Terms typed as "1. ..." lines print as a numbered list without the typed numbers.

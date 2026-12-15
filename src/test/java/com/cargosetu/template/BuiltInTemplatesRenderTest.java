@@ -58,6 +58,48 @@ public class BuiltInTemplatesRenderTest {
         }
     }
 
+    @Test
+    void letterQuotationRendersInBothStyles() throws Exception {
+        for (String style : List.of("s-letterhead", "s-bright")) {
+            Map<String, Object> vars = new HashMap<>(quotationVars());
+            vars.put("branches", branches());
+            String html = render("quotation-letter", style, vars);
+            assertTrue(html.contains("QTN/26-27/0042-R1"));
+            assertTrue(html.contains("1,02,325.00"));
+            assertTrue(html.contains("class=\"" + style + "\""));
+            assertTrue(html.contains("Dear Sir / Madam"));
+            assertTrue(html.contains(">Rates hold for the items and floors listed.<"), "terms numbered without the typed 1.");
+            assertTrue(html.contains("B.O. :"), "branch office line");
+            assertTrue(html.contains("BENGALURU"), "branch phones at the foot");
+            assertTrue(html.contains("TOKEN"));
+        }
+        // No branches, no terms: still renders.
+        Map<String, Object> vars = new HashMap<>(quotationVars());
+        @SuppressWarnings("unchecked") Map<String, Object> q = new HashMap<>((Map<String, Object>) vars.get("quotation"));
+        q.put("terms", null);
+        vars.put("quotation", q);
+        vars.put("branches", List.of());
+        assertTrue(render("quotation-letter", "s-letterhead", vars).contains("Sub: Quotation for packing and moving"));
+    }
+
+    @Test
+    void landscapeLrRendersOnePagePerCopy() throws Exception {
+        for (String style : List.of("s-landscape", "s-landscape_modern")) {
+            String html = render("lr-landscape", style, lrVars());
+            assertTrue(html.contains("size: A4 landscape"));
+            assertTrue(html.contains("Consignee copy"));
+            assertTrue(html.contains("8,920 kg"));
+            assertTrue(html.split("class=\"page\"", -1).length - 1 == 4, "four copies");
+        }
+    }
+
+    static List<Map<String, Object>> branches() {
+        return List.of(
+                m("name", "Head office", "city", "Pune", "phone", "9876543210", "headOffice", true, "address", "Plot 14, Hadapsar, Pune - 411013"),
+                m("name", "Bengaluru", "city", "Bengaluru", "phone", "9379516333", "headOffice", false, "address", "12 Outer Ring Road, Marathahalli, Bengaluru - 560037"),
+                m("name", "Mumbai", "city", "Mumbai", "phone", "9911447716", "headOffice", false, "address", null));
+    }
+
     public static String render(String file, String style, Map<String, Object> vars) throws Exception {
         return render(file, style, vars, true);
     }

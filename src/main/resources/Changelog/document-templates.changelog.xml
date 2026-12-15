@@ -63,4 +63,20 @@
         </sql>
     </changeSet>
 
+    <!-- Styles made for one document only: meta.docs maps the document type to its own HTML file in
+         templates/documents. Letter-style quotations (like a printed packers and movers letterhead)
+         and the LR on A4 landscape. -->
+    <changeSet id="DOC_TEMPLATES_05" author="Umesh Sharma">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'TEMPLATE_STYLE' AND code IN ('LETTERHEAD', 'BRIGHT', 'LANDSCAPE', 'LANDSCAPE_MODERN')</sqlCheck>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('TEMPLATE_STYLE', 'LETTERHEAD', 'Letterhead', 'Your name large in the centre, customer care number, offices and branches, a Dear Sir / Madam letter, numbered charges and terms, token money box.', NULL, 4, FALSE, TRUE, '{"docs":{"QUOTATION":"quotation-letter"}}'),
+            ('TEMPLATE_STYLE', 'BRIGHT', 'Bright letterhead', 'The letterhead quotation on yellow paper with bold colour bars, like a printed packers and movers pad.', NULL, 5, FALSE, TRUE, '{"docs":{"QUOTATION":"quotation-letter"}}'),
+            ('TEMPLATE_STYLE', 'LANDSCAPE', 'Landscape', 'A4 landscape bilty, fully boxed, each copy on its own paper tint. Parties side by side, charges in a column on the right.', NULL, 6, FALSE, TRUE, '{"docs":{"LR":"lr-landscape"}}'),
+            ('TEMPLATE_STYLE', 'LANDSCAPE_MODERN', 'Landscape modern', 'A4 landscape LR with a band in your brand colour on white paper.', NULL, 7, FALSE, TRUE, '{"docs":{"LR":"lr-landscape"}}');
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

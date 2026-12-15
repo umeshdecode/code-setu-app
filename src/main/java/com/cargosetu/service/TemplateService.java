@@ -77,6 +77,9 @@ public class TemplateService {
     /** Optional so older unit tests that build this service by hand keep working. */
     @Autowired(required = false)
     private CompanyBadgeService badgeService;
+    /** Optional for the same reason; letterhead templates list the branches with their phones. */
+    @Autowired(required = false)
+    private com.cargosetu.repo.BranchRepository branchRepository;
 
     public void createTemplate(MultipartFile file, Template template) {
         try {
@@ -368,6 +371,7 @@ public class TemplateService {
         // Phase G3: header badges and the watermark.
         ctx.setVariable("badges", badgeService == null ? List.of() : badgeService.forDocument(companyId));
         ctx.setVariable("watermark", watermark(company, companyDTO));
+        ctx.setVariable("branches", documentBranches(companyId));
         // Built-in templates hold every style; the template row's style code picks one (s-classic, s-modern...).
         String style = tmpl.getStyleCode() != null ? tmpl.getStyleCode() : (defaultStyle != null ? defaultStyle : "MODERN");
         ctx.setVariable("docStyle", "s-" + style.toLowerCase(java.util.Locale.ROOT));
@@ -387,6 +391,30 @@ public class TemplateService {
         html = com.cargosetu.i18n.DocumentLocalizer.localize(html, i18nService.documentPhrases(com.cargosetu.i18n.Lang.HI), docLang);
         String footer = com.cargosetu.i18n.DocumentLocalizer.EN.equals(docLang) ? PdfGenerator.FOOTER_EN : PdfGenerator.FOOTER_NUMBERS;
         return pdfGenerator.generateDocumentPdf(html, footer);
+    }
+
+    /** Active branches, head office first, as {name, city, phone, address, headOffice} for letterheads. */
+    List<Map<String, Object>> documentBranches(Integer companyId) {
+        if (branchRepository == null || companyId == null) return List.of();
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (com.cargosetu.model.Branch b : branchRepository.findAllByCompanyIdAndActiveTrueOrderByHeadOfficeDescBranchNameAsc(companyId.longValue())) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("name", b.getBranchName());
+            m.put("city", blankToNull(b.getCity()));
+            m.put("phone", blankToNull(b.getMobile()));
+            m.put("headOffice", Boolean.TRUE.equals(b.getHeadOffice()));
+            String addr = java.util.stream.Stream.of(b.getAddressLine1(), b.getAddressLine2(), b.getCity(),
+                            b.getPincode() == null || b.getPincode().isBlank() ? null : "- " + b.getPincode())
+                    .filter(x -> x != null && !x.isBlank()).map(String::trim)
+                    .collect(java.util.stream.Collectors.joining(", ")).replace(", - ", " - ");
+            m.put("address", addr.isEmpty() ? null : addr);
+            out.add(m);
+        }
+        return out;
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
     /** Not registered under GST: prints a plain Bill or Estimate with no GST fields. */

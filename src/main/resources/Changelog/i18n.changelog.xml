@@ -450,4 +450,16 @@
             WHERE list_code = 'APP_LANGUAGE' AND code = 'HI';
         </sql>
     </changeSet>
+    <changeSet id="I18N_11_HINDI_DOC_STYLES" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list_i18n"/>
+        </preConditions>
+        <sql>
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('TEMPLATE_STYLE', 'LETTERHEAD', 'HI', 'लेटरहेड', 'बीच में बड़ा कंपनी नाम, कस्टमर केयर नंबर, ऑफिस और ब्रांच, प्रिय महोदय/महोदया पत्र, क्रमांक वाले चार्ज और शर्तें, टोकन मनी बॉक्स।'),
+            ('TEMPLATE_STYLE', 'BRIGHT', 'HI', 'रंगीन लेटरहेड', 'पीले कागज़ पर गहरी रंगीन पट्टियों वाला लेटरहेड कोटेशन, छपे हुए पैकर्स एंड मूवर्स पैड जैसा।'),
+            ('TEMPLATE_STYLE', 'LANDSCAPE', 'HI', 'लैंडस्केप', 'A4 आड़े पन्ने पर पूरी बॉक्स वाली बिल्टी, हर कॉपी अपने रंग के कागज़ पर। पार्टियाँ साथ-साथ, चार्ज दाईं ओर।'),
+            ('TEMPLATE_STYLE', 'LANDSCAPE_MODERN', 'HI', 'लैंडस्केप मॉडर्न', 'A4 आड़े पन्ने पर LR, ऊपर आपके ब्रांड रंग की पट्टी, सफ़ेद कागज़।');
+        </sql>
+    </changeSet>
 </databaseChangeLog>
