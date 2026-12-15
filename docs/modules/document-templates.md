@@ -103,3 +103,16 @@ Every document now also gets `branches` (active branches, head office first: `na
 `phone`, `address`, `headOffice`), and the company map carries `tollFreeNumber` and `landlineNo`
 (the letterhead prints the toll-free number as "Customer care no.", else the first mobile).
 Terms typed as "1. ..." lines print as a numbered list without the typed numbers.
+
+## Document designs page and per-document design
+
+- Option list `TEMPLATE_DOC` lists the documents shown on the apps' "Document designs" page
+  (code = `tblm_template.type`, `meta.for` = BUSINESS_TYPE codes that see it; no `for` = all).
+  Add a row (with its Hindi in `tblm_option_list_i18n`) to show a new document there; no code change.
+- `GET /templates/defaults?types=QUOTATION,LR,...` returns, per type, the design PDFs use when none
+  is asked for (company favourite, else the built-in in the default style). Light rows: id, name,
+  type, styleCode, no HTML. `PUT /templates/{id}/default` still sets the company default.
+- `PUT /quotation/{uuid}/template` and `PUT /lr/{uuid}/template` with `{"templateId": 12}` save the
+  design of one quotation / LR in any status (look only, not content); `null` goes back to the
+  company default. PDF downloads, emails and WhatsApp shares then use it. The template must be of
+  the same type and built-in or the company's own (`TemplateService.requireUsable`).

@@ -75,6 +75,22 @@ public class TemplateGenerationController {
         return ResponseEntity.ok(response);
     }
 
+    /** The design each document type uses by default, e.g. ?types=QUOTATION,LR. Light rows (no HTML). */
+    @GetMapping("/defaults")
+    public ResponseEntity<?> getDefaultTemplates(@RequestParam String types) {
+        GenericDataDTO response = new GenericDataDTO();
+        try {
+            response.setData(templateService.getDefaultTemplates(java.util.Arrays.asList(types.split(","))));
+            response.setResponseCode(CommonStatusCode.SUCCESS);
+            response.setResponseMessege("Default templates fetched successfully");
+        } catch (Exception e) {
+            log.error("Error fetching default templates: {}", e.getMessage(), e);
+            response.setResponseCode(CommonStatusCode.INTERNAL_SERVER_ERROR);
+            response.setResponseMessege(e.getMessage());
+        }
+        return ResponseEntity.ok(response);
+    }
+
     @PutMapping("/{id}/default")
     public ResponseEntity<?> setDefaultTemplate(@PathVariable Long id) {
         GenericDataDTO response = new GenericDataDTO();

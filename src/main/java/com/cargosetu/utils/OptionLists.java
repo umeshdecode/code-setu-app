@@ -42,6 +42,8 @@ public final class OptionLists {
     public static final String VEHICLE_SOURCE = "VEHICLE_SOURCE";
     public static final String LR_RULE = "LR_RULE";
     public static final String TEMPLATE_STYLE = "TEMPLATE_STYLE";
+    /** Documents on the "Document designs" page; code = template type, meta.for = business types. */
+    public static final String TEMPLATE_DOC = "TEMPLATE_DOC";
     public static final String PACKING_CONDITION = "PACKING_CONDITION";
     public static final String INVOICE_KIND = "INVOICE_KIND";
     public static final String INVOICE_STATUS = "INVOICE_STATUS";

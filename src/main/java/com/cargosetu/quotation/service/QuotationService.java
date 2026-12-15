@@ -355,6 +355,18 @@ public class QuotationService {
     }
 
     /**
+     * Sets the design (template) this quotation's PDFs use, in any status: the design changes only
+     * the look, not the content. Null goes back to the company's default design.
+     */
+    @Transactional
+    public QuotationData setTemplate(LoggedInUser user, String uuid, Long templateId) {
+        Quotation q = load(user, uuid);
+        q.setTemplateId(templateId);
+        q.setUpdatedAt(LocalDateTime.now());
+        return toData(repository.save(q), customerOf(q));
+    }
+
+    /**
      * Records the customer's yes. A move quotation confirms its shifting (accepted quotation,
      * status, token money). Other open quotations of the chain or shifting become superseded.
      */

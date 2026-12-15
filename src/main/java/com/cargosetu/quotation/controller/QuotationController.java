@@ -151,6 +151,18 @@ public class QuotationController {
         });
     }
 
+    /** Picks the design of this quotation's PDFs. Body {"templateId": 12}; null or no body = company default. */
+    @PreAuthorize(EDIT)
+    @PutMapping("/{uuid}/template")
+    public GenericDataDTO setTemplate(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid,
+                                      @RequestBody(required = false) Map<String, Long> body) {
+        Long templateId = body == null ? null : body.get("templateId");
+        return data("Design saved", () -> {
+            templateService.requireUsable(templateId, "QUOTATION", service.entity(user, uuid).getCompanyId());
+            return service.setTemplate(user, uuid, templateId);
+        });
+    }
+
     @PreAuthorize(EDIT)
     @PostMapping("/{uuid}/revise")
     public GenericDataDTO revise(@AuthenticationPrincipal LoggedInUser user, @PathVariable String uuid) {

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- TEMPLATE_DOC: the documents shown on the apps' "Document designs" page, where a company
+         picks the default design of each one. code = tblm_template.type. meta.for limits a row
+         to those BUSINESS_TYPE codes (no "for" = every company). Add a row to show a new document. -->
+    <changeSet id="DOC_DESIGNS_01_TEMPLATE_DOC" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'TEMPLATE_DOC'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT IGNORE INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('TEMPLATE_DOC', 'QUOTATION', 'Quotation', 'Shifting and freight quotations.', 'request_quote', 1, TRUE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'PACKING_LIST', 'Packing list', 'List of packed items, room by room.', 'inventory_2', 2, FALSE, TRUE, '{"for":["PACKERS_MOVERS","BOTH"]}'),
+            ('TEMPLATE_DOC', 'BOX_LABELS', 'Box labels', 'Stickers for packed boxes.', 'label', 3, FALSE, TRUE, '{"for":["PACKERS_MOVERS","BOTH"]}'),
+            ('TEMPLATE_DOC', 'LR', 'LR / Bilty', 'Lorry receipt copies.', 'receipt_long', 4, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'INVOICE', 'Tax invoice', 'GST invoice, bill and proforma.', 'description', 5, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'FREIGHT_BILL', 'Freight bill', 'Freight bill listing billed LRs.', 'local_shipping', 6, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'RECEIPT', 'Money receipt', 'Receipt for money received.', 'payments', 7, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'VOUCHER', 'Payment voucher', 'Voucher for money paid out.', 'payments', 8, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'DELIVERY_RECEIPT', 'Delivery receipt', 'Proof that the goods were delivered.', 'task_alt', 9, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'HIRE_SLIP', 'Broker hire slip', 'Slip for a hired truck.', 'local_shipping', 10, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'TRIP_SHEET', 'Trip sheet', 'Trip expenses and kilometres.', 'route', 11, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'RUN_SHEET', 'Delivery run sheet', 'Stops for a local delivery run.', 'route', 12, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'GOODS_DECLARATION', 'Goods declaration', 'Household goods declaration.', 'fact_check', 13, FALSE, TRUE, '{"for":["PACKERS_MOVERS","BOTH"]}'),
+            ('TEMPLATE_DOC', 'VEHICLE_CONDITION', 'Vehicle condition report', 'Car or bike condition at pickup and delivery.', 'directions_car', 14, FALSE, TRUE, '{"for":["PACKERS_MOVERS","BOTH"]}'),
+            ('TEMPLATE_DOC', 'SERVICE_AGREEMENT', 'Service agreement', 'Agreement signed by the customer.', 'handshake', 15, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'TRANSIT_INSURANCE', 'Transit insurance certificate', 'Insurance cover for the goods.', 'verified_user', 16, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'DAMAGE_CLAIM', 'Damage claim', 'Claim for damaged or missing goods.', 'report', 17, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'CLAIM_SETTLEMENT', 'Claim settlement letter', 'Letter settling a claim.', 'mail', 18, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'CLAIM_PACK', 'Bill-for-claim cover', 'Cover page of the claim pack.', 'folder', 19, FALSE, TRUE, NULL),
+            ('TEMPLATE_DOC', 'FLEET_EXPIRY', 'Fleet expiry sheet', 'Vehicle papers due for renewal.', 'event_busy', 20, FALSE, TRUE, NULL);
+
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('TEMPLATE_DOC', 'QUOTATION', 'HI', 'कोटेशन', 'शिफ़्टिंग और भाड़े के कोटेशन।'),
+            ('TEMPLATE_DOC', 'PACKING_LIST', 'HI', 'पैकिंग लिस्ट', 'कमरे के हिसाब से पैक किए सामान की लिस्ट।'),
+            ('TEMPLATE_DOC', 'BOX_LABELS', 'HI', 'बॉक्स लेबल', 'पैक किए बॉक्स के स्टिकर।'),
+            ('TEMPLATE_DOC', 'LR', 'HI', 'एलआर / बिल्टी', 'लॉरी रसीद की कॉपियाँ।'),
+            ('TEMPLATE_DOC', 'INVOICE', 'HI', 'टैक्स इनवॉइस', 'GST इनवॉइस, बिल और प्रोफॉर्मा।'),
+            ('TEMPLATE_DOC', 'FREIGHT_BILL', 'HI', 'भाड़ा बिल', 'बिल किए गए एलआर की लिस्ट वाला भाड़ा बिल।'),
+            ('TEMPLATE_DOC', 'RECEIPT', 'HI', 'पैसे की रसीद', 'मिले पैसे की रसीद।'),
+            ('TEMPLATE_DOC', 'VOUCHER', 'HI', 'भुगतान वाउचर', 'दिए गए पैसे का वाउचर।'),
+            ('TEMPLATE_DOC', 'DELIVERY_RECEIPT', 'HI', 'डिलीवरी रसीद', 'सामान डिलीवर होने का सबूत।'),
+            ('TEMPLATE_DOC', 'HIRE_SLIP', 'HI', 'ब्रोकर भाड़ा पर्ची', 'किराये के ट्रक की पर्ची।'),
+            ('TEMPLATE_DOC', 'TRIP_SHEET', 'HI', 'ट्रिप शीट', 'ट्रिप का खर्च और किलोमीटर।'),
+            ('TEMPLATE_DOC', 'RUN_SHEET', 'HI', 'डिलीवरी रन शीट', 'लोकल डिलीवरी के स्टॉप।'),
+            ('TEMPLATE_DOC', 'GOODS_DECLARATION', 'HI', 'सामान घोषणा पत्र', 'घरेलू सामान का घोषणा पत्र।'),
+            ('TEMPLATE_DOC', 'VEHICLE_CONDITION', 'HI', 'गाड़ी स्थिति रिपोर्ट', 'लेते और देते समय कार या बाइक की हालत।'),
+            ('TEMPLATE_DOC', 'SERVICE_AGREEMENT', 'HI', 'सेवा अनुबंध', 'ग्राहक का साइन किया अनुबंध।'),
+            ('TEMPLATE_DOC', 'TRANSIT_INSURANCE', 'HI', 'ट्रांज़िट बीमा सर्टिफिकेट', 'सामान का बीमा कवर।'),
+            ('TEMPLATE_DOC', 'DAMAGE_CLAIM', 'HI', 'नुकसान क्लेम', 'टूटे या गुम सामान का क्लेम।'),
+            ('TEMPLATE_DOC', 'CLAIM_SETTLEMENT', 'HI', 'क्लेम निपटान पत्र', 'क्लेम निपटाने का पत्र।'),
+            ('TEMPLATE_DOC', 'CLAIM_PACK', 'HI', 'क्लेम कवर पेज', 'क्लेम पैक का पहला पेज।'),
+            ('TEMPLATE_DOC', 'FLEET_EXPIRY', 'HI', 'गाड़ी कागज़ात एक्सपायरी शीट', 'जिन गाड़ी कागज़ात का नवीनीकरण बाकी है।');
+        ]]></sql>
+    </changeSet>
+
+</databaseChangeLog>
