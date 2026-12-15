@@ -420,6 +420,18 @@ public class LrService {
         return toData(repository.save(lr));
     }
 
+    /**
+     * Sets the design (template) this LR's PDFs use, in any status: the design changes only the
+     * look, not the content. Null goes back to the company's default design.
+     */
+    @Transactional
+    public LrData setTemplate(LoggedInUser user, String uuid, Long templateId) {
+        LorryReceipt lr = load(user, uuid);
+        lr.setTemplateId(templateId);
+        lr.setUpdatedAt(LocalDateTime.now());
+        return toData(repository.save(lr));
+    }
+
     void markInTransit(LorryReceipt lr, LocalDateTime when) {
         lr.setStatus(LrStatus.IN_TRANSIT);
         lr.setDispatchedAt(when);

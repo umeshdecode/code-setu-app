@@ -39,8 +39,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import org.springframework.util.StringUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -117,6 +119,45 @@ public class TemplateService {
         int from = Math.min(list.size(), pageNumber * pageSize);
         int to = Math.min(list.size(), from + pageSize);
         return new PageImpl<>(list.subList(from, to), pageable, list.size());
+    }
+
+    /**
+     * The design each of {@code types} uses when no template is asked for: the company's favourite,
+     * else the built-in one in the default style. A type with no usable template is left out.
+     * Only id, name, type and styleCode are filled, so the "Document designs" page stays light.
+     */
+    public Map<String, Template> getDefaultTemplates(List<String> types) {
+        Map<String, Template> out = new LinkedHashMap<>();
+        for (String type : types) {
+            if (!StringUtils.hasText(type)) continue;
+            String t = type.trim();
+            getTemplatesByType(t, 0, 1).getContent().stream().findFirst().ifPresent(found -> {
+                Template light = new Template();
+                light.setId(found.getId());
+                light.setName(found.getName());
+                light.setType(found.getType());
+                light.setStyleCode(found.getStyleCode());
+                light.setCompanyId(found.getCompanyId());
+                light.setIsActive(found.getIsActive());
+                light.setFavoriteTemplate(true);
+                out.put(t, light);
+            });
+        }
+        return out;
+    }
+
+    /**
+     * Checks that a document of {@code type} owned by {@code companyId} may use the template: same
+     * type, and built-in or the company's own. Null means "the company default" and is always fine.
+     */
+    public void requireUsable(Long templateId, String type, Integer companyId) {
+        if (templateId == null) return;
+        Template t = templateRepository.findById(templateId)
+                .orElseThrow(() -> new IllegalArgumentException("Design not found."));
+        boolean ownOrBuiltIn = t.getCompanyId() == null || (companyId != null && t.getCompanyId().equals(companyId.longValue()));
+        if (!type.equals(t.getType()) || !ownOrBuiltIn || Boolean.FALSE.equals(t.getIsActive())) {
+            throw new IllegalArgumentException("This design can't be used for this document.");
+        }
     }
 
     public void setDefaultTemplate(Long templateId) {
