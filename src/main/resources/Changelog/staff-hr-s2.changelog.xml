@@ -292,7 +292,7 @@
             ('ATTENDANCE_STATUS', 'HOLIDAY', 'Holiday', NULL, 'celebration', 6, FALSE, TRUE, '{"color":"#8B5CF6","short":"H","paidDay":1}'),
             ('ATTENDANCE_STATUS', 'ON_LEAVE', 'On leave', NULL, 'beach_access', 7, FALSE, TRUE, '{"color":"#14B8A6","short":"L","paidDay":1}'),
             ('ATTENDANCE_STATUS', 'COMP_OFF', 'Comp off', NULL, 'event_repeat', 8, FALSE, TRUE, '{"color":"#6366F1","short":"CO","paidDay":1}'),
-            ('ATTENDANCE_STATUS', 'NOT_MARKED', 'Not punched yet', NULL, 'schedule', 9, FALSE, TRUE, '{"color":"#CBD5E1","short":"-"}'),
+            ('ATTENDANCE_STATUS', 'NOT_MARKED', 'Not punched yet', NULL, 'schedule', 9, FALSE, TRUE, '{"color":"#64748B","short":"-"}'),
 
             ('PUNCH_SOURCE', 'APP', 'App punch', NULL, 'smartphone', 1, TRUE, TRUE, NULL),
             ('PUNCH_SOURCE', 'SUPERVISOR', 'Marked by supervisor', NULL, 'supervisor_account', 2, FALSE, TRUE, NULL),
