@@ -32,7 +32,7 @@ class ApiMessagesHaveHindiTest {
     private static final Pattern SINK = Pattern.compile(
             "\\b(setResponseMessege|setResponseMessage|responseMessage|responseMessege|CustomValidationException"
                     + "|ForbiddenAccessException|IllegalArgumentException|IllegalStateException|ResponseStatusException"
-                    + "|RuntimeException|NoSuchElementException|EntityNotFoundException|ok|run|data|fail|notFound"
+                    + "|RuntimeException|NoSuchElementException|EntityNotFoundException|ok|run|data|fail|notFound|invalid"
                     + "|badRequest|forbidden|TripRuleViolation|ApiResponseDto|GenericDataDTO)\\s*\\(");
     private static final Pattern LITERAL = Pattern.compile("(\"(?:[^\"\\\\]|\\\\.)*\")");
     private static final Pattern WORD = Pattern.compile("[A-Za-z]{3}");

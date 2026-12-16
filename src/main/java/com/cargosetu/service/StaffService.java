@@ -612,6 +612,7 @@ public class StaffService {
         s.setEmploymentStatus(null);
         s.setReportingManagerId(null);
         s.setBranchId(null);
+        s.setShiftId(null);
         s.setDateOfBirth(null);
         s.setGender(null);
         s.setBloodGroup(null);
