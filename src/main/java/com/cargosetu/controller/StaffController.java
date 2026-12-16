@@ -34,10 +34,7 @@ public class StaffController {
         this.staffService = staffService;
     }
 
-    @PreAuthorize(
-            "hasAuthority(T(com.cargosetu.utils.PermissionConstants).STAFF_READ) " +
-                    "or hasRole(T(com.cargosetu.utils.CommonConstants.RolesConstants).COMPANY_ADMIN)"
-    )
+    @PreAuthorize("@permissionService.hasAccess('STAFF', 'READ')")
     @GetMapping("/{id}")
     public GenericDataDTO getStaff(@PathVariable("id") Long staffId){
         GenericDataDTO dto = new GenericDataDTO();
@@ -53,9 +50,7 @@ public class StaffController {
         return dto;
     }
 
-    @PreAuthorize(
-            "hasAuthority(T(com.cargosetu.utils.PermissionConstants).STAFF_CREATE)"
-    )
+    @PreAuthorize("@permissionService.hasAccess('STAFF', 'CREATE')")
     @PostMapping
     public GenericDataDTO createStaff(@RequestBody StaffDTO staffDTO){
         GenericDataDTO dto = new GenericDataDTO();
@@ -80,9 +75,7 @@ public class StaffController {
         return dto;
     }
 
-    @PreAuthorize(
-            "hasAuthority(T(com.cargosetu.utils.PermissionConstants).STAFF_UPDATE_DELETE)"
-    )
+    @PreAuthorize("@permissionService.hasAccess('STAFF', 'UPDATE')")
     @PutMapping("/{staffId}")
     public GenericDataDTO updateStaff(@PathVariable("staffId") Long staffId, @RequestBody StaffDTO staffDTO){
         GenericDataDTO dto = new GenericDataDTO();
@@ -98,9 +91,7 @@ public class StaffController {
         return dto;
     }
 
-    @PreAuthorize(
-            "hasAuthority(T(com.cargosetu.utils.PermissionConstants).STAFF_UPDATE_DELETE)"
-    )
+    @PreAuthorize("@permissionService.hasAccess('STAFF', 'DELETE')")
     @DeleteMapping("/{staffId}")
     public GenericDataDTO deleteStaff(@PathVariable("staffId") Long staffId){
         GenericDataDTO dto = new GenericDataDTO();
@@ -115,10 +106,8 @@ public class StaffController {
             return dto;
         }
     }
-@PreAuthorize(
-            "hasAuthority(T(com.cargosetu.utils.PermissionConstants).STAFF_READ) " +
-                    "or hasRole(T(com.cargosetu.utils.CommonConstants.RolesConstants).COMPANY_ADMIN)"
-    )
+/** Everyone can read their own profile; no staff permission needed. */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/myprofile")
     public GenericDataDTO getMyProfile(@AuthenticationPrincipal LoggedInUser user){
         GenericDataDTO dto = new GenericDataDTO();
@@ -221,7 +210,7 @@ public class StaffController {
      * STAFF_UPDATE_DELETE, or the caller acting on their own record.
      */
     @PreAuthorize(
-            "hasAuthority(T(com.cargosetu.utils.PermissionConstants).STAFF_UPDATE_DELETE) " +
+            "@permissionService.hasAccess('STAFF', 'UPDATE') " +
                     "or (principal?.staffId != null and #staffId == principal.staffId)"
     )
     @PostMapping(value = "/{staffId}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -233,7 +222,7 @@ public class StaffController {
 
     /** Remove another staff member's profile photo. */
     @PreAuthorize(
-            "hasAuthority(T(com.cargosetu.utils.PermissionConstants).STAFF_UPDATE_DELETE) " +
+            "@permissionService.hasAccess('STAFF', 'UPDATE') " +
                     "or (principal?.staffId != null and #staffId == principal.staffId)"
     )
     @DeleteMapping("/{staffId}/image")
@@ -255,21 +244,34 @@ public class StaffController {
         return dto;
     }
 
-    @PreAuthorize(
-            "hasAuthority(T(com.cargosetu.utils.PermissionConstants).STAFF_READ) " +
-                    "or hasRole(T(com.cargosetu.utils.CommonConstants.RolesConstants).COMPANY_ADMIN)"
-    )
+    /**
+     * Staff the caller may see (STAFF_READ scope: own / team / branch / company), newest first.
+     * Optional filters: search (name, mobile, email, employee code), status (EMPLOYMENT_STATUS),
+     * designation, roleId, branchId, managerId (direct reports).
+     */
+    @PreAuthorize("@permissionService.hasAccess('STAFF', 'READ')")
     @GetMapping
     public GenericDataDTO getAllStaff(@AuthenticationPrincipal LoggedInUser user,
                                       @RequestParam(required = false, defaultValue = "0") int page,
-                                      @RequestParam(required = false, defaultValue = "5") int size) {
+                                      @RequestParam(required = false, defaultValue = "5") int size,
+                                      @RequestParam(required = false) String search,
+                                      @RequestParam(required = false) String status,
+                                      @RequestParam(required = false) String designation,
+                                      @RequestParam(required = false) Long roleId,
+                                      @RequestParam(required = false) Long branchId,
+                                      @RequestParam(required = false) Long managerId) {
 
         Pageable pageable = PageRequest.of(page, size);
 
         GenericDataDTO dto = new GenericDataDTO();
         try {
-            Page<StaffDTO> staffPage = staffService.getAllStaff(user,pageable);
+            Page<StaffDTO> staffPage = staffService.getAllStaff(user, pageable,
+                    new StaffService.StaffFilter(search, status, designation, roleId, branchId, managerId));
             dto.setData(staffPage.getContent());
+            dto.setTotalRecords(staffPage.getTotalElements());
+            dto.setTotalPages(staffPage.getTotalPages());
+            dto.setCurrentPageNumber(staffPage.getNumber());
+            dto.setPageRecords(staffPage.getNumberOfElements());
             dto.setResponseCode(HttpStatus.OK.value());
             dto.setResponseMessege("Staff fetched successfully");
         } catch (Exception e) {

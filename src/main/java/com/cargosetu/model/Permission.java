@@ -25,6 +25,10 @@ public class Permission extends AbstractModel {
     @Column(nullable = false, length = 50)
     private String module;
 
+    /** Hindi name for the role editor. */
+    @Column(name = "label_hi", length = 200)
+    private String labelHi;
+
     /** Only the platform super admin may hold this permission (e.g. system configuration). */
     @Column(name = "superadmin_only", nullable = false)
     private Boolean superadminOnly = false;

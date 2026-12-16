@@ -24,6 +24,20 @@ import java.util.List;
 @Slf4j
 public class DriverServiceImpl implements DriverService {
     @Autowired
+    private com.cargosetu.hr.AccessScopeService access;
+    @Autowired
+    private com.cargosetu.service.DriverProvisioningService provisioning;
+
+    /** Read check: DRIVER_READ within its scope, else (trip / LR users) any driver of the company. */
+    private void requireRead(Driver d) {
+        if (access.holds("DRIVER_READ")) {
+            access.require("DRIVER_READ", d.getStaffId(), d.getCompanyId());
+        } else if (!access.me().superAdmin() && !java.util.Objects.equals(d.getCompanyId(), access.me().companyId())) {
+            throw new ForbiddenAccessException(com.cargosetu.utils.CommonStatusCode.MSG_FORBIDDEN);
+        }
+    }
+
+    @Autowired
     private DriverRepository driverRepository;
 
     @Autowired
@@ -68,16 +82,28 @@ public class DriverServiceImpl implements DriverService {
                     ? driverdto.getStaffId()
                     : SecurityUtils.getAuthenticatedUser().getStaffId();
             Staff targetStaff = validateStaffId(staffId);
-            SecurityUtils.verifyStaffAccess(staffId, targetStaff.getCompanyId());
+            access.require("DRIVER_CREATE", staffId, targetStaff.getCompanyId());
             driverdto.setStaffId(staffId);
 
             Driver driver = new Driver(driverdto);
+            driver.setCompanyId(targetStaff.getCompanyId());
             driver.setLicenseNumber(blankToNull(driver.getLicenseNumber()));
             driver.setEmail(blankToNull(driver.getEmail()));
             normalizePhone(driver);
             driver.setCreatedAt(LocalDateTime.now());
             driver.setUpdatedAt(LocalDateTime.now());
-            return driverRepository.save(driver);
+            Driver saved = driverRepository.save(driver);
+            // Every driver is staff with an app login (mobile OTP). A clash with another
+            // company's number leaves the driver without login; the reason is logged.
+            if (saved.getPhoneNumber() != null) {
+                try {
+                    provisioning.provisionLogin(saved.getId());
+                    saved = driverRepository.findById(saved.getId()).orElse(saved);
+                } catch (Exception e) {
+                    log.warn("Driver {} saved without app login: {}", saved.getId(), e.getMessage());
+                }
+            }
+            return saved;
 
         } catch (CustomValidationException | ForbiddenAccessException e) {
             throw e;
@@ -94,7 +120,7 @@ public class DriverServiceImpl implements DriverService {
 
             Driver driver = driverRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Driver not found"));
-            SecurityUtils.verifyStaffAccess(driver.getStaffId(), driver.getCompanyId());
+            requireRead(driver);
             return driver;
 
         } catch (Exception e) {
@@ -111,10 +137,10 @@ public class DriverServiceImpl implements DriverService {
             if (currentUser.getStaffId().equals(1L)) {
                 return driverRepository.findAll();
             }
-            if (isCompanyAdmin(currentUser)) {
-                return driverRepository.findByCompanyIdOrderByIdDesc(currentUser.getCompanyId());
-            }
-            return driverRepository.findAllByStaffId(currentUser.getStaffId());
+            java.util.Set<Long> visible = access.holds("DRIVER_READ") ? access.visibleOwnerIds("DRIVER_READ") : null;
+            return driverRepository.findByCompanyIdOrderByIdDesc(currentUser.getCompanyId()).stream()
+                    .filter(d -> visible == null || visible.contains(d.getStaffId()))
+                    .toList();
         } catch (Exception e) {
             log.error("Error fetching drivers: {}", e.getMessage(), e);
             throw e;
@@ -134,10 +160,11 @@ public class DriverServiceImpl implements DriverService {
             log.info("Updating driver id: {}", id);
 
             Driver driver = getDriver(id);
+            access.require("DRIVER_UPDATE", driver.getStaffId(), driver.getCompanyId());
 
             if (updated.getStaffId() != null && !updated.getStaffId().equals(driver.getStaffId())) {
                 Staff targetStaff = validateStaffId(updated.getStaffId());
-                SecurityUtils.verifyStaffAccess(updated.getStaffId(), targetStaff.getCompanyId());
+                access.require("DRIVER_UPDATE", updated.getStaffId(), targetStaff.getCompanyId());
                 driver.setStaffId(updated.getStaffId());
             }
 
@@ -164,6 +191,7 @@ public class DriverServiceImpl implements DriverService {
             log.info("Deleting driver id: {}", id);
 
             Driver driver = getDriver(id);
+            access.require("DRIVER_DELETE", driver.getStaffId(), driver.getCompanyId());
             driverRepository.delete(driver);
 
         } catch (Exception e) {

@@ -34,8 +34,10 @@ public class PermissionCheckerService {
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.toSet());
 
-        // Superadmin or Company Admin roles automatically pass
-        if (authStrings.contains("ROLE_SUPERADMIN") || authStrings.contains("ROLE_COMPANY_ADMIN")) {
+        // The platform super admin passes. Company admins pass through their permissions: the
+        // COMPANY_ADMIN role is kept holding every permission (DefaultRolePermissionService), so a
+        // second admin-like role can be limited exactly.
+        if (authStrings.contains("ROLE_SUPERADMIN")) {
             return true;
         }
 
@@ -47,17 +49,10 @@ public class PermissionCheckerService {
             normalizedAction = "READ";
         }
 
-        // PERM_CUSTOMER_READ, PERM_CUSTOMER_CREATE, etc.
-        String specificPerm = "PERM_" + normalizedModule + "_" + normalizedAction;
-        String allPerm = "PERM_" + normalizedModule + "_ALL";
-        String legacyUpdateDeletePerm = "PERM_" + normalizedModule + "_UPDATE_DELETE";
-
-        // Check if any authority matches required permission or full control permission
-        for (String authority : authStrings) {
-            String upperAuth = authority.toUpperCase();
-            if (upperAuth.equals(specificPerm) || 
-                upperAuth.equals(allPerm) || 
-                (upperAuth.equals(legacyUpdateDeletePerm) && ("UPDATE".equals(normalizedAction) || "DELETE".equals(normalizedAction)))) {
+        // PERM_CUSTOMER_READ, PERM_CUSTOMER_CREATE ... or an equivalent spelling
+        // (X_UPDATE_DELETE for update/delete, VIEW for READ and back, X_ALL).
+        for (String code : com.cargosetu.hr.PermissionCodes.satisfying(normalizedModule + "_" + normalizedAction)) {
+            if (authStrings.contains("PERM_" + code)) {
                 return true;
             }
         }

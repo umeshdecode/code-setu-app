@@ -105,6 +105,10 @@ public class AuthService {
      * @param device shown in the login notification, e.g. "web", "mobile-otp", "google"
      */
     public TokenResponse issueToken(Staff staff, String device) {
+        // Staff who left the company (or were deactivated or deleted) cannot log in by any method.
+        if (Boolean.TRUE.equals(staff.getIsDeleted()) || Boolean.FALSE.equals(staff.getIsActive())) {
+            throw new CustomValidationException(HttpStatus.UNAUTHORIZED.value(), "Account is inactive or deactivated.");
+        }
         Set<String> staffRoles = staff.getRoles().stream().map(role -> role.getCode()).collect(Collectors.toSet());
 
         Set<String> staffPermissions =

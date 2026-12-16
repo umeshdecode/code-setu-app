@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Objects;
@@ -33,6 +34,7 @@ public class DriverController {
     @Autowired
     private DriverProvisioningService driverProvisioningService;
 
+    @PreAuthorize("@permissionService.hasAccess('DRIVER', 'CREATE')")
     @PostMapping
     public ResponseEntity<Driver> create(@AuthenticationPrincipal LoggedInUser user, @RequestBody DriverDto driver) {
         if (user == null || user.getCompanyId() == null) {
@@ -43,6 +45,7 @@ public class DriverController {
         return ResponseEntity.ok(driverRepository.save(created));
     }
 
+    @PreAuthorize("@permissionService.hasAccess('DRIVER', 'READ') or @permissionService.hasAccess('TRIP', 'CREATE') or @permissionService.hasAccess('TRIP', 'UPDATE') or @permissionService.hasAccess('MARKETPLACE_BOOKING', 'ASSIGN') or @permissionService.hasAccess('LR', 'CREATE')")
     @GetMapping("/{id}")
     public ResponseEntity<Driver> get(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id) {
         Driver driver = driverRepository.findById(id).orElse(null);
@@ -53,6 +56,7 @@ public class DriverController {
     }
 
     /** Only the caller's company's drivers (was: every driver of every company). */
+    @PreAuthorize("@permissionService.hasAccess('DRIVER', 'READ') or @permissionService.hasAccess('TRIP', 'CREATE') or @permissionService.hasAccess('TRIP', 'UPDATE') or @permissionService.hasAccess('MARKETPLACE_BOOKING', 'ASSIGN') or @permissionService.hasAccess('LR', 'CREATE')")
     @GetMapping
     public ResponseEntity<List<Driver>> getAll(@AuthenticationPrincipal LoggedInUser user) {
         if (user == null || user.getCompanyId() == null) {
@@ -61,6 +65,7 @@ public class DriverController {
         return ResponseEntity.ok(driverService.getDriversByCompany(user.getCompanyId()));
     }
 
+    @PreAuthorize("@permissionService.hasAccess('DRIVER', 'UPDATE')")
     @PutMapping("/{id}")
     public ResponseEntity<Driver> update(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id, @RequestBody DriverDto driver) {
         if (!ownedBy(driverRepository.findById(id).orElse(null), user)) {
@@ -70,6 +75,7 @@ public class DriverController {
     }
 
     /** Staff-triggered action: grants this driver their own minimal app login. */
+    @PreAuthorize("@permissionService.hasAccess('DRIVER', 'UPDATE')")
     @PostMapping("/{id}/provision-login")
     public ResponseEntity<GenericDataDTO> provisionLogin(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id) {
         if (!ownedBy(driverRepository.findById(id).orElse(null), user)) {
@@ -78,6 +84,7 @@ public class DriverController {
         return ResponseEntity.ok(driverProvisioningService.provisionLogin(id));
     }
 
+    @PreAuthorize("@permissionService.hasAccess('DRIVER', 'DELETE')")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> delete(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id) {
         if (!ownedBy(driverRepository.findById(id).orElse(null), user)) {

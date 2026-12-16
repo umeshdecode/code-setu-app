@@ -118,6 +118,73 @@ public class Staff extends AbstractModel {
 
     private Integer salary;
 
+    // ── Job profile (staff management S1) ─────────────────────────────────────
+    /** Company employee code, e.g. ACV-E0001 (DOCUMENT_TYPE EMPLOYEE series). */
+    @Column(name = "employee_code", length = 30)
+    private String employeeCode;
+    /** DESIGNATION option code (OWNER, ACCOUNTANT, DRIVER, PACKER ...). */
+    @Column(name = "designation_code", length = 50)
+    private String designationCode;
+    /** EMPLOYMENT_TYPE option code. */
+    @Column(name = "employment_type", length = 30)
+    private String employmentType;
+    /** PAY_TYPE option code. */
+    @Column(name = "pay_type", length = 30)
+    private String payType;
+    @Column(name = "joining_date")
+    private LocalDate joiningDate;
+    @Column(name = "confirmation_date")
+    private LocalDate confirmationDate;
+    @Column(name = "exit_date")
+    private LocalDate exitDate;
+    /** EXIT_REASON option code. */
+    @Column(name = "exit_reason", length = 50)
+    private String exitReason;
+    @Column(name = "exit_note", length = 500)
+    private String exitNote;
+    /** EMPLOYMENT_STATUS option code: ACTIVE, ON_NOTICE, EXITED. null = ACTIVE (rows from before S1). */
+    @Column(name = "employment_status", length = 20)
+    private String employmentStatus;
+    /** Staff this person reports to (same company); drives the TEAM permission scope. */
+    @Column(name = "reporting_manager_id")
+    private Long reportingManagerId;
+    /** branch.branch_id; drives the BRANCH permission scope. */
+    @Column(name = "branch_id")
+    private Long branchId;
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+    @Column(name = "gender", length = 20)
+    private String gender;
+    @Column(name = "blood_group", length = 10)
+    private String bloodGroup;
+    @Column(name = "emergency_contact_name", length = 150)
+    private String emergencyContactName;
+    @Column(name = "emergency_contact_phone", length = 20)
+    private String emergencyContactPhone;
+    @Column(name = "permanent_address", length = 500)
+    private String permanentAddress;
+
+    // ── Private details: only for STAFF_PII_VIEW holders and the person themself ──
+    @Column(name = "bank_account_holder", length = 150)
+    private String bankAccountHolder;
+    @Column(name = "bank_account_number", length = 40)
+    private String bankAccountNumber;
+    @Column(name = "bank_ifsc", length = 20)
+    private String bankIfsc;
+    @Column(name = "bank_name", length = 150)
+    private String bankName;
+    @Column(name = "upi_id", length = 100)
+    private String upiId;
+    @Column(name = "pan_number", length = 15)
+    private String panNumber;
+    /** Only the last 4 digits of Aadhaar are kept. */
+    @Column(name = "aadhaar_last4", length = 4)
+    private String aadhaarLast4;
+    @Column(name = "uan_number", length = 20)
+    private String uanNumber;
+    @Column(name = "esic_number", length = 20)
+    private String esicNumber;
+
     public Staff(){
     }
 

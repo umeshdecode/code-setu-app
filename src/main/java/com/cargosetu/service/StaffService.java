@@ -12,6 +12,11 @@ import com.cargosetu.model.Staff;
 import com.cargosetu.repo.DepartmentRepo;
 import com.cargosetu.repo.RolesRepo;
 import com.cargosetu.repo.StaffRepository;
+import com.cargosetu.repo.PermissionRepo;
+import com.cargosetu.hr.AccessScopeService;
+import com.cargosetu.hr.RoleGuardService;
+import com.cargosetu.hr.StaffJobService;
+import java.time.LocalDate;
 import com.cargosetu.service.impl.RolesImpl;
 import com.cargosetu.utils.ApplicationUtils;
 import com.cargosetu.utils.CommonConstants;
@@ -61,9 +66,25 @@ public class StaffService {
     private final ApplicationEventPublisher eventPublisher;
     private final S3StorageService s3StorageService;
     private final MobileOwnershipService mobileOwnershipService;
+    private final StaffJobService staffJob;
+    private final AccessScopeService access;
+    private final RoleGuardService guard;
+    private final PermissionRepo permissionRepo;
 
-    public StaffService(StaffRepository staffRepository, RolesRepo rolesRepo, DepartmentRepo departmentRepo, RolesImpl rolesService, StaffMapper staffMapper, PermissionMapper permissionMapper, ApplicationEventPublisher eventPublisher, S3StorageService s3StorageService, MobileOwnershipService mobileOwnershipService) {
+    /** Filters for the staff list; every field optional. */
+    public record StaffFilter(String search, String status, String designation, Long roleId, Long branchId, Long managerId) {
+        public static StaffFilter none() {
+            return new StaffFilter(null, null, null, null, null, null);
+        }
+    }
+
+    public StaffService(StaffRepository staffRepository, RolesRepo rolesRepo, DepartmentRepo departmentRepo, RolesImpl rolesService, StaffMapper staffMapper, PermissionMapper permissionMapper, ApplicationEventPublisher eventPublisher, S3StorageService s3StorageService, MobileOwnershipService mobileOwnershipService,
+                        StaffJobService staffJob, AccessScopeService access, RoleGuardService guard, PermissionRepo permissionRepo) {
         this.mobileOwnershipService = mobileOwnershipService;
+        this.staffJob = staffJob;
+        this.access = access;
+        this.guard = guard;
+        this.permissionRepo = permissionRepo;
         this.staffRepository = staffRepository;
         this.rolesRepo = rolesRepo;
         this.departmentRepo = departmentRepo;
@@ -93,10 +114,16 @@ public class StaffService {
 
         String generatedUUID = UUIDGenerator.generate();
         Staff staff = staffMapper.toEntity(staffDTO);
+        // Job, private and salary fields go through StaffJobService (codes checked, permissions applied).
+        clearJobFields(staff);
         staff.setUuid(generatedUUID);
+        if (staffDTO.getEmail() != null && staffDTO.getEmail().isBlank()) {
+            staffDTO.setEmail(null);
+            staff.setEmail(null);
+        }
         String userNamePrefix = (staffDTO.getEmail() != null && staffDTO.getEmail().contains("@"))
                 ? staffDTO.getEmail().substring(0, staffDTO.getEmail().indexOf("@"))
-                : staffDTO.getEmail();
+                : (staffDTO.getMobileNumber() != null ? staffDTO.getMobileNumber().replaceAll("\\D", "") : "staff");
         staff.setUserName(userNamePrefix + staff.getUuid().substring(4));
         // set user staff default role
         if(isAdmin){
@@ -108,6 +135,9 @@ public class StaffService {
             staff.setIsActive(true);
             if(staffDTO.getPassword() == null || staffDTO.getPassword().isBlank()){
                 throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR,"Password is required");
+            }
+            if(staffDTO.getEmail() == null){
+                throw new CustomValidationException(HttpStatus.EXPECTATION_FAILED.value(),"email is required!!");
             }
         }else {
             List<Role> roleAndPermissions = staffDTO.getRoleIds() != null
@@ -122,7 +152,13 @@ public class StaffService {
                 }
             }
 
+            Staff shell = new Staff();
+            shell.setCompanyId(staffCompanyId);
+            guard.checkRoleChange(shell, List.of(), roleAndPermissions, this::scopesOfRole, this::permissionByCode);
+
             staff.setRoles(new HashSet<>(roleAndPermissions));
+            // Every staff member can log in (mobile OTP, or this password).
+            staff.setIsActive(true);
             if(staffDTO.getPassword() == null || staffDTO.getPassword().isBlank()){
                 staffDTO.setPassword(ApplicationUtils.generateRandomPassword(10));
             }
@@ -148,8 +184,15 @@ public class StaffService {
         staff.setMobileNeedsUpdate(false);
         staff.setMobileVerified(false);
         mobileOwnershipService.applyStaffMobile(staff, staffDTO.getMobileCode(), staffDTO.getMobileNumber());
+        if (!isAdmin) {
+            staffJob.apply(staff, staffDTO, true, false);
+            staffJob.ensureEmployeeCode(staff);
+        }
         Staff savedStaff = staffRepository.save(staff);
-        staffDTO = withProfileImage(staffMapper.toDto(savedStaff));
+        if (!isAdmin) {
+            staffJob.ensureDriverProfile(savedStaff);
+        }
+        staffDTO = out(savedStaff);
 
         // Publish generic email and SMS events
         Map<String, Object> variables = Map.of(
@@ -210,10 +253,10 @@ public class StaffService {
     }
 
     public StaffDTO getStaffById(Long staffId) {
-        Optional<Staff> staff = staffRepository.findById(staffId);
+        Optional<Staff> staff = staffRepository.findByStaffIdAndIsDeleted(staffId, false);
         if(staff.isPresent()){
-            SecurityUtils.verifyStaffAccess(staffId, staff.get().getCompanyId());
-            return withProfileImage(staffMapper.toDto(staff.get()));
+            access.require(PERM_READ, staffId, staff.get().getCompanyId());
+            return out(staff.get());
         }
         return null;
     }
@@ -221,7 +264,7 @@ public class StaffService {
     public StaffDTO getMyProfile(Long staffId) {
         Optional<Staff> staff = staffRepository.findByStaffIdAndIsDeleted(staffId, false);
         if(staff.isPresent()){
-            return withProfileImage(staffMapper.toDto(staff.get()));
+            return out(staff.get());
         }
         return null;
     }
@@ -273,7 +316,9 @@ public class StaffService {
         if (staff == null) {
             return null;
         }
-        SecurityUtils.verifyCompanyAccess(staff.getCompanyId());
+        if (!staffId.equals(access.me().staffId())) {
+            access.require(PERM_UPDATE, staff.getStaffId(), staff.getCompanyId());
+        }
 
         String oldKey = staff.getProfileImageUrl();
         try {
@@ -291,7 +336,7 @@ public class StaffService {
         deleteFromS3Quietly(oldKey);
         log.info("Profile image updated for staffId={} key={}", staffId, saved.getProfileImageUrl());
 
-        return withProfileImage(staffMapper.toDto(saved));
+        return out(saved);
     }
 
     /**
@@ -308,14 +353,16 @@ public class StaffService {
         if (staff == null) {
             return null;
         }
-        SecurityUtils.verifyCompanyAccess(staff.getCompanyId());
+        if (!staffId.equals(access.me().staffId())) {
+            access.require(PERM_UPDATE, staff.getStaffId(), staff.getCompanyId());
+        }
         String oldKey = staff.getProfileImageUrl();
         staff.setProfileImageUrl(null);
         stampAudit(staff);
         Staff saved = staffRepository.save(staff);
         deleteFromS3Quietly(oldKey);
         log.info("Profile image removed for staffId={}", staffId);
-        return withProfileImage(staffMapper.toDto(saved));
+        return out(saved);
     }
 
     /**
@@ -444,10 +491,11 @@ public class StaffService {
             staff.setProfileImageUrl(staffDTO.getProfileImageUrl().isBlank() ? null : staffDTO.getProfileImageUrl().trim());
         }
 
+        staffJob.apply(staff, staffDTO, false, true);
         stampAudit(staff);
         Staff saved = staffRepository.save(staff);
         log.info("Self profile updated for staffId={}", staffId);
-        return withProfileImage(staffMapper.toDto(saved));
+        return out(saved);
     }
 
     /** Applies a value only when the client actually sent one (non-null, non-blank). */
@@ -486,15 +534,13 @@ public class StaffService {
         if(staffDTO.getFirstName() == null || staffDTO.getFirstName().isBlank()){
             throw new CustomValidationException(HttpStatus.EXPECTATION_FAILED.value(),"First Name cannot be blank");
         }
-        if(staffDTO.getLastName() == null || staffDTO.getLastName().isBlank()){
-            throw new CustomValidationException(HttpStatus.EXPECTATION_FAILED.value(),"First Name cannot be blank");
+        if(staffDTO.getLastName() == null){
+            staffDTO.setLastName("");
         }
         if(staffDTO.getMobileCode() == null || staffDTO.getMobileCode().isBlank()){
             throw new CustomValidationException(HttpStatus.EXPECTATION_FAILED.value(),"please choose correct mobile country code");
         }
-        if(staffDTO.getEmail() == null || staffDTO.getEmail().isBlank()){
-            throw new CustomValidationException(HttpStatus.EXPECTATION_FAILED.value(),"email is required!!");
-        }
+        // Email is optional for staff (they log in with mobile OTP); self sign-up checks it in saveStaff.
 
         if(staffDTO.getMobileNumber() == null || staffDTO.getMobileNumber().isBlank()){
             throw new CustomValidationException(HttpStatus.EXPECTATION_FAILED.value(),"please enter valid mobile number");
@@ -516,7 +562,8 @@ public class StaffService {
         Optional<Staff> dbStaff = staffRepository.findById(staffId);
         if(dbStaff.isPresent()){
             Staff staff = dbStaff.get();
-            SecurityUtils.verifyCompanyAccess(staff.getCompanyId());
+            access.require(PERM_DELETE, staff.getStaffId(), staff.getCompanyId());
+            guard.checkCanRemove(staff);
             staff.setIsDeleted(true);
             staff.setUpdatedAt(ApplicationUtils.getCurrentDateTime());
             staff.setUpdatedByName(getCurrentUserName(ApplicationUtils.getCurrentUser()));
@@ -529,36 +576,106 @@ public class StaffService {
     }
 
     public Boolean isDuplicateUser(StaffDTO staffDTO) {
-        Staff user = staffRepository.findByEmailOrUserName(staffDTO.getEmail(), staffDTO.getUserName()).orElse(null);
-        return Objects.nonNull(user);
+        // Without an email there is nothing to clash on (user names are generated).
+        if (staffDTO.getEmail() == null || staffDTO.getEmail().isBlank()) {
+            return false;
+        }
+        return staffRepository.findByEmail(staffDTO.getEmail().trim()).isPresent();
     }
 
+    static final String PERM_READ = "STAFF_READ";
+    static final String PERM_UPDATE = "STAFF_UPDATE";
+    static final String PERM_DELETE = "STAFF_DELETE";
+    static final String PERM_EXIT = "STAFF_EXIT";
+
+    /** Staff as the API returns it: photo URL, flags, and private details hidden from viewers who may not see them. */
+    private StaffDTO out(Staff staff) {
+        StaffDTO dto = withProfileImage(staffMapper.toDto(staff));
+        if (ApplicationUtils.getCurrentUser() == null) {
+            // Self sign-up: nobody is logged in yet.
+            return dto;
+        }
+        return staffJob.view(dto, staff);
+    }
+
+    /** Fields the mapper copied from the request that must go through StaffJobService instead. */
+    private static void clearJobFields(Staff s) {
+        s.setEmployeeCode(null);
+        s.setDesignationCode(null);
+        s.setEmploymentType(null);
+        s.setPayType(null);
+        s.setJoiningDate(null);
+        s.setConfirmationDate(null);
+        s.setExitDate(null);
+        s.setExitReason(null);
+        s.setExitNote(null);
+        s.setEmploymentStatus(null);
+        s.setReportingManagerId(null);
+        s.setBranchId(null);
+        s.setDateOfBirth(null);
+        s.setGender(null);
+        s.setBloodGroup(null);
+        s.setEmergencyContactName(null);
+        s.setEmergencyContactPhone(null);
+        s.setPermanentAddress(null);
+        s.setBankAccountHolder(null);
+        s.setBankAccountNumber(null);
+        s.setBankIfsc(null);
+        s.setBankName(null);
+        s.setUpiId(null);
+        s.setPanNumber(null);
+        s.setAadhaarLast4(null);
+        s.setUanNumber(null);
+        s.setEsicNumber(null);
+        s.setSalary(null);
+    }
+
+    private Map<String, com.cargosetu.hr.AccessScope> scopesOfRole(Role role) {
+        return access.scopesOf(List.of(role));
+    }
+
+    private com.cargosetu.model.Permission permissionByCode(String code) {
+        return permissionRepo.findByCodeAndIsDeletedIsFalse(code).orElse(null);
+    }
+
+    private static boolean has(String v) {
+        return v != null && !v.isBlank();
+    }
+
+    /**
+     * Admin / HR edit of a staff record. Fields left out (null) keep their value; an empty string
+     * clears an optional text. Role, salary and private-detail changes follow RoleGuardService and
+     * the STAFF_PII_VIEW / SALARY_VIEW permissions.
+     */
     @Transactional
     public StaffDTO updateStaff(Long staffId, StaffDTO staffDTO) {
         if (staffId == null || staffId <= 0) {
             throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "Invalid staff id");
         }
-        Optional<Staff> dbStaffOpt = staffRepository.findById(staffId);
+        Optional<Staff> dbStaffOpt = staffRepository.findByStaffIdAndIsDeleted(staffId, false);
         if (dbStaffOpt.isEmpty()) {
             return null;
         }
         Staff dbStaff = dbStaffOpt.get();
-        SecurityUtils.verifyCompanyAccess(dbStaff.getCompanyId());
+        access.require(PERM_UPDATE, dbStaff.getStaffId(), dbStaff.getCompanyId());
+        guard.checkCanEdit(dbStaff);
 
-        Staff duplicate = staffRepository
-                .findByEmailOrUserName(staffDTO.getEmail(), staffDTO.getUserName())
-                .orElse(null);
-        if (duplicate != null && !duplicate.getStaffId().equals(staffId)) {
-            throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "Username/email already exists");
+        if (has(staffDTO.getEmail()) && !staffDTO.getEmail().trim().equalsIgnoreCase(dbStaff.getEmail())) {
+            Staff duplicate = staffRepository.findByEmail(staffDTO.getEmail().trim()).orElse(null);
+            if (duplicate != null && !duplicate.getStaffId().equals(staffId)) {
+                throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "Username/email already exists");
+            }
         }
 
-        String existingPassword = dbStaff.getPassword();
-        String existingUserName = dbStaff.getUserName();
-
-        dbStaff.setFirstName(staffDTO.getFirstName());
-        dbStaff.setLastName(staffDTO.getLastName());
-        dbStaff.setEmail(staffDTO.getEmail());
-        dbStaff.setStaffType(staffDTO.getStaffType());
+        if (staffDTO.getFirstName() != null) {
+            if (staffDTO.getFirstName().isBlank()) {
+                throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "First name cannot be blank");
+            }
+            dbStaff.setFirstName(staffDTO.getFirstName().trim());
+        }
+        if (staffDTO.getLastName() != null) dbStaff.setLastName(staffDTO.getLastName().trim());
+        if (staffDTO.getEmail() != null) dbStaff.setEmail(has(staffDTO.getEmail()) ? staffDTO.getEmail().trim() : null);
+        if (staffDTO.getStaffType() != null) dbStaff.setStaffType(staffDTO.getStaffType());
         // The profile photo is owned by the dedicated upload/remove endpoints. A read hands
         // clients a presigned URL in profileImageUrl, so only an explicit profileImageKey
         // may change it here — otherwise the stored S3 key is preserved.
@@ -566,79 +683,140 @@ public class StaffService {
             dbStaff.setProfileImageUrl(staffDTO.getProfileImageKey().isBlank()
                     ? null
                     : staffDTO.getProfileImageKey());
-        } else if (staffDTO.getProfileImageUrl() != null) {
-            dbStaff.setProfileImageUrl(staffDTO.getProfileImageUrl().isBlank()
-                    ? null
-                    : staffDTO.getProfileImageUrl().trim());
         }
-        dbStaff.setAlternateMobile(staffDTO.getAlternateMobile());
-        dbStaff.setAddress(staffDTO.getAddress());
-        dbStaff.setCity(staffDTO.getCity());
-        dbStaff.setState(staffDTO.getState());
-        dbStaff.setPincode(staffDTO.getPincode());
-        dbStaff.setLicenseNumber(staffDTO.getLicenseNumber());
-        dbStaff.setLicenseExpiryDate(staffDTO.getLicenseExpiryDate());
-        dbStaff.setIsActive(staffDTO.getIsActive());
+        if (staffDTO.getAlternateMobile() != null) dbStaff.setAlternateMobile(staffDTO.getAlternateMobile());
+        if (staffDTO.getAddress() != null) dbStaff.setAddress(staffDTO.getAddress());
+        if (staffDTO.getCity() != null) dbStaff.setCity(staffDTO.getCity());
+        if (staffDTO.getState() != null) dbStaff.setState(staffDTO.getState());
+        if (staffDTO.getPincode() != null) dbStaff.setPincode(staffDTO.getPincode());
+        if (staffDTO.getLicenseNumber() != null) dbStaff.setLicenseNumber(has(staffDTO.getLicenseNumber()) ? staffDTO.getLicenseNumber().trim() : null);
+        if (staffDTO.getLicenseExpiryDate() != null) dbStaff.setLicenseExpiryDate(staffDTO.getLicenseExpiryDate());
+        if (staffDTO.getIsActive() != null && !staffDTO.getIsActive().equals(dbStaff.getIsActive())) {
+            if (!staffDTO.getIsActive()) {
+                guard.checkCanRemove(dbStaff);
+            }
+            dbStaff.setIsActive(staffDTO.getIsActive());
+        }
         // Moving a staff member to another company is a superadmin-only action, not a
         // routine profile update — otherwise any company admin could silently reassign
         // their own (or anyone else's) staff to a different company via this field.
-        if (ApplicationUtils.getCurrentUser().getStaffId().equals(1L)) {
+        if (ApplicationUtils.getCurrentUser().getStaffId().equals(1L) && staffDTO.getCompanyId() != null) {
             dbStaff.setCompanyId(staffDTO.getCompanyId());
         }
-        dbStaff.setSalary(staffDTO.getSalary());
-        mobileOwnershipService.applyStaffMobile(dbStaff, staffDTO.getMobileCode(), staffDTO.getMobileNumber());
+        if (has(staffDTO.getMobileNumber())) {
+            mobileOwnershipService.applyStaffMobile(dbStaff,
+                    has(staffDTO.getMobileCode()) ? staffDTO.getMobileCode() : dbStaff.getMobileCode(),
+                    staffDTO.getMobileNumber());
+        }
 
         if (staffDTO.getDepartment() != null && staffDTO.getDepartment().getDepartmentId() != null) {
             Optional<Department> department = departmentRepo.findById(staffDTO.getDepartment().getDepartmentId());
-            department.ifPresent(dbStaff::setDepartment);
+            department.ifPresent(d -> {
+                if (d.getCompanyId() == null || d.getCompanyId().equals(dbStaff.getCompanyId())) {
+                    dbStaff.setDepartment(d);
+                }
+            });
         }
 
-        if (staffDTO.getPassword() == null || staffDTO.getPassword().isBlank()) {
-            dbStaff.setPassword(existingPassword);
-        } else {
+        if (has(staffDTO.getPassword())) {
             dbStaff.setPassword(new BCryptPasswordEncoder().encode(staffDTO.getPassword()));
         }
-        if (staffDTO.getUserName() == null || staffDTO.getUserName().isBlank()) {
-            dbStaff.setUserName(existingUserName);
-        } else {
+        if (has(staffDTO.getUserName())) {
             dbStaff.setUserName(staffDTO.getUserName());
         }
         if (staffDTO.getRoleIds() != null && !staffDTO.getRoleIds().isEmpty()) {
-            List<Role> roleAndPermissions = rolesRepo.findAllById(staffDTO.getRoleIds());
-
-            LoggedInUser currentUser = ApplicationUtils.getCurrentUser();
-            Integer staffCompanyId = staffDTO.getCompanyId() != null ? staffDTO.getCompanyId() : (currentUser != null ? currentUser.getCompanyId() : null);
-            for (Role r : roleAndPermissions) {
-                if (r.getCompanyId() != null && !r.getCompanyId().equals(staffCompanyId)) {
-                    throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "Cannot assign roles belonging to another company");
-                }
-            }
-
-            dbStaff.setRoles(new HashSet<>(roleAndPermissions));
+            List<Role> after = rolesRepo.findAllById(staffDTO.getRoleIds()).stream()
+                    .filter(r -> !Boolean.TRUE.equals(r.getIsDeleted()))
+                    .toList();
+            guard.checkRoleChange(dbStaff, new ArrayList<>(dbStaff.getRoles()), after,
+                    this::scopesOfRole, this::permissionByCode);
+            dbStaff.setRoles(new HashSet<>(after));
         }
+
+        staffJob.apply(dbStaff, staffDTO, false, false);
+        staffJob.ensureEmployeeCode(dbStaff);
 
         dbStaff.setUpdatedAt(ApplicationUtils.getCurrentDateTime());
         dbStaff.setUpdatedByName(getCurrentUserName(ApplicationUtils.getCurrentUser()));
         dbStaff.setUpdatedById(ApplicationUtils.getCurrentUser().getStaffId());
         Staff savedStaff = staffRepository.save(dbStaff);
+        staffJob.ensureDriverProfile(savedStaff);
 
-        StaffDTO savedDTO = withProfileImage(staffMapper.toDto(savedStaff));
-        savedDTO.setRoleIds(staffDTO.getRoleIds());
+        StaffDTO savedDTO = out(savedStaff);
+        savedDTO.setRoleIds(savedStaff.getRoles().stream().map(Role::getRolesId).collect(Collectors.toSet()));
         return savedDTO;
     }
 
+    /** Staff the caller may see under STAFF_READ (own / team / branch / company), filtered, newest first. */
     @Transactional
-    public Page<StaffDTO> getAllStaff(LoggedInUser user,Pageable pageable) throws Exception {
+    public Page<StaffDTO> getAllStaff(LoggedInUser user, Pageable pageable, StaffFilter filter) throws Exception {
 
         if(user.getStaffId() == 1){
-            return staffRepository.findAll(pageable).map(staff -> withProfileImage(staffMapper.toDto(staff)));
+            return staffRepository.findAll(pageable).map(this::out);
         }
         if(Objects.isNull(user.getCompanyId())){
             throw new Exception("Company not found,create Company first!");
         }
-        return staffRepository.findAllByCompanyIdOrderByStaffIdDesc(user.getCompanyId(), pageable)
-                .map(staff -> withProfileImage(staffMapper.toDto(staff)));
+        StaffFilter f = filter == null ? StaffFilter.none() : filter;
+        Set<Long> visible = access.visibleOwnerIds(PERM_READ);
+        String q = has(f.search()) ? f.search().trim().toLowerCase() : null;
+        List<Staff> matches = staffRepository.findAllByCompanyIdAndIsDeletedFalse(user.getCompanyId()).stream()
+                .filter(s -> visible == null || visible.contains(s.getStaffId()))
+                .filter(s -> !has(f.status()) || f.status().equalsIgnoreCase(
+                        s.getEmploymentStatus() == null ? StaffJobService.ACTIVE : s.getEmploymentStatus()))
+                .filter(s -> !has(f.designation()) || f.designation().equalsIgnoreCase(s.getDesignationCode()))
+                .filter(s -> f.branchId() == null || f.branchId().equals(s.getBranchId()))
+                .filter(s -> f.managerId() == null || f.managerId().equals(s.getReportingManagerId()))
+                .filter(s -> f.roleId() == null || s.getRoles().stream().anyMatch(r -> f.roleId().equals(r.getRolesId())))
+                .filter(s -> q == null || matchesSearch(s, q))
+                .sorted(Comparator.comparing(Staff::getStaffId).reversed())
+                .toList();
+        int from = (int) Math.min((long) pageable.getPageNumber() * pageable.getPageSize(), matches.size());
+        int to = Math.min(from + pageable.getPageSize(), matches.size());
+        List<StaffDTO> page = matches.subList(from, to).stream().map(this::out).toList();
+        return new org.springframework.data.domain.PageImpl<>(page, pageable, matches.size());
     }
 
+    public Page<StaffDTO> getAllStaff(LoggedInUser user, Pageable pageable) throws Exception {
+        return getAllStaff(user, pageable, StaffFilter.none());
+    }
 
+    private static boolean matchesSearch(Staff s, String q) {
+        String all = String.join(" ",
+                Objects.toString(s.getFirstName(), ""), Objects.toString(s.getLastName(), ""),
+                Objects.toString(s.getMobileNumber(), ""), Objects.toString(s.getEmail(), ""),
+                Objects.toString(s.getEmployeeCode(), "")).toLowerCase();
+        return all.contains(q);
+    }
+
+    // ── Exit, rejoin, ownership ─────────────────────────────────────────────
+
+    @Transactional
+    public StaffDTO exitStaff(Long staffId, LocalDate exitDate, String exitReason, String note) {
+        Staff staff = staffRepository.findByStaffIdAndIsDeleted(staffId, false)
+                .orElseThrow(() -> new CustomValidationException(CommonStatusCode.NOT_FOUND, "Staff not found"));
+        access.require(PERM_EXIT, staff.getStaffId(), staff.getCompanyId());
+        guard.checkCanRemove(staff);
+        if (StaffJobService.EXITED.equals(staff.getEmploymentStatus())) {
+            throw new CustomValidationException(CommonStatusCode.VALIDATION_ERROR, "This staff member has already left");
+        }
+        return out(staffJob.exit(staff, exitDate, exitReason, note));
+    }
+
+    @Transactional
+    public StaffDTO rejoinStaff(Long staffId) {
+        Staff staff = staffRepository.findByStaffIdAndIsDeleted(staffId, false)
+                .orElseThrow(() -> new CustomValidationException(CommonStatusCode.NOT_FOUND, "Staff not found"));
+        access.require(PERM_EXIT, staff.getStaffId(), staff.getCompanyId());
+        guard.checkCanEdit(staff);
+        return out(staffJob.rejoin(staff));
+    }
+
+    @Transactional
+    public StaffDTO makeOwner(Long staffId) {
+        Staff staff = staffRepository.findByStaffIdAndIsDeleted(staffId, false)
+                .orElseThrow(() -> new CustomValidationException(CommonStatusCode.NOT_FOUND, "Staff not found"));
+        staffJob.transferOwnership(staff);
+        return out(staff);
+    }
 }

@@ -1311,3 +1311,15 @@ Design not found.	डिज़ाइन नहीं मिला।
 This design can't be used for this document.	यह डिज़ाइन इस दस्तावेज़ के लिए इस्तेमाल नहीं हो सकता।
 Card updated	कार्ड अपडेट हो गया
 No company found for this account	इस अकाउंट की कोई कंपनी नहीं मिली
+Add a photo or the document number	फ़ोटो या दस्तावेज़ नंबर जोड़ें
+Choose a document type from the list	सूची से दस्तावेज़ का प्रकार चुनें
+Could not upload the document	दस्तावेज़ अपलोड नहीं हो सका
+Document must be 10 MB or smaller	दस्तावेज़ 10 MB या उससे छोटा होना चाहिए
+Move the {} staff with this role to another role first	पहले इस भूमिका वाले {} कर्मचारियों को दूसरी भूमिका में बदलें
+Only jpg, png, webp and pdf files are allowed	केवल jpg, png, webp और pdf फ़ाइलें ही मान्य हैं
+Only the owner can hand over ownership	केवल मालिक ही स्वामित्व सौंप सकते हैं
+Ownership handed over	स्वामित्व सौंप दिया गया
+Role name is required	भूमिका का नाम ज़रूरी है
+Staff is working again	कर्मचारी फिर से काम पर है
+Staff marked as left	कर्मचारी को नौकरी छोड़ चुका दर्ज किया गया
+This staff member has already left	यह कर्मचारी पहले ही नौकरी छोड़ चुका है

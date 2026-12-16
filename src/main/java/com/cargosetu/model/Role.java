@@ -17,7 +17,8 @@ public class Role extends AbstractModel {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "role_id")
     private Long rolesId;
-    @Column(name = "code", nullable = false, unique = true, length = 50)
+    /** Unique per company (company_id + code); see RoleCodeIndexFix. */
+    @Column(name = "code", nullable = false, length = 50)
     private String code;
     @Column(name = "role_name", nullable = false, length = 100)
     private String roleName;
@@ -31,6 +32,10 @@ public class Role extends AbstractModel {
 
     @Column(name = "is_show",columnDefinition = "BOOLEAN DEFAULT TRUE", nullable = false)
     private boolean isShow = true;
+
+    /** tblm_role_template.code this role was made from, or null. */
+    @Column(name = "template_code", length = 50)
+    private String templateCode;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
