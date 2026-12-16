@@ -90,6 +90,9 @@ public class Company extends AbstractModel {
     private String companyUUID;
     @Column(name = "created_by_id")
     private Long createdById;
+    /** The owner admin: cannot be removed or demoted, and alone can remove other admins. */
+    @Column(name = "owner_staff_id")
+    private Long ownerStaffId;
 
     private String website;
 

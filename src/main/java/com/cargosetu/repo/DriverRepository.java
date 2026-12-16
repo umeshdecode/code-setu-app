@@ -20,4 +20,6 @@ public interface DriverRepository extends JpaRepository<Driver, Long> {
 
     /** Resolves a logged-in DRIVER-role account (via its JWT staffId) back to its Driver row. */
     Optional<Driver> findByLoginStaffId(Long loginStaffId);
+
+    List<Driver> findAllByLoginStaffIdIsNullAndPhoneNumberIsNotNullAndCompanyIdIsNotNull();
 }

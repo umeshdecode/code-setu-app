@@ -45,6 +45,8 @@ import java.util.*;
 @Service
 @Slf4j
 public class CompanyServImpl implements CompanyService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.cargosetu.hr.StaffJobService staffJobService;
     @Autowired
     private  CompanyRepository companyRepository;
     @Autowired
@@ -107,6 +109,7 @@ public class CompanyServImpl implements CompanyService {
             company.setContactNeedsUpdate(false);
             company.setCompanyUUID(UUIDGenerator.generate(prefix,suffix));
             company.setCreatedById(staffId);
+            company.setOwnerStaffId(staffId);
             String profileError = normalizeBusinessProfile(company);
             if (profileError == null) {
                 profileError = validateBank(companyDto);
@@ -127,6 +130,12 @@ public class CompanyServImpl implements CompanyService {
             if(staff.isPresent()){
                 staff.get().setCompanyId(saved.getCompanyId());
                 staffRepository.save(staff.get());
+            }
+            try {
+                staffJobService.onCompanyCreated(saved.getCompanyId(), saved.getBusinessType(), staffId);
+            } catch (Exception e) {
+                // Roles and the owner's employee code are filled again at the next start.
+                log.error("Could not set up owner and ready-made roles for company {}", saved.getCompanyId(), e);
             }
             response.setResponseMessege("Company created successfully");
             response.setResponseCode(200);

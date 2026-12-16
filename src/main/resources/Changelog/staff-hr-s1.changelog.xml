@@ -1,0 +1,824 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!--
+        Staff management phase S1: one staff record for everyone (job profile, bank, documents),
+        company owner + several admins, permission scope (own / team / branch / company),
+        ready-made role templates, permission picker labels. See docs/modules/staff-hr.md.
+    -->
+
+    <!-- Job profile, personal and bank fields on staff; each column guarded on its own. -->
+    <changeSet id="HR_S1_STAFF_01_EMPLOYEE_CODE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="employee_code"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="employee_code" type="VARCHAR(30)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_02_DESIGNATION_CODE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="designation_code"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="designation_code" type="VARCHAR(50)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_03_EMPLOYMENT_TYPE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="employment_type"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="employment_type" type="VARCHAR(30)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_04_PAY_TYPE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="pay_type"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="pay_type" type="VARCHAR(30)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_05_JOINING_DATE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="joining_date"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="joining_date" type="DATE"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_06_CONFIRMATION_DATE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="confirmation_date"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="confirmation_date" type="DATE"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_07_EXIT_DATE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="exit_date"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="exit_date" type="DATE"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_08_EXIT_REASON" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="exit_reason"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="exit_reason" type="VARCHAR(50)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_09_EXIT_NOTE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="exit_note"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="exit_note" type="VARCHAR(500)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_10_EMPLOYMENT_STATUS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="employment_status"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="employment_status" type="VARCHAR(20)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_11_REPORTING_MANAGER_ID" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="reporting_manager_id"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="reporting_manager_id" type="BIGINT"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_12_BRANCH_ID" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="branch_id"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="branch_id" type="BIGINT"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_13_DATE_OF_BIRTH" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="date_of_birth"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="date_of_birth" type="DATE"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_14_GENDER" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="gender"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="gender" type="VARCHAR(20)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_15_BLOOD_GROUP" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="blood_group"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="blood_group" type="VARCHAR(10)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_16_EMERGENCY_CONTACT_NAME" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="emergency_contact_name"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="emergency_contact_name" type="VARCHAR(150)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_17_EMERGENCY_CONTACT_PHONE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="emergency_contact_phone"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="emergency_contact_phone" type="VARCHAR(20)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_18_PERMANENT_ADDRESS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="permanent_address"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="permanent_address" type="VARCHAR(500)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_19_BANK_ACCOUNT_HOLDER" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="bank_account_holder"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="bank_account_holder" type="VARCHAR(150)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_20_BANK_ACCOUNT_NUMBER" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="bank_account_number"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="bank_account_number" type="VARCHAR(40)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_21_BANK_IFSC" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="bank_ifsc"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="bank_ifsc" type="VARCHAR(20)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_22_BANK_NAME" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="bank_name"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="bank_name" type="VARCHAR(150)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_23_UPI_ID" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="upi_id"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="upi_id" type="VARCHAR(100)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_24_PAN_NUMBER" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="pan_number"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="pan_number" type="VARCHAR(15)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_25_AADHAAR_LAST4" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="aadhaar_last4"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="aadhaar_last4" type="VARCHAR(4)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_26_UAN_NUMBER" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="uan_number"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="uan_number" type="VARCHAR(20)"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_STAFF_27_ESIC_NUMBER" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="esic_number"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff"><column name="esic_number" type="VARCHAR(20)"/></addColumn>
+    </changeSet>
+
+    <changeSet id="HR_S1_20_COMPANY_OWNER" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblmcompany"/>
+            <not><columnExists tableName="tblmcompany" columnName="owner_staff_id"/></not>
+        </preConditions>
+        <addColumn tableName="tblmcompany"><column name="owner_staff_id" type="BIGINT"/></addColumn>
+    </changeSet>
+    <changeSet id="HR_S1_21_COMPANY_OWNER_BACKFILL" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <columnExists tableName="tblmcompany" columnName="owner_staff_id"/>
+        </preConditions>
+        <sql>UPDATE tblmcompany SET owner_staff_id = created_by_id WHERE owner_staff_id IS NULL AND created_by_id IS NOT NULL</sql>
+    </changeSet>
+
+    <changeSet id="HR_S1_22_ROLE_TEMPLATE_CODE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_roles"/>
+            <not><columnExists tableName="tblm_roles" columnName="template_code"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_roles"><column name="template_code" type="VARCHAR(50)"/></addColumn>
+    </changeSet>
+
+    <!-- Data scope of a permission inside a role. No row = COMPANY (what every role had before). -->
+    <changeSet id="HR_S1_23_ROLE_PERMISSION_SCOPE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblm_role_permission_scope"/></not>
+        </preConditions>
+        <createTable tableName="tblm_role_permission_scope">
+            <column name="role_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="permission_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="scope" type="VARCHAR(20)"><constraints nullable="false"/></column>
+        </createTable>
+        <addPrimaryKey tableName="tblm_role_permission_scope" columnNames="role_id, permission_id"/>
+    </changeSet>
+
+    <changeSet id="HR_S1_24_ROLE_TEMPLATE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblm_role_template"/></not>
+        </preConditions>
+        <createTable tableName="tblm_role_template">
+            <column name="code" type="VARCHAR(50)"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="name" type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="name_hi" type="VARCHAR(150)"/>
+            <column name="description" type="VARCHAR(500)"/>
+            <column name="description_hi" type="VARCHAR(700)"/>
+            <column name="business_types" type="VARCHAR(100)"/>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"/>
+            <column name="is_active" type="BOOLEAN" defaultValueBoolean="true"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+    <changeSet id="HR_S1_25_ROLE_TEMPLATE_PERMISSION" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblm_role_template_permission"/></not>
+        </preConditions>
+        <createTable tableName="tblm_role_template_permission">
+            <column name="template_code" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="permission_pattern" type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="scope" type="VARCHAR(20)" defaultValue="COMPANY"><constraints nullable="false"/></column>
+        </createTable>
+        <addPrimaryKey tableName="tblm_role_template_permission" columnNames="template_code, permission_pattern"/>
+    </changeSet>
+
+    <!-- Business types: ALL, or a comma list of BUSINESS_TYPE codes. Patterns ending in * match by prefix. -->
+    <changeSet id="HR_S1_26_ROLE_TEMPLATE_SEED" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_role_template"/>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_role_template</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO tblm_role_template (code, name, name_hi, description, description_hi, business_types, sort_order, is_active) VALUES
+            ('HR_MANAGER', 'HR Manager', 'एचआर मैनेजर', 'Adds and manages staff, roles, departments and salary details for the whole company.', 'पूरी कंपनी के स्टाफ, रोल, विभाग और सैलरी की जानकारी संभालता है।', 'ALL', 1, TRUE),
+            ('ACCOUNTANT', 'Accountant / Finance', 'अकाउंटेंट / फ़ाइनेंस', 'Invoices, payments, vouchers, claims settlement and salary view.', 'इनवॉइस, पेमेंट, वाउचर, क्लेम निपटारा और सैलरी देखना।', 'ALL', 2, TRUE),
+            ('OPERATIONS_MANAGER', 'Operations Manager', 'ऑपरेशन मैनेजर', 'Customers, quotations, shiftings, LRs, trips, vehicles, drivers and marketplace.', 'ग्राहक, कोटेशन, शिफ्टिंग, एलआर, ट्रिप, गाड़ियां, ड्राइवर और मार्केटप्लेस।', 'ALL', 3, TRUE),
+            ('SALES_EXECUTIVE', 'Sales / Marketing Executive', 'सेल्स / मार्केटिंग एग्ज़ीक्यूटिव', 'Own customers, quotations and enquiries, and marketplace posts.', 'अपने ग्राहक, कोटेशन, पूछताछ और मार्केटप्लेस पोस्ट।', 'ALL', 4, TRUE),
+            ('SUPERVISOR', 'Supervisor', 'सुपरवाइज़र', 'Runs jobs on site: packing list, trip status, and sees their own team.', 'साइट पर काम चलाता है: पैकिंग लिस्ट, ट्रिप स्टेटस, और अपनी टीम देखता है।', 'ALL', 5, TRUE),
+            ('FLEET_MANAGER', 'Fleet Manager', 'फ़्लीट मैनेजर', 'Vehicles, drivers, vehicle papers, trips and truck marketplace.', 'गाड़ियां, ड्राइवर, गाड़ी के कागज़, ट्रिप और ट्रक मार्केटप्लेस।', 'TRANSPORT,BOTH', 6, TRUE),
+            ('BOOKING_CLERK', 'Booking Clerk', 'बुकिंग क्लर्क', 'Books consignments: customers, LRs, quotations, and sees invoices.', 'माल बुक करता है: ग्राहक, एलआर, कोटेशन, और इनवॉइस देखता है।', 'TRANSPORT,BOTH', 7, TRUE),
+            ('LEGAL', 'Legal', 'लीगल', 'Damage claims, agreements and supporting papers.', 'नुकसान क्लेम, एग्रीमेंट और उनके कागज़।', 'ALL', 8, TRUE),
+            ('FIELD_WORKER', 'Packer / Loader / Helper', 'पैकर / लोडर / हेल्पर', 'Sees the packing list of jobs and marks items packed or loaded.', 'काम की पैकिंग लिस्ट देखता है और सामान पैक या लोड होने पर मार्क करता है।', 'ALL', 9, TRUE),
+            ('EMPLOYEE', 'Employee (self-service)', 'कर्मचारी (सिर्फ़ खुद का)', 'Only their own profile, attendance, leave, expenses and payslips.', 'सिर्फ़ अपनी प्रोफ़ाइल, हाज़िरी, छुट्टी, खर्च और सैलरी स्लिप।', 'ALL', 10, TRUE);
+
+            INSERT INTO tblm_role_template_permission (template_code, permission_pattern, scope) VALUES
+            ('HR_MANAGER', 'STAFF_*', 'COMPANY'), ('HR_MANAGER', 'SALARY_VIEW', 'COMPANY'), ('HR_MANAGER', 'ROLE_READ', 'COMPANY'),
+            ('HR_MANAGER', 'DEPARTMENT_*', 'COMPANY'), ('HR_MANAGER', 'DRIVER_READ', 'COMPANY'),
+
+            ('ACCOUNTANT', 'INVOICE_*', 'COMPANY'), ('ACCOUNTANT', 'PAYMENT_*', 'COMPANY'), ('ACCOUNTANT', 'VOUCHER_*', 'COMPANY'),
+            ('ACCOUNTANT', 'BILLING_*', 'COMPANY'), ('ACCOUNTANT', 'CUSTOMER_VIEW', 'COMPANY'), ('ACCOUNTANT', 'QUOTATION_READ', 'COMPANY'),
+            ('ACCOUNTANT', 'LR_VIEW', 'COMPANY'), ('ACCOUNTANT', 'CLAIM_VIEW', 'COMPANY'), ('ACCOUNTANT', 'CLAIM_SETTLE', 'COMPANY'),
+            ('ACCOUNTANT', 'SALARY_VIEW', 'COMPANY'), ('ACCOUNTANT', 'STAFF_READ', 'COMPANY'),
+            ('ACCOUNTANT', 'MARKETPLACE_PAYMENT_READ', 'COMPANY'), ('ACCOUNTANT', 'MARKETPLACE_WALLET_READ', 'COMPANY'),
+
+            ('OPERATIONS_MANAGER', 'CUSTOMER_*', 'COMPANY'), ('OPERATIONS_MANAGER', 'QUOTATION_*', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'SHIFT_*', 'COMPANY'), ('OPERATIONS_MANAGER', 'SHIFTING_*', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'LR_*', 'COMPANY'), ('OPERATIONS_MANAGER', 'TRIP_*', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'VEHICLE_*', 'COMPANY'), ('OPERATIONS_MANAGER', 'DRIVER_*', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'FLEET_DOC_*', 'COMPANY'), ('OPERATIONS_MANAGER', 'CLAIM_VIEW', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'CLAIM_CREATE', 'COMPANY'), ('OPERATIONS_MANAGER', 'VOUCHER_VIEW', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'VOUCHER_CREATE', 'COMPANY'), ('OPERATIONS_MANAGER', 'INVOICE_VIEW', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'STAFF_READ', 'COMPANY'), ('OPERATIONS_MANAGER', 'MARKETPLACE_LOAD_*', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'MARKETPLACE_TRUCK_*', 'COMPANY'), ('OPERATIONS_MANAGER', 'MARKETPLACE_OFFER_*', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'MARKETPLACE_CHAT_*', 'COMPANY'), ('OPERATIONS_MANAGER', 'MARKETPLACE_MATCH_*', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'MARKETPLACE_BOOKING_*', 'COMPANY'), ('OPERATIONS_MANAGER', 'MARKETPLACE_TRIP_*', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'MARKETPLACE_RATING_*', 'COMPANY'),
+
+            ('SALES_EXECUTIVE', 'CUSTOMER_VIEW', 'OWN'), ('SALES_EXECUTIVE', 'CUSTOMER_CREATE', 'OWN'), ('SALES_EXECUTIVE', 'CUSTOMER_UPDATE', 'OWN'),
+            ('SALES_EXECUTIVE', 'QUOTATION_READ', 'OWN'), ('SALES_EXECUTIVE', 'QUOTATION_CREATE', 'OWN'), ('SALES_EXECUTIVE', 'QUOTATION_UPDATE', 'OWN'),
+            ('SALES_EXECUTIVE', 'SHIFT_READ', 'OWN'), ('SALES_EXECUTIVE', 'SHIFT_CREATE', 'OWN'), ('SALES_EXECUTIVE', 'SHIFT_UPDATE', 'OWN'),
+            ('SALES_EXECUTIVE', 'SHIFT_INVENTORY_*', 'OWN'), ('SALES_EXECUTIVE', 'MARKETPLACE_LOAD_*', 'OWN'),
+            ('SALES_EXECUTIVE', 'MARKETPLACE_TRUCK_*', 'OWN'), ('SALES_EXECUTIVE', 'MARKETPLACE_OFFER_*', 'OWN'),
+            ('SALES_EXECUTIVE', 'MARKETPLACE_CHAT_*', 'OWN'), ('SALES_EXECUTIVE', 'MARKETPLACE_MATCH_READ', 'OWN'),
+
+            ('SUPERVISOR', 'SHIFT_READ', 'TEAM'), ('SUPERVISOR', 'SHIFT_UPDATE', 'TEAM'), ('SUPERVISOR', 'SHIFT_INVENTORY_*', 'TEAM'),
+            ('SUPERVISOR', 'LR_VIEW', 'TEAM'), ('SUPERVISOR', 'TRIP_READ', 'TEAM'), ('SUPERVISOR', 'TRIP_STATUS_HISTORY_*', 'TEAM'),
+            ('SUPERVISOR', 'STAFF_READ', 'TEAM'),
+
+            ('FLEET_MANAGER', 'VEHICLE_*', 'COMPANY'), ('FLEET_MANAGER', 'DRIVER_*', 'COMPANY'), ('FLEET_MANAGER', 'FLEET_DOC_*', 'COMPANY'),
+            ('FLEET_MANAGER', 'TRIP_*', 'COMPANY'), ('FLEET_MANAGER', 'LR_VIEW', 'COMPANY'), ('FLEET_MANAGER', 'LR_CREATE', 'COMPANY'),
+            ('FLEET_MANAGER', 'LR_UPDATE', 'COMPANY'), ('FLEET_MANAGER', 'MARKETPLACE_TRUCK_*', 'COMPANY'),
+            ('FLEET_MANAGER', 'MARKETPLACE_LOAD_*', 'COMPANY'), ('FLEET_MANAGER', 'MARKETPLACE_BOOKING_*', 'COMPANY'),
+            ('FLEET_MANAGER', 'MARKETPLACE_TRIP_*', 'COMPANY'), ('FLEET_MANAGER', 'MARKETPLACE_CHAT_*', 'COMPANY'),
+            ('FLEET_MANAGER', 'MARKETPLACE_OFFER_*', 'COMPANY'),
+
+            ('BOOKING_CLERK', 'CUSTOMER_VIEW', 'COMPANY'), ('BOOKING_CLERK', 'CUSTOMER_CREATE', 'COMPANY'), ('BOOKING_CLERK', 'CUSTOMER_UPDATE', 'COMPANY'),
+            ('BOOKING_CLERK', 'LR_*', 'COMPANY'), ('BOOKING_CLERK', 'QUOTATION_READ', 'COMPANY'), ('BOOKING_CLERK', 'QUOTATION_CREATE', 'COMPANY'),
+            ('BOOKING_CLERK', 'QUOTATION_UPDATE', 'COMPANY'), ('BOOKING_CLERK', 'INVOICE_VIEW', 'COMPANY'), ('BOOKING_CLERK', 'PAYMENT_VIEW', 'COMPANY'),
+            ('BOOKING_CLERK', 'TRIP_READ', 'COMPANY'),
+
+            ('LEGAL', 'CLAIM_*', 'COMPANY'), ('LEGAL', 'CUSTOMER_VIEW', 'COMPANY'), ('LEGAL', 'LR_VIEW', 'COMPANY'),
+            ('LEGAL', 'INVOICE_VIEW', 'COMPANY'), ('LEGAL', 'FLEET_DOC_VIEW', 'COMPANY'), ('LEGAL', 'QUOTATION_READ', 'COMPANY'),
+
+            ('FIELD_WORKER', 'SHIFT_INVENTORY_READ', 'OWN'), ('FIELD_WORKER', 'SHIFT_INVENTORY_STATUS_UPDATE', 'OWN');
+        ]]></sql>
+    </changeSet>
+
+    <changeSet id="HR_S1_27_STAFF_DOCUMENT" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblt_staff_document"/></not>
+        </preConditions>
+        <createTable tableName="tblt_staff_document">
+            <column name="document_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="staff_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="doc_type" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="doc_number" type="VARCHAR(60)"/>
+            <column name="expiry_date" type="DATE"/>
+            <column name="file_key" type="VARCHAR(500)"/>
+            <column name="file_name" type="VARCHAR(255)"/>
+            <column name="content_type" type="VARCHAR(100)"/>
+            <column name="note" type="VARCHAR(500)"/>
+            <column name="is_deleted" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="HR_S1_27B_STAFF_DOCUMENT_INDEX" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblt_staff_document"/>
+            <not><indexExists tableName="tblt_staff_document" indexName="idx_staff_document_staff"/></not>
+        </preConditions>
+        <createIndex tableName="tblt_staff_document" indexName="idx_staff_document_staff">
+            <column name="staff_id"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- Hindi names of permissions for the role editor. -->
+    <changeSet id="HR_S1_28_PERMISSION_LABEL_HI" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <not><columnExists tableName="tblm_permissions" columnName="label_hi"/></not>
+        </preConditions>
+        <sql>ALTER TABLE tblm_permissions ADD COLUMN label_hi VARCHAR(200) CHARACTER SET utf8mb4 NULL</sql>
+    </changeSet>
+
+    <!-- New permissions. STAFF_UPDATE_DELETE / ROLE_UPDATE_DELETE are split into _UPDATE and _DELETE. -->
+    <changeSet id="HR_S1_29_PERMISSIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <columnExists tableName="tblm_permissions" columnName="superadmin_only"/>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'STAFF_UPDATE', 'Staff Update', 'Change staff details and their roles', 'Staff Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'STAFF_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'STAFF_DELETE', 'Staff Delete', 'Delete staff records', 'Staff Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'STAFF_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'STAFF_EXIT', 'Staff Exit', 'Mark staff as left the company, or take them back', 'Staff Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'STAFF_EXIT');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'STAFF_PII_VIEW', 'Staff Private Details View', 'See bank account, PAN, Aadhaar and staff documents', 'Staff Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'STAFF_PII_VIEW');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'SALARY_VIEW', 'Salary View', 'See staff salary', 'Staff Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'SALARY_VIEW');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'ROLE_READ', 'Role Read', 'See roles', 'Role Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'ROLE_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'ROLE_CREATE', 'Role Create', 'Create roles', 'Role Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'ROLE_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'ROLE_UPDATE', 'Role Update', 'Change roles and their permissions', 'Role Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'ROLE_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'ROLE_DELETE', 'Role Delete', 'Delete roles', 'Role Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'ROLE_DELETE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'VEHICLE_READ', 'Vehicle Read', 'See vehicles', 'Vehicle Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'VEHICLE_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'VEHICLE_CREATE', 'Vehicle Create', 'Add vehicles', 'Vehicle Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'VEHICLE_CREATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'VEHICLE_UPDATE', 'Vehicle Update', 'Change vehicles and assign drivers', 'Vehicle Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'VEHICLE_UPDATE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only)
+            SELECT 'VEHICLE_DELETE', 'Vehicle Delete', 'Delete vehicles', 'Vehicle Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0 FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'VEHICLE_DELETE');
+        </sql>
+    </changeSet>
+
+    <!--
+        Existing company roles keep what they could do: X_UPDATE_DELETE also grants X_UPDATE and X_DELETE,
+        and roles that run trips get vehicles and drivers (those screens had no permission check before).
+    -->
+    <changeSet id="HR_S1_30_ROLE_PERMISSION_MIGRATE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_role_permissions"/>
+        </preConditions>
+        <sql>
+            INSERT INTO tblm_role_permissions (role_id, permission_id)
+            SELECT DISTINCT rp.role_id, np.permission_id FROM tblm_role_permissions rp
+            JOIN tblm_permissions op ON op.permission_id = rp.permission_id AND op.code = 'STAFF_UPDATE_DELETE'
+            JOIN tblm_permissions np ON np.code IN ('STAFF_UPDATE', 'STAFF_DELETE')
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_role_permissions x WHERE x.role_id = rp.role_id AND x.permission_id = np.permission_id);
+            INSERT INTO tblm_role_permissions (role_id, permission_id)
+            SELECT DISTINCT rp.role_id, np.permission_id FROM tblm_role_permissions rp
+            JOIN tblm_permissions op ON op.permission_id = rp.permission_id AND op.code = 'ROLE_UPDATE_DELETE'
+            JOIN tblm_permissions np ON np.code IN ('ROLE_UPDATE', 'ROLE_DELETE')
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_role_permissions x WHERE x.role_id = rp.role_id AND x.permission_id = np.permission_id);
+            INSERT INTO tblm_role_permissions (role_id, permission_id)
+            SELECT DISTINCT rp.role_id, np.permission_id FROM tblm_role_permissions rp
+            JOIN tblm_roles r ON r.role_id = rp.role_id AND r.company_id IS NOT NULL
+            JOIN tblm_permissions op ON op.permission_id = rp.permission_id AND op.code LIKE 'TRIP%'
+            JOIN tblm_permissions np ON np.code IN ('VEHICLE_READ', 'VEHICLE_CREATE', 'VEHICLE_UPDATE', 'VEHICLE_DELETE',
+                                                     'DRIVER_READ', 'DRIVER_CREATE', 'DRIVER_UPDATE', 'DRIVER_DELETE')
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_role_permissions x WHERE x.role_id = rp.role_id AND x.permission_id = np.permission_id);
+        </sql>
+    </changeSet>
+
+    <changeSet id="HR_S1_31_PERMISSION_LABEL_HI_FILL" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <columnExists tableName="tblm_permissions" columnName="label_hi"/>
+        </preConditions>
+        <sql>
+            UPDATE tblm_permissions SET label_hi = 'बिलिंग बनाएं' WHERE code = 'BILLING_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'बिलिंग हटाएं' WHERE code = 'BILLING_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'बिलिंग देखें' WHERE code = 'BILLING_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'बिलिंग बदलें' WHERE code = 'BILLING_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'नुकसान क्लेम बनाएं' WHERE code = 'CLAIM_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'नुकसान क्लेम निपटाएं' WHERE code = 'CLAIM_SETTLE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'नुकसान क्लेम देखें' WHERE code = 'CLAIM_VIEW' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'कंपनी बनाएं' WHERE code = 'COMPANY_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'कंपनी हटाएं' WHERE code = 'COMPANY_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'कंपनी देखें' WHERE code = 'COMPANY_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'कंपनी बदलें' WHERE code = 'COMPANY_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'कंपनी बदलें और हटाएं' WHERE code = 'COMPANY_UPDATE_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ग्राहक बनाएं' WHERE code = 'CUSTOMER_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ग्राहक हटाएं' WHERE code = 'CUSTOMER_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ग्राहक बदलें' WHERE code = 'CUSTOMER_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ग्राहक देखें' WHERE code = 'CUSTOMER_VIEW' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'विभाग बनाएं' WHERE code = 'DEPARTMENT_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'विभाग हटाएं' WHERE code = 'DEPARTMENT_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'विभाग देखें' WHERE code = 'DEPARTMENT_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'विभाग बदलें' WHERE code = 'DEPARTMENT_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ड्राइवर बनाएं' WHERE code = 'DRIVER_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ड्राइवर हटाएं' WHERE code = 'DRIVER_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ड्राइवर देखें' WHERE code = 'DRIVER_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ड्राइवर: अपनी प्रोफ़ाइल और ट्रिप देखें' WHERE code = 'DRIVER_SELF_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ड्राइवर: अपनी प्रोफ़ाइल और ट्रिप स्टेटस बदलें' WHERE code = 'DRIVER_SELF_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ड्राइवर बदलें' WHERE code = 'DRIVER_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'गाड़ी के कागज़ संभालें' WHERE code = 'FLEET_DOC_MANAGE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'गाड़ी के कागज़ देखें' WHERE code = 'FLEET_DOC_VIEW' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'इनवॉइस रद्द करें' WHERE code = 'INVOICE_CANCEL' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'इनवॉइस बनाएं' WHERE code = 'INVOICE_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'इनवॉइस बदलें' WHERE code = 'INVOICE_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'इनवॉइस देखें' WHERE code = 'INVOICE_VIEW' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'लोड मैचिंग बनाएं' WHERE code = 'LOADMATCH_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'लोड मैचिंग देखें' WHERE code = 'LOADMATCH_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'एलआर / बिल्टी रद्द करें' WHERE code = 'LR_CANCEL' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'एलआर / बिल्टी बनाएं' WHERE code = 'LR_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'एलआर / बिल्टी बदलें' WHERE code = 'LR_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'एलआर / बिल्टी देखें' WHERE code = 'LR_VIEW' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मैनिफ़ेस्ट बनाएं' WHERE code = 'MANIFEST_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मैनिफ़ेस्ट देखें' WHERE code = 'MANIFEST_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस एडमिन सेटिंग' WHERE code = 'MARKETPLACE_ADMIN_CONFIG' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस एडमिन मॉडरेट करें' WHERE code = 'MARKETPLACE_ADMIN_MODERATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस एडमिन निपटाएं' WHERE code = 'MARKETPLACE_ADMIN_SETTLE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस बुकिंग असाइन करें' WHERE code = 'MARKETPLACE_BOOKING_ASSIGN' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस बुकिंग रद्द करें' WHERE code = 'MARKETPLACE_BOOKING_CANCEL' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस बुकिंग बनाएं' WHERE code = 'MARKETPLACE_BOOKING_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस बुकिंग देखें' WHERE code = 'MARKETPLACE_BOOKING_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस चैट बनाएं' WHERE code = 'MARKETPLACE_CHAT_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस चैट देखें' WHERE code = 'MARKETPLACE_CHAT_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस चैट बदलें' WHERE code = 'MARKETPLACE_CHAT_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस विवाद बनाएं' WHERE code = 'MARKETPLACE_DISPUTE_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस विवाद देखें' WHERE code = 'MARKETPLACE_DISPUTE_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस विवाद सुलझाएं' WHERE code = 'MARKETPLACE_DISPUTE_RESOLVE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस विवाद बदलें' WHERE code = 'MARKETPLACE_DISPUTE_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'लोड पोस्ट बनाएं' WHERE code = 'MARKETPLACE_LOAD_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'लोड पोस्ट देखें' WHERE code = 'MARKETPLACE_LOAD_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'लोड पोस्ट बदलें' WHERE code = 'MARKETPLACE_LOAD_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'लोड मैचिंग बनाएं' WHERE code = 'MARKETPLACE_MATCH_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'लोड मैचिंग देखें' WHERE code = 'MARKETPLACE_MATCH_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस ऑफ़र बनाएं' WHERE code = 'MARKETPLACE_OFFER_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस ऑफ़र देखें' WHERE code = 'MARKETPLACE_OFFER_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस पेमेंट बनाएं' WHERE code = 'MARKETPLACE_PAYMENT_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस पेमेंट देखें' WHERE code = 'MARKETPLACE_PAYMENT_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस रेटिंग बनाएं' WHERE code = 'MARKETPLACE_RATING_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस रेटिंग देखें' WHERE code = 'MARKETPLACE_RATING_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस ट्रिप देखें' WHERE code = 'MARKETPLACE_TRIP_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस ट्रिप बदलें' WHERE code = 'MARKETPLACE_TRIP_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रक पोस्ट बनाएं' WHERE code = 'MARKETPLACE_TRUCK_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रक पोस्ट देखें' WHERE code = 'MARKETPLACE_TRUCK_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रक पोस्ट बदलें' WHERE code = 'MARKETPLACE_TRUCK_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'मार्केटप्लेस वॉलेट देखें' WHERE code = 'MARKETPLACE_WALLET_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'पेमेंट रद्द करें' WHERE code = 'PAYMENT_CANCEL' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'पेमेंट दर्ज करें' WHERE code = 'PAYMENT_RECORD' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'पेमेंट देखें' WHERE code = 'PAYMENT_VIEW' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'परमिशन बनाएं' WHERE code = 'PERMISSION_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'परमिशन हटाएं' WHERE code = 'PERMISSION_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'परमिशन देखें' WHERE code = 'PERMISSION_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'परमिशन बदलें' WHERE code = 'PERMISSION_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'प्लान बनाएं' WHERE code = 'PLAN_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'प्लान हटाएं' WHERE code = 'PLAN_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'प्लान देखें' WHERE code = 'PLAN_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'प्लान बदलें' WHERE code = 'PLAN_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'प्लान बदलें और हटाएं' WHERE code = 'PLAN_UPDATE_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'कोटेशन बनाएं' WHERE code = 'QUOTATION_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'कोटेशन हटाएं' WHERE code = 'QUOTATION_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'कोटेशन देखें' WHERE code = 'QUOTATION_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'कोटेशन बदलें' WHERE code = 'QUOTATION_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'रिपोर्ट देखें' WHERE code = 'REPORT_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'रोल बनाएं' WHERE code = 'ROLE_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'रोल हटाएं' WHERE code = 'ROLE_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'रोल देखें' WHERE code = 'ROLE_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'रोल बदलें' WHERE code = 'ROLE_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'रोल बदलें और हटाएं' WHERE code = 'ROLE_UPDATE_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'स्टाफ की सैलरी देखें' WHERE code = 'SALARY_VIEW' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिफ्टिंग बनाएं' WHERE code = 'SHIFTING_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिफ्टिंग हटाएं' WHERE code = 'SHIFTING_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिफ्टिंग देखें' WHERE code = 'SHIFTING_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिफ्टिंग बदलें' WHERE code = 'SHIFTING_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिफ्टिंग बनाएं' WHERE code = 'SHIFT_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिफ्टिंग हटाएं' WHERE code = 'SHIFT_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'पैकिंग लिस्ट बनाएं' WHERE code = 'SHIFT_INVENTORY_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'पैकिंग लिस्ट हटाएं' WHERE code = 'SHIFT_INVENTORY_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'पैकिंग लिस्ट देखें' WHERE code = 'SHIFT_INVENTORY_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'पैकिंग लिस्ट स्टेटस बदलें' WHERE code = 'SHIFT_INVENTORY_STATUS_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'पैकिंग लिस्ट बदलें' WHERE code = 'SHIFT_INVENTORY_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिफ्टिंग देखें' WHERE code = 'SHIFT_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिफ्टिंग बदलें' WHERE code = 'SHIFT_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिपमेंट बनाएं' WHERE code = 'SHIPMENT_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिपमेंट हटाएं' WHERE code = 'SHIPMENT_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिपमेंट देखें' WHERE code = 'SHIPMENT_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'शिपमेंट बदलें' WHERE code = 'SHIPMENT_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'स्टाफ बनाएं' WHERE code = 'STAFF_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'स्टाफ हटाएं' WHERE code = 'STAFF_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'स्टाफ की नौकरी खत्म करें / वापस लें' WHERE code = 'STAFF_EXIT' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'स्टाफ की निजी जानकारी देखें (बैंक, PAN, आधार)' WHERE code = 'STAFF_PII_VIEW' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'स्टाफ देखें' WHERE code = 'STAFF_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'स्टाफ बदलें' WHERE code = 'STAFF_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'स्टाफ बदलें और हटाएं' WHERE code = 'STAFF_UPDATE_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'सुपर एडमिन बनाएं' WHERE code = 'SUPERADMIN_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'सुपर एडमिन हटाएं' WHERE code = 'SUPERADMIN_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'सुपर एडमिन देखें' WHERE code = 'SUPERADMIN_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'सुपर एडमिन बदलें' WHERE code = 'SUPERADMIN_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'सिस्टम सेटिंग बनाएं' WHERE code = 'SYSTEMCONFIG_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'सिस्टम सेटिंग हटाएं' WHERE code = 'SYSTEMCONFIG_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'सिस्टम सेटिंग देखें' WHERE code = 'SYSTEMCONFIG_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'सिस्टम सेटिंग बदलें' WHERE code = 'SYSTEMCONFIG_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप बनाएं' WHERE code = 'TRIP_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप हटाएं' WHERE code = 'TRIP_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप दस्तावेज़ बनाएं' WHERE code = 'TRIP_DOCUMENT_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप दस्तावेज़ हटाएं' WHERE code = 'TRIP_DOCUMENT_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप दस्तावेज़ देखें' WHERE code = 'TRIP_DOCUMENT_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप दस्तावेज़ बदलें' WHERE code = 'TRIP_DOCUMENT_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप खर्च बनाएं' WHERE code = 'TRIP_EXPENSE_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप खर्च हटाएं' WHERE code = 'TRIP_EXPENSE_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप खर्च देखें' WHERE code = 'TRIP_EXPENSE_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप खर्च बदलें' WHERE code = 'TRIP_EXPENSE_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप देखें' WHERE code = 'TRIP_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप स्टेटस इतिहास बनाएं' WHERE code = 'TRIP_STATUS_HISTORY_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप स्टेटस इतिहास हटाएं' WHERE code = 'TRIP_STATUS_HISTORY_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप स्टेटस इतिहास देखें' WHERE code = 'TRIP_STATUS_HISTORY_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप स्टेटस इतिहास बदलें' WHERE code = 'TRIP_STATUS_HISTORY_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'ट्रिप बदलें' WHERE code = 'TRIP_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'गाड़ी बनाएं' WHERE code = 'VEHICLE_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'गाड़ी हटाएं' WHERE code = 'VEHICLE_DELETE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'गाड़ी देखें' WHERE code = 'VEHICLE_READ' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'गाड़ी बदलें' WHERE code = 'VEHICLE_UPDATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'वाउचर रद्द करें' WHERE code = 'VOUCHER_CANCEL' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'वाउचर बनाएं' WHERE code = 'VOUCHER_CREATE' AND label_hi IS NULL;
+            UPDATE tblm_permissions SET label_hi = 'वाउचर देखें' WHERE code = 'VOUCHER_VIEW' AND label_hi IS NULL;
+        </sql>
+    </changeSet>
+
+    <!-- Option lists for the staff form, documents, exit, scope and the role editor's permission groups. -->
+    <changeSet id="HR_S1_32_OPTION_LISTS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list"/>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'DESIGNATION'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT IGNORE INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('DOCUMENT_TYPE', 'EMPLOYEE', 'Employee code', 'Staff employee code, e.g. ACV-E0001. Never restarts.', NULL, 30, FALSE, TRUE,
+             '{"yearly":false,"prefixFromCompany":true,"separator":"-E","pad":4}'),
+
+            ('DESIGNATION', 'OWNER', 'Owner / Proprietor', NULL, NULL, 1, FALSE, TRUE, '{"for":"ALL"}'),
+            ('DESIGNATION', 'DIRECTOR', 'Director / MD', NULL, NULL, 2, FALSE, TRUE, '{"for":"ALL"}'),
+            ('DESIGNATION', 'CEO', 'CEO', NULL, NULL, 3, FALSE, TRUE, '{"for":"ALL"}'),
+            ('DESIGNATION', 'GENERAL_MANAGER', 'General Manager', NULL, NULL, 4, FALSE, TRUE, '{"for":"ALL","template":"OPERATIONS_MANAGER"}'),
+            ('DESIGNATION', 'BRANCH_MANAGER', 'Branch Manager', NULL, NULL, 5, FALSE, TRUE, '{"for":"ALL","template":"OPERATIONS_MANAGER"}'),
+            ('DESIGNATION', 'OPERATIONS_MANAGER', 'Operations Manager', NULL, NULL, 6, FALSE, TRUE, '{"for":"ALL","template":"OPERATIONS_MANAGER"}'),
+            ('DESIGNATION', 'HR_MANAGER', 'HR Manager', NULL, NULL, 7, FALSE, TRUE, '{"for":"ALL","template":"HR_MANAGER"}'),
+            ('DESIGNATION', 'ACCOUNTANT', 'Accountant', NULL, NULL, 8, FALSE, TRUE, '{"for":"ALL","template":"ACCOUNTANT"}'),
+            ('DESIGNATION', 'FINANCE_MANAGER', 'Finance Manager', NULL, NULL, 9, FALSE, TRUE, '{"for":"ALL","template":"ACCOUNTANT"}'),
+            ('DESIGNATION', 'SALES_EXECUTIVE', 'Sales Executive', NULL, NULL, 10, FALSE, TRUE, '{"for":"ALL","template":"SALES_EXECUTIVE"}'),
+            ('DESIGNATION', 'MARKETING_EXECUTIVE', 'Marketing Executive', NULL, NULL, 11, FALSE, TRUE, '{"for":"ALL","template":"SALES_EXECUTIVE"}'),
+            ('DESIGNATION', 'SURVEYOR', 'Surveyor', NULL, NULL, 12, FALSE, TRUE, '{"for":"PACKERS_MOVERS,BOTH","template":"SALES_EXECUTIVE"}'),
+            ('DESIGNATION', 'SUPERVISOR', 'Supervisor', NULL, NULL, 13, FALSE, TRUE, '{"for":"ALL","template":"SUPERVISOR"}'),
+            ('DESIGNATION', 'BOOKING_CLERK', 'Booking Clerk', NULL, NULL, 14, FALSE, TRUE, '{"for":"TRANSPORT,BOTH","template":"BOOKING_CLERK"}'),
+            ('DESIGNATION', 'FLEET_MANAGER', 'Fleet Manager', NULL, NULL, 15, FALSE, TRUE, '{"for":"TRANSPORT,BOTH","template":"FLEET_MANAGER"}'),
+            ('DESIGNATION', 'DRIVER', 'Driver', NULL, NULL, 16, FALSE, TRUE, '{"for":"ALL","driver":true}'),
+            ('DESIGNATION', 'HELPER', 'Helper / Cleaner', NULL, NULL, 17, FALSE, TRUE, '{"for":"ALL","template":"FIELD_WORKER"}'),
+            ('DESIGNATION', 'PACKER', 'Packer', NULL, NULL, 18, FALSE, TRUE, '{"for":"PACKERS_MOVERS,BOTH","template":"FIELD_WORKER"}'),
+            ('DESIGNATION', 'LOADER', 'Loader', NULL, NULL, 19, FALSE, TRUE, '{"for":"ALL","template":"FIELD_WORKER"}'),
+            ('DESIGNATION', 'CARPENTER', 'Carpenter', NULL, NULL, 20, FALSE, TRUE, '{"for":"PACKERS_MOVERS,BOTH","template":"FIELD_WORKER"}'),
+            ('DESIGNATION', 'MECHANIC', 'Mechanic', NULL, NULL, 21, FALSE, TRUE, '{"for":"TRANSPORT,BOTH","template":"EMPLOYEE"}'),
+            ('DESIGNATION', 'LEGAL_ADVISOR', 'Legal Advisor', NULL, NULL, 22, FALSE, TRUE, '{"for":"ALL","template":"LEGAL"}'),
+            ('DESIGNATION', 'OFFICE_STAFF', 'Office Staff', NULL, NULL, 23, FALSE, TRUE, '{"for":"ALL","template":"EMPLOYEE"}'),
+            ('DESIGNATION', 'OTHER', 'Other', NULL, NULL, 99, FALSE, TRUE, '{"for":"ALL","template":"EMPLOYEE"}'),
+
+            ('EMPLOYMENT_TYPE', 'FULL_TIME', 'Full time', NULL, NULL, 1, TRUE, TRUE, NULL),
+            ('EMPLOYMENT_TYPE', 'PART_TIME', 'Part time', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('EMPLOYMENT_TYPE', 'CONTRACT', 'Contract', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('EMPLOYMENT_TYPE', 'DAILY_WAGE', 'Daily wage', NULL, NULL, 4, FALSE, TRUE, NULL),
+            ('EMPLOYMENT_TYPE', 'TRAINEE', 'Trainee', NULL, NULL, 5, FALSE, TRUE, NULL),
+
+            ('PAY_TYPE', 'MONTHLY', 'Monthly salary', NULL, NULL, 1, TRUE, TRUE, NULL),
+            ('PAY_TYPE', 'DAILY', 'Daily wage', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('PAY_TYPE', 'PER_JOB', 'Per job / per trip', NULL, NULL, 3, FALSE, TRUE, NULL),
+
+            ('EMPLOYMENT_STATUS', 'ACTIVE', 'Working', NULL, NULL, 1, TRUE, TRUE, '{"color":"#15803d","canLogin":true}'),
+            ('EMPLOYMENT_STATUS', 'ON_NOTICE', 'On notice', NULL, NULL, 2, FALSE, TRUE, '{"color":"#b45309","canLogin":true}'),
+            ('EMPLOYMENT_STATUS', 'EXITED', 'Left the company', NULL, NULL, 3, FALSE, TRUE, '{"color":"#b91c1c","canLogin":false}'),
+
+            ('EXIT_REASON', 'RESIGNED', 'Resigned', NULL, NULL, 1, TRUE, TRUE, NULL),
+            ('EXIT_REASON', 'TERMINATED', 'Removed by company', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('EXIT_REASON', 'ABSCONDED', 'Stopped coming', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('EXIT_REASON', 'CONTRACT_ENDED', 'Contract ended', NULL, NULL, 4, FALSE, TRUE, NULL),
+            ('EXIT_REASON', 'RETIRED', 'Retired', NULL, NULL, 5, FALSE, TRUE, NULL),
+            ('EXIT_REASON', 'OTHER', 'Other', NULL, NULL, 9, FALSE, TRUE, NULL),
+
+            ('GENDER', 'MALE', 'Male', NULL, NULL, 1, FALSE, TRUE, NULL),
+            ('GENDER', 'FEMALE', 'Female', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('GENDER', 'OTHER', 'Other', NULL, NULL, 3, FALSE, TRUE, NULL),
+
+            ('BLOOD_GROUP', 'A_POS', 'A+', NULL, NULL, 1, FALSE, TRUE, NULL),
+            ('BLOOD_GROUP', 'A_NEG', 'A-', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('BLOOD_GROUP', 'B_POS', 'B+', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('BLOOD_GROUP', 'B_NEG', 'B-', NULL, NULL, 4, FALSE, TRUE, NULL),
+            ('BLOOD_GROUP', 'AB_POS', 'AB+', NULL, NULL, 5, FALSE, TRUE, NULL),
+            ('BLOOD_GROUP', 'AB_NEG', 'AB-', NULL, NULL, 6, FALSE, TRUE, NULL),
+            ('BLOOD_GROUP', 'O_POS', 'O+', NULL, NULL, 7, FALSE, TRUE, NULL),
+            ('BLOOD_GROUP', 'O_NEG', 'O-', NULL, NULL, 8, FALSE, TRUE, NULL),
+
+            ('STAFF_DOCUMENT_TYPE', 'AADHAAR', 'Aadhaar card', NULL, NULL, 1, FALSE, TRUE, NULL),
+            ('STAFF_DOCUMENT_TYPE', 'PAN', 'PAN card', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('STAFF_DOCUMENT_TYPE', 'DRIVING_LICENCE', 'Driving licence', NULL, NULL, 3, FALSE, TRUE, '{"expiry":true}'),
+            ('STAFF_DOCUMENT_TYPE', 'PHOTO', 'Passport photo', NULL, NULL, 4, FALSE, TRUE, NULL),
+            ('STAFF_DOCUMENT_TYPE', 'ADDRESS_PROOF', 'Address proof', NULL, NULL, 5, FALSE, TRUE, NULL),
+            ('STAFF_DOCUMENT_TYPE', 'BANK_PROOF', 'Bank passbook / cheque', NULL, NULL, 6, FALSE, TRUE, NULL),
+            ('STAFF_DOCUMENT_TYPE', 'OFFER_LETTER', 'Offer / joining letter', NULL, NULL, 7, FALSE, TRUE, NULL),
+            ('STAFF_DOCUMENT_TYPE', 'POLICE_VERIFICATION', 'Police verification', NULL, NULL, 8, FALSE, TRUE, '{"expiry":true}'),
+            ('STAFF_DOCUMENT_TYPE', 'OTHER', 'Other document', NULL, NULL, 99, FALSE, TRUE, NULL),
+
+            ('PERMISSION_SCOPE', 'OWN', 'Only their own', 'Records they created or that belong to them.', NULL, 1, FALSE, TRUE, '{"rank":1}'),
+            ('PERMISSION_SCOPE', 'TEAM', 'Their team', 'Their own records and those of everyone who reports to them.', NULL, 2, FALSE, TRUE, '{"rank":2}'),
+            ('PERMISSION_SCOPE', 'BRANCH', 'Their branch', 'Everyone in the same branch.', NULL, 3, FALSE, TRUE, '{"rank":3}'),
+            ('PERMISSION_SCOPE', 'COMPANY', 'Whole company', 'Everyone in the company.', NULL, 4, TRUE, TRUE, '{"rank":4}'),
+
+            ('PERMISSION_GROUP', 'STAFF', 'Staff and roles', NULL, 'people', 1, FALSE, TRUE, '{"prefixes":["STAFF","SALARY","ROLE","DEPARTMENT","PERMISSION"]}'),
+            ('PERMISSION_GROUP', 'COMPANY', 'Company profile', NULL, 'business', 2, FALSE, TRUE, '{"prefixes":["COMPANY"]}'),
+            ('PERMISSION_GROUP', 'CUSTOMER', 'Customers and quotations', NULL, 'person_search', 3, FALSE, TRUE, '{"prefixes":["CUSTOMER","QUOTATION"]}'),
+            ('PERMISSION_GROUP', 'SHIFTING', 'Shiftings and packing lists', NULL, 'inventory_2', 4, FALSE, TRUE, '{"prefixes":["SHIFT","SHIFTING","SHIFT_INVENTORY"]}'),
+            ('PERMISSION_GROUP', 'LR', 'LR, challan and POD', NULL, 'receipt_long', 5, FALSE, TRUE, '{"prefixes":["LR","SHIPMENT","MANIFEST","LOADMATCH"]}'),
+            ('PERMISSION_GROUP', 'BILLING', 'Invoices, payments and vouchers', NULL, 'payments', 6, FALSE, TRUE, '{"prefixes":["INVOICE","PAYMENT","VOUCHER","BILLING","REPORT"]}'),
+            ('PERMISSION_GROUP', 'CLAIM', 'Damage claims', NULL, 'gavel', 7, FALSE, TRUE, '{"prefixes":["CLAIM"]}'),
+            ('PERMISSION_GROUP', 'FLEET', 'Vehicles and drivers', NULL, 'local_shipping', 8, FALSE, TRUE, '{"prefixes":["VEHICLE","DRIVER","FLEET_DOC"]}'),
+            ('PERMISSION_GROUP', 'TRIP', 'Trips', NULL, 'route', 9, FALSE, TRUE, '{"prefixes":["TRIP","TRIP_DOCUMENT","TRIP_EXPENSE","TRIP_STATUS_HISTORY"]}'),
+            ('PERMISSION_GROUP', 'MARKETPLACE', 'Truck and load marketplace', NULL, 'storefront', 10, FALSE, TRUE, '{"prefixes":["MARKETPLACE"]}'),
+            ('PERMISSION_GROUP', 'PLATFORM', 'Platform settings', NULL, 'admin_panel_settings', 11, FALSE, TRUE, '{"prefixes":["PLAN","SUPERADMIN","SYSTEMCONFIG","MARKETPLACE_ADMIN"]}'),
+            ('PERMISSION_GROUP', 'OTHER', 'Other', NULL, 'more_horiz', 99, TRUE, TRUE, '{"prefixes":[]}');
+
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('DOCUMENT_TYPE', 'EMPLOYEE', 'HI', 'कर्मचारी कोड', NULL),
+            ('DESIGNATION', 'OWNER', 'HI', 'मालिक / प्रोप्राइटर', NULL),
+            ('DESIGNATION', 'DIRECTOR', 'HI', 'डायरेक्टर / एमडी', NULL),
+            ('DESIGNATION', 'CEO', 'HI', 'सीईओ', NULL),
+            ('DESIGNATION', 'GENERAL_MANAGER', 'HI', 'जनरल मैनेजर', NULL),
+            ('DESIGNATION', 'BRANCH_MANAGER', 'HI', 'ब्रांच मैनेजर', NULL),
+            ('DESIGNATION', 'OPERATIONS_MANAGER', 'HI', 'ऑपरेशन मैनेजर', NULL),
+            ('DESIGNATION', 'HR_MANAGER', 'HI', 'एचआर मैनेजर', NULL),
+            ('DESIGNATION', 'ACCOUNTANT', 'HI', 'अकाउंटेंट', NULL),
+            ('DESIGNATION', 'FINANCE_MANAGER', 'HI', 'फ़ाइनेंस मैनेजर', NULL),
+            ('DESIGNATION', 'SALES_EXECUTIVE', 'HI', 'सेल्स एग्ज़ीक्यूटिव', NULL),
+            ('DESIGNATION', 'MARKETING_EXECUTIVE', 'HI', 'मार्केटिंग एग्ज़ीक्यूटिव', NULL),
+            ('DESIGNATION', 'SURVEYOR', 'HI', 'सर्वेयर', NULL),
+            ('DESIGNATION', 'SUPERVISOR', 'HI', 'सुपरवाइज़र', NULL),
+            ('DESIGNATION', 'BOOKING_CLERK', 'HI', 'बुकिंग क्लर्क', NULL),
+            ('DESIGNATION', 'FLEET_MANAGER', 'HI', 'फ़्लीट मैनेजर', NULL),
+            ('DESIGNATION', 'DRIVER', 'HI', 'ड्राइवर', NULL),
+            ('DESIGNATION', 'HELPER', 'HI', 'हेल्पर / खलासी', NULL),
+            ('DESIGNATION', 'PACKER', 'HI', 'पैकर', NULL),
+            ('DESIGNATION', 'LOADER', 'HI', 'लोडर', NULL),
+            ('DESIGNATION', 'CARPENTER', 'HI', 'कारपेंटर', NULL),
+            ('DESIGNATION', 'MECHANIC', 'HI', 'मैकेनिक', NULL),
+            ('DESIGNATION', 'LEGAL_ADVISOR', 'HI', 'कानूनी सलाहकार', NULL),
+            ('DESIGNATION', 'OFFICE_STAFF', 'HI', 'ऑफिस स्टाफ', NULL),
+            ('DESIGNATION', 'OTHER', 'HI', 'अन्य', NULL),
+            ('EMPLOYMENT_TYPE', 'FULL_TIME', 'HI', 'फुल टाइम', NULL),
+            ('EMPLOYMENT_TYPE', 'PART_TIME', 'HI', 'पार्ट टाइम', NULL),
+            ('EMPLOYMENT_TYPE', 'CONTRACT', 'HI', 'कॉन्ट्रैक्ट', NULL),
+            ('EMPLOYMENT_TYPE', 'DAILY_WAGE', 'HI', 'दिहाड़ी', NULL),
+            ('EMPLOYMENT_TYPE', 'TRAINEE', 'HI', 'ट्रेनी', NULL),
+            ('PAY_TYPE', 'MONTHLY', 'HI', 'मासिक सैलरी', NULL),
+            ('PAY_TYPE', 'DAILY', 'HI', 'दिहाड़ी', NULL),
+            ('PAY_TYPE', 'PER_JOB', 'HI', 'हर काम / हर ट्रिप पर', NULL),
+            ('EMPLOYMENT_STATUS', 'ACTIVE', 'HI', 'काम कर रहे हैं', NULL),
+            ('EMPLOYMENT_STATUS', 'ON_NOTICE', 'HI', 'नोटिस पर', NULL),
+            ('EMPLOYMENT_STATUS', 'EXITED', 'HI', 'कंपनी छोड़ दी', NULL),
+            ('EXIT_REASON', 'RESIGNED', 'HI', 'इस्तीफ़ा दिया', NULL),
+            ('EXIT_REASON', 'TERMINATED', 'HI', 'कंपनी ने हटाया', NULL),
+            ('EXIT_REASON', 'ABSCONDED', 'HI', 'आना बंद कर दिया', NULL),
+            ('EXIT_REASON', 'CONTRACT_ENDED', 'HI', 'कॉन्ट्रैक्ट खत्म', NULL),
+            ('EXIT_REASON', 'RETIRED', 'HI', 'रिटायर हुए', NULL),
+            ('EXIT_REASON', 'OTHER', 'HI', 'अन्य', NULL),
+            ('GENDER', 'MALE', 'HI', 'पुरुष', NULL),
+            ('GENDER', 'FEMALE', 'HI', 'महिला', NULL),
+            ('GENDER', 'OTHER', 'HI', 'अन्य', NULL),
+            ('STAFF_DOCUMENT_TYPE', 'AADHAAR', 'HI', 'आधार कार्ड', NULL),
+            ('STAFF_DOCUMENT_TYPE', 'PAN', 'HI', 'पैन कार्ड', NULL),
+            ('STAFF_DOCUMENT_TYPE', 'DRIVING_LICENCE', 'HI', 'ड्राइविंग लाइसेंस', NULL),
+            ('STAFF_DOCUMENT_TYPE', 'PHOTO', 'HI', 'पासपोर्ट फ़ोटो', NULL),
+            ('STAFF_DOCUMENT_TYPE', 'ADDRESS_PROOF', 'HI', 'पते का सबूत', NULL),
+            ('STAFF_DOCUMENT_TYPE', 'BANK_PROOF', 'HI', 'बैंक पासबुक / चेक', NULL),
+            ('STAFF_DOCUMENT_TYPE', 'OFFER_LETTER', 'HI', 'ऑफ़र / जॉइनिंग लेटर', NULL),
+            ('STAFF_DOCUMENT_TYPE', 'POLICE_VERIFICATION', 'HI', 'पुलिस वेरिफ़िकेशन', NULL),
+            ('STAFF_DOCUMENT_TYPE', 'OTHER', 'HI', 'अन्य दस्तावेज़', NULL),
+            ('PERMISSION_SCOPE', 'OWN', 'HI', 'सिर्फ़ अपना', 'जो रिकॉर्ड उन्होंने बनाए या जो उनके हैं।'),
+            ('PERMISSION_SCOPE', 'TEAM', 'HI', 'उनकी टीम', 'उनके अपने और उन्हें रिपोर्ट करने वाले सभी लोगों के रिकॉर्ड।'),
+            ('PERMISSION_SCOPE', 'BRANCH', 'HI', 'उनकी ब्रांच', 'उसी ब्रांच के सभी लोग।'),
+            ('PERMISSION_SCOPE', 'COMPANY', 'HI', 'पूरी कंपनी', 'कंपनी के सभी लोग।'),
+            ('PERMISSION_GROUP', 'STAFF', 'HI', 'स्टाफ और रोल', NULL),
+            ('PERMISSION_GROUP', 'COMPANY', 'HI', 'कंपनी प्रोफ़ाइल', NULL),
+            ('PERMISSION_GROUP', 'CUSTOMER', 'HI', 'ग्राहक और कोटेशन', NULL),
+            ('PERMISSION_GROUP', 'SHIFTING', 'HI', 'शिफ्टिंग और पैकिंग लिस्ट', NULL),
+            ('PERMISSION_GROUP', 'LR', 'HI', 'एलआर, चालान और POD', NULL),
+            ('PERMISSION_GROUP', 'BILLING', 'HI', 'इनवॉइस, पेमेंट और वाउचर', NULL),
+            ('PERMISSION_GROUP', 'CLAIM', 'HI', 'नुकसान क्लेम', NULL),
+            ('PERMISSION_GROUP', 'FLEET', 'HI', 'गाड़ियां और ड्राइवर', NULL),
+            ('PERMISSION_GROUP', 'TRIP', 'HI', 'ट्रिप', NULL),
+            ('PERMISSION_GROUP', 'MARKETPLACE', 'HI', 'ट्रक और लोड मार्केटप्लेस', NULL),
+            ('PERMISSION_GROUP', 'PLATFORM', 'HI', 'प्लेटफ़ॉर्म सेटिंग', NULL),
+            ('PERMISSION_GROUP', 'OTHER', 'HI', 'अन्य', NULL);
+        ]]></sql>
+    </changeSet>
+
+    <!-- Vehicles and drivers were saved without company_id; take it from the staff who added them. -->
+    <changeSet id="HR_S1_33_FLEET_COMPANY_BACKFILL" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="vehicles"/>
+            <tableExists tableName="driver"/>
+            <columnExists tableName="vehicles" columnName="company_id"/>
+            <columnExists tableName="driver" columnName="company_id"/>
+        </preConditions>
+        <sql>
+            UPDATE vehicles v JOIN tblm_staff s ON s.staff_id = v.staff_id SET v.company_id = s.company_id
+            WHERE v.company_id IS NULL AND s.company_id IS NOT NULL;
+            UPDATE driver d JOIN tblm_staff s ON s.staff_id = d.staff_id SET d.company_id = s.company_id
+            WHERE d.company_id IS NULL AND s.company_id IS NOT NULL;
+        </sql>
+    </changeSet>
+
+    <!-- Owners are marked with the Owner designation; existing staff count as working. -->
+    <changeSet id="HR_S1_34_STAFF_DEFAULTS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <columnExists tableName="tblm_staff" columnName="employment_status"/>
+            <columnExists tableName="tblmcompany" columnName="owner_staff_id"/>
+        </preConditions>
+        <sql>
+            UPDATE tblm_staff s JOIN tblmcompany c ON c.owner_staff_id = s.staff_id
+            SET s.designation_code = 'OWNER' WHERE s.designation_code IS NULL;
+            UPDATE tblm_staff SET designation_code = 'DRIVER' WHERE designation_code IS NULL AND staff_type = 'DRIVER';
+            UPDATE tblm_staff SET employment_status = 'ACTIVE' WHERE employment_status IS NULL;
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Objects;
@@ -29,6 +30,7 @@ public class VehicleController {
     @Autowired
     private VehicleRepository vehicleRepository;
 
+    @PreAuthorize("@permissionService.hasAccess('VEHICLE', 'CREATE')")
     @PostMapping
     public ResponseEntity<Vehicle> create(@AuthenticationPrincipal LoggedInUser user, @RequestBody VehicleDto vehicle) {
         if (user == null || user.getCompanyId() == null) {
@@ -40,6 +42,7 @@ public class VehicleController {
         return ResponseEntity.ok(vehicleRepository.save(created));
     }
 
+    @PreAuthorize("@permissionService.hasAccess('VEHICLE', 'READ') or @permissionService.hasAccess('TRIP', 'CREATE') or @permissionService.hasAccess('TRIP', 'UPDATE') or @permissionService.hasAccess('MARKETPLACE_TRUCK', 'CREATE') or @permissionService.hasAccess('LR', 'CREATE')")
     @GetMapping("/{id}")
     public ResponseEntity<Vehicle> get(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id) {
         Vehicle vehicle = vehicleRepository.findById(id).orElse(null);
@@ -50,6 +53,7 @@ public class VehicleController {
     }
 
     /** Only the caller's company's vehicles (was: every vehicle of every company). */
+    @PreAuthorize("@permissionService.hasAccess('VEHICLE', 'READ') or @permissionService.hasAccess('TRIP', 'CREATE') or @permissionService.hasAccess('TRIP', 'UPDATE') or @permissionService.hasAccess('MARKETPLACE_TRUCK', 'CREATE') or @permissionService.hasAccess('LR', 'CREATE')")
     @GetMapping
     public ResponseEntity<List<Vehicle>> getAll(@AuthenticationPrincipal LoggedInUser user) {
         if (user == null || user.getCompanyId() == null) {
@@ -63,6 +67,7 @@ public class VehicleController {
         return ResponseEntity.ok(vehicleService.getTruckOptions(truckType));
     }
 
+    @PreAuthorize("@permissionService.hasAccess('VEHICLE', 'UPDATE')")
     @PutMapping("/{id}")
     public ResponseEntity<Vehicle> update(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id, @RequestBody VehicleDto vehicle) {
         if (!ownedBy(vehicleRepository.findById(id).orElse(null), user)) {
@@ -71,6 +76,7 @@ public class VehicleController {
         return ResponseEntity.ok(vehicleService.updateVehicle(id, vehicle));
     }
 
+    @PreAuthorize("@permissionService.hasAccess('VEHICLE', 'DELETE')")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> delete(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long id) {
         if (!ownedBy(vehicleRepository.findById(id).orElse(null), user)) {

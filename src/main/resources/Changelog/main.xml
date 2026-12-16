@@ -39,5 +39,6 @@
     <include file="classpath:Changelog/g6-documents.changelog.xml"/>
     <include file="classpath:Changelog/g5-languages.changelog.xml"/>
     <include file="classpath:Changelog/document-designs.changelog.xml"/>
+    <include file="classpath:Changelog/staff-hr-s1.changelog.xml"/>
 
 </databaseChangeLog>

@@ -1,5 +1,7 @@
 # Staff / Role / Permission / Department Module (RBAC + Org Structure)
 
+> Staff, roles and access rules changed in HR phase S1: see [staff-hr.md](staff-hr.md). Where this page differs, staff-hr.md wins (company admins no longer bypass permission checks).
+
 This document covers the module that models **who the internal users of the system are**
 (`Staff`), **what they're allowed to do** (`Role` → `Permission`), and **how they're grouped
 inside a company** (`Department`). This module *is* the permission model that the rest of the

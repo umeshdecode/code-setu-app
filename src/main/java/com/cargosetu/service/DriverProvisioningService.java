@@ -8,7 +8,10 @@ import com.cargosetu.repo.DriverRepository;
 import com.cargosetu.repo.PermissionRepo;
 import com.cargosetu.repo.RolesRepo;
 import com.cargosetu.repo.StaffRepository;
+import com.cargosetu.utils.ApplicationUtils;
 import com.cargosetu.utils.CommonStatusCode;
+import com.cargosetu.utils.UUIDGenerator;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import com.cargosetu.utils.GenericDataDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -40,15 +43,21 @@ public class DriverProvisioningService {
     private final StaffRepository staffRepository;
     private final RolesRepo rolesRepo;
     private final PermissionRepo permissionRepo;
+    private final MobileOwnershipService mobileOwnershipService;
+    private final DocumentNumberService documentNumberService;
 
     public DriverProvisioningService(DriverRepository driverRepository,
                                       StaffRepository staffRepository,
                                       RolesRepo rolesRepo,
-                                      PermissionRepo permissionRepo) {
+                                      PermissionRepo permissionRepo,
+                                      MobileOwnershipService mobileOwnershipService,
+                                      DocumentNumberService documentNumberService) {
         this.driverRepository = driverRepository;
         this.staffRepository = staffRepository;
         this.rolesRepo = rolesRepo;
         this.permissionRepo = permissionRepo;
+        this.mobileOwnershipService = mobileOwnershipService;
+        this.documentNumberService = documentNumberService;
     }
 
     @Transactional
@@ -75,18 +84,62 @@ public class DriverProvisioningService {
                 return response;
             }
 
+            // The number may already belong to a staff member of the same company: link to them.
+            String key = mobileOwnershipService.key(driver.getPhoneCountryCode(), driver.getPhoneNumber());
+            Staff existing = key == null ? null : staffRepository.findByMobileE164(key).stream()
+                    .filter(s -> !Boolean.TRUE.equals(s.getIsDeleted()))
+                    .findFirst().orElse(null);
+            if (existing != null) {
+                if (!java.util.Objects.equals(existing.getCompanyId(), driver.getCompanyId())) {
+                    response.setResponseCode(CommonStatusCode.CONFLICT);
+                    response.setResponseMessege(MobileOwnershipService.USED_BY_USER);
+                    return response;
+                }
+                driver.setLoginStaffId(existing.getStaffId());
+                driverRepository.save(driver);
+                if (existing.getDesignationCode() == null) existing.setDesignationCode("DRIVER");
+                Role driverRole = getOrCreateDriverRole();
+                if (existing.getRoles().stream().noneMatch(r -> java.util.Objects.equals(r.getRolesId(), driverRole.getRolesId()))) {
+                    existing.getRoles().add(driverRole);
+                }
+                staffRepository.save(existing);
+                response.setResponseCode(CommonStatusCode.SUCCESS);
+                response.setResponseMessege("Driver login enabled successfully.");
+                response.setData(existing.getStaffId());
+                return response;
+            }
+
             Role driverRole = getOrCreateDriverRole();
 
             Staff staff = new Staff();
-            staff.setUuid("DRIVER-" + driver.getId());
-            staff.setUserName("driver" + driver.getId());
-            staff.setFirstName(driver.getName());
-            staff.setMobileNumber(driver.getPhoneNumber());
-            staff.setMobileCode(driver.getPhoneCountryCode());
+            staff.setUuid(UUIDGenerator.generate());
+            staff.setUserName("driver" + driver.getId() + staff.getUuid().substring(Math.min(4, staff.getUuid().length())));
+            String name = driver.getName() == null ? "" : driver.getName().trim();
+            int space = name.indexOf(' ');
+            staff.setFirstName(space > 0 ? name.substring(0, space) : name);
+            staff.setLastName(space > 0 ? name.substring(space + 1).trim() : "");
             staff.setEmail(driver.getEmail());
             staff.setStaffType("DRIVER");
+            staff.setDesignationCode("DRIVER");
+            staff.setEmploymentStatus("ACTIVE");
+            staff.setEmploymentType("FULL_TIME");
+            staff.setPayType("MONTHLY");
+            staff.setJoiningDate(driver.getJoiningDate() != null ? driver.getJoiningDate() : java.time.LocalDate.now());
+            staff.setLicenseNumber(driver.getLicenseNumber());
+            staff.setLicenseExpiryDate(driver.getLicenseExpiryDate());
+            staff.setAddress(driver.getAddress());
             staff.setCompanyId(driver.getCompanyId());
+            staff.setCreatedBy(driver.getStaffId());
+            staff.setIsActive(true);
+            staff.setMobileNeedsUpdate(false);
+            staff.setMobileVerified(false);
+            // Logs in with mobile OTP; this random password is never shown.
+            staff.setPassword(new BCryptPasswordEncoder().encode(ApplicationUtils.generateRandomPassword(16)));
             staff.setRoles(new HashSet<>(Set.of(driverRole)));
+            mobileOwnershipService.applyStaffMobile(staff, driver.getPhoneCountryCode(), driver.getPhoneNumber());
+            if (staff.getCompanyId() != null) {
+                staff.setEmployeeCode(documentNumberService.nextNumber(staff.getCompanyId(), "EMPLOYEE"));
+            }
             Staff savedStaff = staffRepository.save(staff);
 
             driver.setLoginStaffId(savedStaff.getStaffId());

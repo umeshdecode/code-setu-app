@@ -32,6 +32,8 @@ public class RolesImpl implements RolesService {
     private PermissionRepo permissionRepo;
     @Autowired
     private DefaultRolePermissionService defaultRolePermissionService;
+    @Autowired
+    private com.cargosetu.hr.RoleViewService roleViews;
 
 //    private static final Logger logger = LoggerFactory.getLogger(RolesImpl.class);
 
@@ -42,10 +44,14 @@ public class RolesImpl implements RolesService {
         try {
             Integer companyId = ApplicationUtils.getCurrentCompanyId();
             List<Role> roles = rolesRepo.findAllByIsDeletedIsFalseAndIsShowIsTrueAndCompanyId(companyId);
+            boolean superAdmin = defaultRolePermissionService.currentUserIsSuperAdmin();
 
             responseDTO.setResponseMessege("Success");
             responseDTO.setResponseCode(HttpStatus.OK.value());
-            responseDTO.setDataList(roles);   // Correct way
+            responseDTO.setDataList(roles.stream()
+                    .filter(r -> superAdmin || !com.cargosetu.hr.RoleGuardService.isSuperAdminRole(r))
+                    .map(roleViews::view)
+                    .toList());
         } catch (Exception e) {
             responseDTO.setResponseMessege("Failed to fetch roles");
         }
@@ -70,7 +76,7 @@ public class RolesImpl implements RolesService {
                 }
                 response.setResponseMessege("Role found");
                 response.setResponseCode(200);
-                response.setData(foundRole);
+                response.setData(roleViews.view(foundRole));
             } else {
                 response.setResponseMessege("Role not found");
                 response.setResponseCode(404);
@@ -108,7 +114,7 @@ public class RolesImpl implements RolesService {
                     return response;
                 }
 
-                if(!role.getCode().equals(pojo.getCode())) {
+                if(pojo.getCode() != null && !pojo.getCode().isBlank() && !role.getCode().equals(pojo.getCode())) {
                     boolean roleExistsByCode = rolesRepo.existsByCodeAndCompanyId(pojo.getCode(), companyId);
                     if (roleExistsByCode) {
                         response.setResponseCode(HttpStatus.CONFLICT.value());
@@ -117,22 +123,33 @@ public class RolesImpl implements RolesService {
                     }
                 }
 
-                role.setRoleName(pojo.getRoleName());
-                role.setDiscription(pojo.getDescription());
-                role.setCode(pojo.getCode());
-                role.setScope(pojo.getScope());
+                if (pojo.getRoleName() != null && !pojo.getRoleName().isBlank()) role.setRoleName(pojo.getRoleName().trim());
+                if (pojo.getDescription() != null) role.setDiscription(pojo.getDescription());
+                if (pojo.getCode() != null && !pojo.getCode().isBlank()) role.setCode(pojo.getCode());
+                if (pojo.getScope() != null) role.setScope(pojo.getScope());
                 role.setUpdatedAt(LocalDateTime.now());
 
+                java.util.Map<Permission, com.cargosetu.hr.AccessScope> wanted = null;
                 if (pojo.getPermissionIds() != null) {
-                    List<Permission> permissions = permissionRepo.findAllById(pojo.getPermissionIds());
-                    role.setPermissions(defaultRolePermissionService.allowedForCurrentUser(permissions));
+                    List<Permission> permissions = permissionRepo.findAllById(pojo.getPermissionIds()).stream()
+                            .filter(p -> !Boolean.TRUE.equals(p.getIsDeleted())).toList();
+                    wanted = com.cargosetu.hr.RoleViewService.wanted(permissions, pojo.getPermissionScopes());
+                } else if (pojo.getPermissionScopes() != null) {
+                    wanted = com.cargosetu.hr.RoleViewService.wanted(role.getPermissions(), pojo.getPermissionScopes());
+                }
+                if (wanted != null) {
+                    roleViews.checkGrant(wanted);
+                    role.setPermissions(defaultRolePermissionService.allowedForCurrentUser(wanted.keySet()));
                 }
 
                 rolesRepo.save(role);
+                if (wanted != null) {
+                    roleViews.saveScopes(role.getRolesId(), wanted);
+                }
 
                 response.setResponseMessege("Role updated successfully");
                 response.setResponseCode(200);
-                response.setData(role);
+                response.setData(roleViews.view(role));
 
                 log.info("Role updated successfully for ID: {}", pojo.getRoleId());
             } else {
@@ -140,6 +157,8 @@ public class RolesImpl implements RolesService {
                 response.setResponseCode(404);
                 log.info("Update failed. Role not found for ID: {}", pojo.getRoleId());
             }
+        } catch (com.cargosetu.handler.CustomValidationException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Error while updating role with ID: {}", pojo.getRoleId(), e);
             response.setResponseMessege("Failed to update role");
@@ -172,6 +191,7 @@ public class RolesImpl implements RolesService {
                     return response;
                 }
                 
+                roleViews.checkCanDelete(role);
                 role.setIsDeleted(true);
                 role.setIsActive(false);
                 role.setUpdatedAt(LocalDateTime.now());
@@ -187,6 +207,8 @@ public class RolesImpl implements RolesService {
                 response.setResponseCode(404);
                 log.info("Delete failed. Role not found for ID: {}", id);
             }
+        } catch (com.cargosetu.handler.CustomValidationException e) {
+            throw e;
         } catch (Exception e) {
             log.info("Error while deleting role with ID: {}", id, e);
             response.setResponseMessege("Failed to delete role");
@@ -200,6 +222,17 @@ public class RolesImpl implements RolesService {
         GenericDataDTO response = new GenericDataDTO();
         try {
             Integer companyId = ApplicationUtils.getCurrentCompanyId();
+            if (pojo.getRoleName() == null || pojo.getRoleName().isBlank()) {
+                response.setResponseMessege("Role name is required");
+                response.setResponseCode(HttpStatus.BAD_REQUEST.value());
+                return response;
+            }
+            if (pojo.getCode() == null || pojo.getCode().isBlank()) {
+                String base = com.cargosetu.hr.RoleViewService.codeFromName(pojo.getRoleName());
+                String code = base;
+                for (int i = 2; rolesRepo.existsByCodeAndCompanyId(code, companyId); i++) code = base + "_" + i;
+                pojo.setCode(code);
+            }
             boolean roleExistsByCode = rolesRepo.existsByCodeAndCompanyId(pojo.getCode(), companyId);
             if (roleExistsByCode) {
                 response.setResponseMessege("Role already exists, cannot create duplicate!");
@@ -214,24 +247,30 @@ public class RolesImpl implements RolesService {
             role.setRoleName(pojo.getRoleName());
             role.setDiscription(pojo.getDescription());
             role.setCode(pojo.getCode());
-            role.setScope(pojo.getScope());
+            role.setScope(pojo.getScope() == null ? "COMPANY" : pojo.getScope());
             role.setCompanyId(companyId);
             role.setIsActive(true);
             role.setIsDeleted(false);
 
-
+            java.util.Map<Permission, com.cargosetu.hr.AccessScope> wanted = new java.util.LinkedHashMap<>();
             if(pojo.getPermissionIds() != null){
-                List<Permission> permissions = permissionRepo.findAllById(pojo.getPermissionIds());
-                role.setPermissions(defaultRolePermissionService.allowedForCurrentUser(permissions));
+                List<Permission> permissions = permissionRepo.findAllById(pojo.getPermissionIds()).stream()
+                        .filter(p -> !Boolean.TRUE.equals(p.getIsDeleted())).toList();
+                wanted = com.cargosetu.hr.RoleViewService.wanted(permissions, pojo.getPermissionScopes());
+                roleViews.checkGrant(wanted);
+                role.setPermissions(defaultRolePermissionService.allowedForCurrentUser(wanted.keySet()));
             }
 
             role = rolesRepo.save(role);
+            roleViews.saveScopes(role.getRolesId(), wanted);
 
             response.setResponseMessege("Role Created Successfully");
             response.setResponseCode(201);
-            response.setData(role);
+            response.setData(roleViews.view(role));
 
             log.info("Role created successfully with ID: {} ", role.getRolesId());
+        } catch (com.cargosetu.handler.CustomValidationException e) {
+            throw e;
         } catch (Exception e) {
             log.info("Error while creating role ", e);
             response.setResponseMessege("Failed to create role");

@@ -25,4 +25,10 @@ public interface StaffRepository extends JpaRepository<Staff, Long> {
 
     /** Recipients for company-wide notifications, e.g. a trip driver/vehicle assignment. */
     java.util.List<Staff> findAllByCompanyIdAndIsDeletedFalse(Integer companyId);
+
+    /** Staff (not deleted) who hold a role. */
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(s) FROM Staff s JOIN s.roles r WHERE r.rolesId = :roleId AND s.isDeleted = false")
+    long countActiveHoldersOfRole(@org.springframework.data.repository.query.Param("roleId") Long roleId);
+
+    java.util.List<Staff> findAllByEmployeeCodeIsNullAndCompanyIdIsNotNullAndIsDeletedFalse();
 }

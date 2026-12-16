@@ -44,4 +44,51 @@ public class RoleController {
         return roleService.deleteRole(id);
     }
 
+
+    @Autowired
+    private com.cargosetu.hr.RoleTemplateService roleTemplates;
+    @Autowired
+    private com.cargosetu.hr.PermissionCatalogService permissionCatalog;
+    @Autowired
+    private com.cargosetu.repo.CompanyRepository companyRepository;
+
+    /** Ready-made roles that fit the company's business type, and whether it already has each. */
+    @GetMapping("/templates")
+    @PreAuthorize("@permissionService.hasAccess('ROLE', 'READ')")
+    public GenericDataDTO templates() {
+        Integer companyId = com.cargosetu.utils.ApplicationUtils.getCurrentCompanyId();
+        String businessType = companyId == null ? null
+                : companyRepository.findById(companyId).map(com.cargosetu.model.Company::getBusinessType).orElse(null);
+        GenericDataDTO dto = new GenericDataDTO();
+        dto.setResponseCode(200);
+        dto.setResponseMessege("Success");
+        dto.setDataList(roleTemplates.list(companyId, businessType));
+        return dto;
+    }
+
+    /** Adds a copy of a ready-made role to the company (again, if it was deleted). */
+    @PostMapping("/templates/{code}/apply")
+    @PreAuthorize("@permissionService.hasAccess('ROLE', 'CREATE')")
+    public GenericDataDTO applyTemplate(@PathVariable String code) {
+        Integer companyId = com.cargosetu.utils.ApplicationUtils.getCurrentCompanyId();
+        GenericDataDTO dto = new GenericDataDTO();
+        com.cargosetu.model.Role role = companyId == null ? null : roleTemplates.apply(companyId, code);
+        if (role == null) {
+            dto.setResponseCode(404);
+            dto.setResponseMessege("Role template not found");
+            return dto;
+        }
+        return roleService.getRoleById(role.getRolesId());
+    }
+
+    /** Permission checklist for the role editor, grouped, with scope choices and what the caller may give. */
+    @GetMapping("/permission-catalog")
+    @PreAuthorize("@permissionService.hasAccess('ROLE', 'READ')")
+    public GenericDataDTO permissionCatalog() {
+        GenericDataDTO dto = new GenericDataDTO();
+        dto.setResponseCode(200);
+        dto.setResponseMessege("Success");
+        dto.setData(permissionCatalog.catalog());
+        return dto;
+    }
 }
