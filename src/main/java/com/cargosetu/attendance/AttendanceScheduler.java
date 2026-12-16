@@ -15,7 +15,7 @@ public class AttendanceScheduler {
         this.attendance = attendance;
     }
 
-    @Scheduled(cron = "0 5/30 * * * *", zone = "Asia/Kolkata")
+    @Scheduled(cron = "${attendance.close-cron:0 5/30 * * * *}", zone = "Asia/Kolkata")
     public void closeForgottenPunchOuts() {
         try {
             int closed = attendance.closeForgotten(AttendanceRules.now());

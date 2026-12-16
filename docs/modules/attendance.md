@@ -80,7 +80,7 @@ use `AccessScopeService` scopes (OWN / TEAM / BRANCH / COMPANY).
   (`AttendanceBackfill`): settings row, "General shift" 09:30 to 18:30 (Sunday
   off, grace 15, half day 4 h, full day 8 h) and this and next year's national
   holidays, each only when missing.
-- `AttendanceScheduler` (every 30 minutes): a day still punched in after shift
+- `AttendanceScheduler` (every 30 minutes; cron in `attendance.close-cron`): a day still punched in after shift
   end + `auto_close_after_minutes` gets a SYSTEM punch-out at the shift end
   and is flagged `missed_out`. The person can ask for a correction.
 
