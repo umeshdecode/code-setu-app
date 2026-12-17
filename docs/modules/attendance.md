@@ -34,7 +34,7 @@ and a new `PERMISSION_GROUP` row `ATTENDANCE`.
   while open and an OUT with nothing open are ignored. Breaks are not counted.
 - Status: still punched in = PRESENT; worked >= full-day minutes = PRESENT;
   >= half-day minutes = HALF_DAY; less = ABSENT. Working on a week off or
-  holiday sets `worked_on_off_day` (comp off comes in S3); a short visit on an
+  holiday sets `worked_on_off_day` (comp off: see leave.md); a short visit on an
   off day keeps the off-day status.
 - Late = minutes after shift start, counted only once the grace is crossed.
   Early = minutes before shift end at the last punch-out.

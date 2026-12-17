@@ -15,6 +15,7 @@ import com.cargosetu.service.StaffService;
 import com.cargosetu.utils.CommonStatusCode;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -63,11 +64,14 @@ public class AttendanceService {
     private final OptionListService options;
     private final I18nService i18n;
     private final S3StorageService s3;
+    private final ObjectProvider<LeaveDaySource> leaveSource;
 
     public AttendanceService(AttendancePunchRepository punches, AttendanceDayRepository days,
                              AttendanceRequestRepository requests, StaffRepository staffRepository,
                              AttendanceSetupService setup, HolidayService holidays, AccessScopeService access,
-                             OptionListService options, I18nService i18n, S3StorageService s3) {
+                             OptionListService options, I18nService i18n, S3StorageService s3,
+                             ObjectProvider<LeaveDaySource> leaveSource) {
+        this.leaveSource = leaveSource;
         this.punches = punches;
         this.days = days;
         this.requests = requests;
@@ -119,6 +123,68 @@ public class AttendanceService {
         return options.meta(STATUS_LIST, code).path("paidDay").asDouble(0);
     }
 
+    /** Paid part of a day: a leave day pays its paid share (plus the worked half of a half-day leave). */
+    double paidFor(String status, LeaveDaySource.LeaveMark leave, AttendanceDay row) {
+        if (status == null) return 0;
+        if (leave != null && status.equals(leave.status())) {
+            if (leave.fraction() < 1) return leave.paid() + (row != null && worked(row.getStatus()) ? 0.5 : 0);
+            return leave.paid();
+        }
+        return paidDay(status);
+    }
+
+    Map<LocalDate, LeaveDaySource.LeaveMark> leaveOf(Long staffId, LocalDate from, LocalDate to, String lang) {
+        LeaveDaySource src = leaveSource.getIfAvailable();
+        return src == null ? Map.of() : src.forStaff(staffId, from, to, lang);
+    }
+
+    Map<Long, LeaveDaySource.LeaveMark> leaveOn(Integer companyId, LocalDate date, String lang) {
+        LeaveDaySource src = leaveSource.getIfAvailable();
+        return src == null ? Map.of() : src.forCompany(companyId, date, lang);
+    }
+
+    static Map<String, Object> leaveView(LeaveDaySource.LeaveMark l) {
+        if (l == null) return null;
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("requestId", l.requestId());
+        m.put("typeName", l.typeName());
+        m.put("short", l.shortName());
+        m.put("color", l.color());
+        m.put("fraction", l.fraction());
+        m.put("paid", l.paid());
+        return m;
+    }
+
+    // ── For the leave module ────────────────────────────────────────
+
+    /** Holidays (that give the day off) and week offs of this person between two dates. */
+    @Transactional(readOnly = true)
+    public Set<LocalDate> offDays(Staff s, LocalDate from, LocalDate to) {
+        Set<LocalDate> out = new HashSet<>(offHolidays(s, from, to).keySet());
+        ShiftRule rule = ShiftRule.of(setup.shiftOf(s, null));
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            if (rule.weekOffs().contains(d.getDayOfWeek())) out.add(d);
+        }
+        return out;
+    }
+
+    /** Stored day rows (punched or marked days) between two dates. */
+    @Transactional(readOnly = true)
+    public List<AttendanceDay> dayRows(Long staffId, LocalDate from, LocalDate to) {
+        return days.findByStaffIdAndWorkDateBetweenOrderByWorkDateAsc(staffId, from, to);
+    }
+
+    /** Days worked between two dates: present / on duty count 1, half day 0.5. */
+    @Transactional(readOnly = true)
+    public double workedDays(Long staffId, LocalDate from, LocalDate to) {
+        double n = 0;
+        for (AttendanceDay d : dayRows(staffId, from, to)) {
+            if (HALF_DAY.equals(d.getStatus())) n += 0.5;
+            else if (worked(d.getStatus())) n += 1;
+        }
+        return n;
+    }
+
     private static boolean valid(AttendancePunch p) {
         return !Boolean.TRUE.equals(p.getSuperseded()) && (IN.equals(p.getPunchType()) || OUT.equals(p.getPunchType()));
     }
@@ -134,9 +200,23 @@ public class AttendanceService {
 
     /** Status of a day that has no stored row (or the stored one), or null when it shows nothing. */
     static String derivedStatus(Staff s, LocalDate date, AttendanceDay row, boolean holiday, ShiftRule rule, LocalDate today) {
-        if (row != null) return row.getStatus();
+        return derivedStatus(s, date, row, holiday, rule, today, null);
+    }
+
+    /**
+     * Same, with approved leave: leave shows instead of absent / holiday / week off. A person who
+     * worked on a full leave day shows as worked; a half-day leave always shows "Half day leave".
+     */
+    static String derivedStatus(Staff s, LocalDate date, AttendanceDay row, boolean holiday, ShiftRule rule, LocalDate today,
+                                LeaveDaySource.LeaveMark leave) {
+        if (row != null) {
+            if (leave == null) return row.getStatus();
+            if (leave.fraction() < 1) return leave.status();
+            return worked(row.getStatus()) ? row.getStatus() : leave.status();
+        }
         if (s.getJoiningDate() != null && date.isBefore(s.getJoiningDate())) return null;
         if (s.getExitDate() != null && date.isAfter(s.getExitDate())) return null;
+        if (leave != null) return leave.status();
         if (holiday) return HOLIDAY;
         if (rule.weekOffs().contains(date.getDayOfWeek())) return WEEK_OFF;
         if (date.isBefore(today)) return ABSENT;
@@ -375,7 +455,9 @@ public class AttendanceService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("date", date);
         m.put("now", now.withNano(0));
-        m.put("status", statusView(derivedStatus(me, date, row, hol.containsKey(date), rule, today), lang));
+        LeaveDaySource.LeaveMark leaveToday = leaveOf(me.getStaffId(), date, date, lang).get(date);
+        m.put("status", statusView(derivedStatus(me, date, row, hol.containsKey(date), rule, today, leaveToday), lang));
+        m.put("leave", leaveView(leaveToday));
         boolean punchedIn = row != null && Boolean.TRUE.equals(row.getOpenIn());
         m.put("punchedIn", punchedIn);
         m.put("canPunchIn", !punchedIn);
@@ -430,6 +512,7 @@ public class AttendanceService {
             if (coversBranch(h.getBranchIds(), s.getBranchId())) allHol.putIfAbsent(h.getHolidayDate(), h);
         }
         Map<LocalDate, Holiday> offHol = offHolidays(s, from, to);
+        Map<LocalDate, LeaveDaySource.LeaveMark> leave = leaveOf(s.getStaffId(), from, to, lang);
 
         List<Map<String, Object>> list = new ArrayList<>();
         Map<String, Integer> counts = new LinkedHashMap<>();
@@ -439,10 +522,12 @@ public class AttendanceService {
         int missed = 0;
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
             AttendanceDay row = rows.get(d);
-            String status = derivedStatus(s, d, row, offHol.containsKey(d), rule, today);
+            LeaveDaySource.LeaveMark lv = leave.get(d);
+            String status = derivedStatus(s, d, row, offHol.containsKey(d), rule, today, lv);
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("date", d);
             m.put("status", statusView(status, lang));
+            m.put("leave", leaveView(lv));
             Holiday h = allHol.get(d);
             m.put("holidayName", h == null ? null : holidays.nameOf(h, lang));
             if (row != null) {
@@ -463,7 +548,7 @@ public class AttendanceService {
             list.add(m);
             if (status != null && !NOT_MARKED.equals(status)) {
                 counts.merge(status, 1, Integer::sum);
-                paid += paidDay(status);
+                paid += paidFor(status, lv, row);
             }
         }
         Map<String, Object> summary = new LinkedHashMap<>();
@@ -515,7 +600,9 @@ public class AttendanceService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("staff", staffHeader(s, lang));
         m.put("date", date);
-        m.put("status", statusView(derivedStatus(s, date, row, hol.containsKey(date), rule, today), lang));
+        LeaveDaySource.LeaveMark lv = leaveOf(s.getStaffId(), date, date, lang).get(date);
+        m.put("status", statusView(derivedStatus(s, date, row, hol.containsKey(date), rule, today, lv), lang));
+        m.put("leave", leaveView(lv));
         m.put("holidayName", hol.containsKey(date) ? holidays.nameOf(hol.get(date), lang) : null);
         if (row != null) {
             m.put("firstIn", row.getFirstIn());
@@ -571,20 +658,23 @@ public class AttendanceService {
         }
         List<Holiday> dayHolidays = holidays.between(companyId, d, d).stream().filter(holidays::counts).toList();
         Map<Long, String> siteNames = siteNames(companyId);
+        Map<Long, LeaveDaySource.LeaveMark> leave = leaveOn(companyId, d, lang);
 
         List<Map<String, Object>> list = new ArrayList<>();
         Map<String, Integer> counts = new LinkedHashMap<>();
-        for (String k : List.of("total", "in", "present", "notMarked", "absent", "off", "late", "outside")) counts.put(k, 0);
+        for (String k : List.of("total", "in", "present", "notMarked", "absent", "leave", "off", "late", "outside")) counts.put(k, 0);
         for (Staff s : staffRepository.findAllByCompanyIdAndIsDeletedFalse(companyId)) {
             if (StaffJobService.EXITED.equals(s.getEmploymentStatus())) continue;
             if (visible != null && !visible.contains(s.getStaffId())) continue;
             ShiftRule rule = ShiftRule.of(setup.shiftOf(s, shifts));
             AttendanceDay row = rows.get(s.getStaffId());
             boolean holiday = dayHolidays.stream().anyMatch(h -> coversBranch(h.getBranchIds(), s.getBranchId()));
-            String status = derivedStatus(s, d, row, holiday, rule, today);
+            LeaveDaySource.LeaveMark lv = leave.get(s.getStaffId());
+            String status = derivedStatus(s, d, row, holiday, rule, today, lv);
             if (status == null) continue;
             Map<String, Object> m = staffHeader(s, lang);
             m.put("status", statusView(status, lang));
+            m.put("leave", leaveView(lv));
             m.put("firstIn", row == null ? null : row.getFirstIn());
             m.put("lastOut", row == null ? null : row.getLastOut());
             boolean in = row != null && Boolean.TRUE.equals(row.getOpenIn());
@@ -597,9 +687,10 @@ public class AttendanceService {
             counts.merge("total", 1, Integer::sum);
             if (in) counts.merge("in", 1, Integer::sum);
             switch (status) {
-                case PRESENT, HALF_DAY, "ON_DUTY" -> counts.merge("present", 1, Integer::sum);
+                case PRESENT, HALF_DAY, ON_DUTY, HALF_LEAVE -> counts.merge("present", 1, Integer::sum);
                 case NOT_MARKED -> counts.merge("notMarked", 1, Integer::sum);
                 case ABSENT -> counts.merge("absent", 1, Integer::sum);
+                case ON_LEAVE, COMP_OFF, UNPAID_LEAVE -> counts.merge("leave", 1, Integer::sum);
                 default -> counts.merge("off", 1, Integer::sum);
             }
             if (row != null && row.getLateMinutes() != null && row.getLateMinutes() > 0) counts.merge("late", 1, Integer::sum);
@@ -622,7 +713,7 @@ public class AttendanceService {
         return switch (code) {
             case NOT_MARKED -> 0;
             case ABSENT -> 1;
-            case PRESENT, HALF_DAY, "ON_DUTY" -> 2;
+            case PRESENT, HALF_DAY, ON_DUTY, HALF_LEAVE -> 2;
             default -> 3;
         };
     }

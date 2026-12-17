@@ -24,6 +24,20 @@ public final class AttendanceRules {
     public static final String WEEK_OFF = "WEEK_OFF";
     public static final String HOLIDAY = "HOLIDAY";
     public static final String NOT_MARKED = "NOT_MARKED";
+    public static final String ON_DUTY = "ON_DUTY";
+    public static final String ON_LEAVE = "ON_LEAVE";
+    public static final String COMP_OFF = "COMP_OFF";
+    public static final String UNPAID_LEAVE = "UNPAID_LEAVE";
+    public static final String HALF_LEAVE = "HALF_LEAVE";
+
+    /** Statuses where the person worked (fully or half). */
+    public static boolean worked(String status) {
+        return PRESENT.equals(status) || HALF_DAY.equals(status) || ON_DUTY.equals(status);
+    }
+
+    public static boolean leaveStatus(String status) {
+        return ON_LEAVE.equals(status) || COMP_OFF.equals(status) || UNPAID_LEAVE.equals(status) || HALF_LEAVE.equals(status);
+    }
 
     public static LocalDateTime now() {
         return LocalDateTime.now(ZONE);

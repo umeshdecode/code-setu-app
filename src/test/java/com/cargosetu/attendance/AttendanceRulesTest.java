@@ -128,4 +128,25 @@ class AttendanceRulesTest {
         assertNull(AttendanceService.derivedStatus(s, LocalDate.of(2026, 12, 17), null, false, GENERAL, today));
         assertEquals("WEEK_OFF", AttendanceService.derivedStatus(s, LocalDate.of(2026, 12, 20), null, false, GENERAL, today));
     }
+
+    @Test
+    void approvedLeaveShowsInsteadOfAbsentAndWorkedDaysStay() {
+        var s = new com.cargosetu.model.Staff();
+        s.setJoiningDate(LocalDate.of(2026, 12, 1));
+        LocalDate today = LocalDate.of(2026, 12, 16);
+        var full = new LeaveDaySource.LeaveMark("ON_LEAVE", 1, 1, "Casual leave", "CL", null, 1L);
+        var half = new LeaveDaySource.LeaveMark("HALF_LEAVE", 0.5, 0.5, "Casual leave", "CL", null, 2L);
+        // past day, no punches: on leave (not absent); future day too
+        assertEquals("ON_LEAVE", AttendanceService.derivedStatus(s, LocalDate.of(2026, 12, 15), null, false, GENERAL, today, full));
+        assertEquals("ON_LEAVE", AttendanceService.derivedStatus(s, LocalDate.of(2026, 12, 18), null, false, GENERAL, today, full));
+        // before joining nothing shows
+        assertNull(AttendanceService.derivedStatus(s, LocalDate.of(2026, 11, 30), null, false, GENERAL, today, full));
+        var worked = new AttendanceDay();
+        worked.setStatus("PRESENT");
+        assertEquals("PRESENT", AttendanceService.derivedStatus(s, LocalDate.of(2026, 12, 15), worked, false, GENERAL, today, full));
+        assertEquals("HALF_LEAVE", AttendanceService.derivedStatus(s, LocalDate.of(2026, 12, 15), worked, false, GENERAL, today, half));
+        var absent = new AttendanceDay();
+        absent.setStatus("ABSENT");
+        assertEquals("ON_LEAVE", AttendanceService.derivedStatus(s, LocalDate.of(2026, 12, 15), absent, false, GENERAL, today, full));
+    }
 }

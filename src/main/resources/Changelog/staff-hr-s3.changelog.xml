@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  HR phase S3: leave types (company policy), leave requests with manager approval, the leave
+  ledger (balances are worked out from it, rows are never edited) and comp off for working on a
+  holiday or week off. Every table / column is guarded; DATETIME columns have no defaults.
+-->
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="HR_S3_01_LEAVE_TYPE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblm_leave_type"/></not>
+        </preConditions>
+        <createTable tableName="tblm_leave_type">
+            <column name="leave_type_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="code" type="VARCHAR(40)"><constraints nullable="false"/></column>
+            <column name="name" type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="short_name" type="VARCHAR(10)"/>
+            <column name="paid" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="unlimited" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="comp_off" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="accrual" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="quota_per_year" type="DECIMAL(6,2)" defaultValueNumeric="0"/>
+            <column name="days_worked_per_leave" type="INT"/>
+            <column name="carry_forward_max" type="DECIMAL(6,2)" defaultValueNumeric="0"/>
+            <column name="encashable" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="half_day_allowed" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="doc_after_days" type="INT"/>
+            <column name="gender" type="VARCHAR(10)"/>
+            <column name="employment_types" type="VARCHAR(200)"/>
+            <column name="count_off_days" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="validity_days" type="INT"/>
+            <column name="color" type="VARCHAR(10)"/>
+            <column name="sort_order" type="INT" defaultValueNumeric="0"/>
+            <column name="is_active" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="HR_S3_01B_LEAVE_TYPE_UNIQUE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_leave_type"/>
+            <not><indexExists tableName="tblm_leave_type" indexName="uk_leave_type_company_code"/></not>
+        </preConditions>
+        <addUniqueConstraint tableName="tblm_leave_type" columnNames="company_id, code" constraintName="uk_leave_type_company_code"/>
+    </changeSet>
+
+    <changeSet id="HR_S3_02_LEAVE_REQUEST" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblt_leave_request"/></not>
+        </preConditions>
+        <createTable tableName="tblt_leave_request">
+            <column name="request_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="staff_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="leave_type_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="from_date" type="DATE"><constraints nullable="false"/></column>
+            <column name="to_date" type="DATE"><constraints nullable="false"/></column>
+            <column name="day_part" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="days" type="DECIMAL(6,2)" defaultValueNumeric="0"/>
+            <column name="paid_days" type="DECIMAL(6,2)" defaultValueNumeric="0"/>
+            <column name="unpaid_days" type="DECIMAL(6,2)" defaultValueNumeric="0"/>
+            <column name="reason" type="VARCHAR(500)"/>
+            <column name="document_key" type="VARCHAR(500)"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="decided_by" type="BIGINT"/>
+            <column name="decided_at" type="DATETIME"/>
+            <column name="decision_note" type="VARCHAR(500)"/>
+            <column name="cancel_reason" type="VARCHAR(500)"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="HR_S3_02B_LEAVE_REQUEST_INDEX" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblt_leave_request"/>
+            <not><indexExists tableName="tblt_leave_request" indexName="idx_leave_request_staff"/></not>
+        </preConditions>
+        <createIndex tableName="tblt_leave_request" indexName="idx_leave_request_staff">
+            <column name="staff_id"/>
+            <column name="from_date"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- One row per calendar day a request covers (off days left out unless the type counts them). -->
+    <changeSet id="HR_S3_03_LEAVE_DAY" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblt_leave_day"/></not>
+        </preConditions>
+        <createTable tableName="tblt_leave_day">
+            <column name="day_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="request_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="staff_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="leave_date" type="DATE"><constraints nullable="false"/></column>
+            <column name="fraction" type="DECIMAL(3,1)" defaultValueNumeric="1"/>
+            <column name="paid_fraction" type="DECIMAL(3,1)" defaultValueNumeric="0"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="HR_S3_03B_LEAVE_DAY_INDEX" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblt_leave_day"/>
+            <not><indexExists tableName="tblt_leave_day" indexName="idx_leave_day_staff_date"/></not>
+        </preConditions>
+        <createIndex tableName="tblt_leave_day" indexName="idx_leave_day_staff_date">
+            <column name="staff_id"/>
+            <column name="leave_date"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="HR_S3_03C_LEAVE_DAY_COMPANY_INDEX" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblt_leave_day"/>
+            <not><indexExists tableName="tblt_leave_day" indexName="idx_leave_day_company_date"/></not>
+        </preConditions>
+        <createIndex tableName="tblt_leave_day" indexName="idx_leave_day_company_date">
+            <column name="company_id"/>
+            <column name="leave_date"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="HR_S3_04_LEAVE_LEDGER" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblt_leave_ledger"/></not>
+        </preConditions>
+        <createTable tableName="tblt_leave_ledger">
+            <column name="entry_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="staff_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="leave_type_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="leave_year" type="INT"><constraints nullable="false"/></column>
+            <column name="entry_date" type="DATE"><constraints nullable="false"/></column>
+            <column name="kind" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="days" type="DECIMAL(6,2)"><constraints nullable="false"/></column>
+            <column name="ref_key" type="VARCHAR(80)"><constraints nullable="false"/></column>
+            <column name="expires_on" type="DATE"/>
+            <column name="note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="HR_S3_04B_LEAVE_LEDGER_UNIQUE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblt_leave_ledger"/>
+            <not><indexExists tableName="tblt_leave_ledger" indexName="uk_leave_ledger_ref"/></not>
+        </preConditions>
+        <addUniqueConstraint tableName="tblt_leave_ledger" columnNames="staff_id, leave_type_id, ref_key" constraintName="uk_leave_ledger_ref"/>
+    </changeSet>
+
+    <changeSet id="HR_S3_05_COMP_OFF_REQUEST" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblt_comp_off_request"/></not>
+        </preConditions>
+        <createTable tableName="tblt_comp_off_request">
+            <column name="request_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="staff_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="work_date" type="DATE"><constraints nullable="false"/></column>
+            <column name="days" type="DECIMAL(3,1)" defaultValueNumeric="1"/>
+            <column name="reason" type="VARCHAR(500)"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="expires_on" type="DATE"/>
+            <column name="decided_by" type="BIGINT"/>
+            <column name="decided_at" type="DATETIME"/>
+            <column name="decision_note" type="VARCHAR(500)"/>
+            <column name="created_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="HR_S3_05B_COMP_OFF_INDEX" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblt_comp_off_request"/>
+            <not><indexExists tableName="tblt_comp_off_request" indexName="idx_comp_off_staff_date"/></not>
+        </preConditions>
+        <createIndex tableName="tblt_comp_off_request" indexName="idx_comp_off_staff_date">
+            <column name="staff_id"/>
+            <column name="work_date"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="HR_S3_06_PERMISSIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <columnExists tableName="tblm_permissions" columnName="label_hi"/>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only, label_hi)
+            SELECT 'LEAVE_READ', 'Leave View', 'See other staff leave, balances and the team leave calendar', 'Leave Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0, 'दूसरों की छुट्टियाँ और बैलेंस देखें' FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'LEAVE_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only, label_hi)
+            SELECT 'LEAVE_APPROVE', 'Leave Approve', 'Approve or reject leave and comp off requests', 'Leave Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0, 'छुट्टी और कॉम्प ऑफ़ मंज़ूर करें' FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'LEAVE_APPROVE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only, label_hi)
+            SELECT 'LEAVE_CONFIG', 'Leave Settings', 'Leave types, rules and balance adjustments', 'Leave Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0, 'छुट्टी के प्रकार, नियम और बैलेंस बदलें' FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'LEAVE_CONFIG');
+        ]]></sql>
+    </changeSet>
+
+    <changeSet id="HR_S3_07_TEMPLATE_PERMISSIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_role_template_permission"/>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_role_template_permission WHERE permission_pattern LIKE 'LEAVE%'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO tblm_role_template_permission (template_code, permission_pattern, scope) VALUES
+            ('HR_MANAGER', 'LEAVE_*', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'LEAVE_READ', 'COMPANY'), ('OPERATIONS_MANAGER', 'LEAVE_APPROVE', 'COMPANY'),
+            ('SUPERVISOR', 'LEAVE_READ', 'TEAM'), ('SUPERVISOR', 'LEAVE_APPROVE', 'TEAM'),
+            ('FLEET_MANAGER', 'LEAVE_READ', 'TEAM'), ('FLEET_MANAGER', 'LEAVE_APPROVE', 'TEAM');
+
+            INSERT IGNORE INTO tblm_role_permissions (role_id, permission_id)
+            SELECT r.role_id, p.permission_id FROM tblm_roles r
+            JOIN tblm_role_template_permission tp ON tp.template_code = r.template_code
+            JOIN tblm_permissions p ON (p.code = tp.permission_pattern
+                 OR (tp.permission_pattern LIKE '%*' AND p.code LIKE CONCAT(REPLACE(tp.permission_pattern, '*', ''), '%')))
+            WHERE r.company_id IS NOT NULL AND r.is_deleted = 0 AND tp.permission_pattern LIKE 'LEAVE%';
+
+            INSERT IGNORE INTO tblm_role_permission_scope (role_id, permission_id, scope)
+            SELECT r.role_id, p.permission_id, tp.scope FROM tblm_roles r
+            JOIN tblm_role_template_permission tp ON tp.template_code = r.template_code
+            JOIN tblm_permissions p ON (p.code = tp.permission_pattern
+                 OR (tp.permission_pattern LIKE '%*' AND p.code LIKE CONCAT(REPLACE(tp.permission_pattern, '*', ''), '%')))
+            WHERE r.company_id IS NOT NULL AND r.is_deleted = 0 AND tp.scope <> 'COMPANY' AND tp.permission_pattern LIKE 'LEAVE%';
+        ]]></sql>
+    </changeSet>
+
+    <!--
+      LEAVE_TYPE_DEFAULT: the leave types every company starts with. Each meta holds the policy
+      (a company can change it later in Leave settings). Adding a row here gives new companies one
+      more type with no code change.
+    -->
+    <changeSet id="HR_S3_08_OPTION_LISTS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list"/>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'LEAVE_TYPE_DEFAULT'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT IGNORE INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('LEAVE_TYPE_DEFAULT', 'CASUAL', 'Casual leave', '1 day every month, not carried to next year', 'wb_sunny', 1, TRUE, TRUE, '{"short":"CL","paid":true,"accrual":"MONTHLY","quota":12,"carryForwardMax":0,"halfDay":true,"color":"#0EA5E9"}'),
+            ('LEAVE_TYPE_DEFAULT', 'SICK', 'Sick leave', '7 days a year, doctor note after 2 days', 'healing', 2, FALSE, TRUE, '{"short":"SL","paid":true,"accrual":"YEARLY","quota":7,"carryForwardMax":0,"halfDay":true,"docAfterDays":2,"color":"#F43F5E"}'),
+            ('LEAVE_TYPE_DEFAULT', 'EARNED', 'Earned leave', '1 day for every 20 days worked, up to 30 carried forward', 'savings', 3, FALSE, TRUE, '{"short":"EL","paid":true,"accrual":"PER_DAYS_WORKED","daysWorkedPerLeave":20,"carryForwardMax":30,"encashable":true,"halfDay":false,"color":"#16A34A"}'),
+            ('LEAVE_TYPE_DEFAULT', 'COMP_OFF', 'Comp off', 'Earned by working on a holiday or week off, valid 60 days', 'event_repeat', 4, FALSE, TRUE, '{"short":"CO","paid":true,"accrual":"NONE","compOff":true,"validityDays":60,"halfDay":true,"color":"#6366F1"}'),
+            ('LEAVE_TYPE_DEFAULT', 'UNPAID', 'Unpaid leave (LOP)', 'No limit, salary is cut for these days', 'money_off', 5, FALSE, TRUE, '{"short":"LOP","paid":false,"unlimited":true,"accrual":"NONE","halfDay":true,"color":"#DC2626"}'),
+            ('LEAVE_TYPE_DEFAULT', 'MATERNITY', 'Maternity leave', '26 weeks, for women staff', 'pregnant_woman', 6, FALSE, TRUE, '{"short":"ML","paid":true,"accrual":"YEARLY","quota":182,"carryForwardMax":0,"halfDay":false,"gender":"FEMALE","countOffDays":true,"color":"#EC4899"}'),
+            ('LEAVE_TYPE_DEFAULT', 'PATERNITY', 'Paternity leave', '5 days, for men staff', 'child_care', 7, FALSE, TRUE, '{"short":"PL","paid":true,"accrual":"YEARLY","quota":5,"carryForwardMax":0,"halfDay":false,"gender":"MALE","color":"#8B5CF6"}'),
+
+            ('LEAVE_ACCRUAL', 'YEARLY', 'Full quota at the start of the year', 'Joined in the middle of the year: only the months left', NULL, 1, TRUE, TRUE, NULL),
+            ('LEAVE_ACCRUAL', 'MONTHLY', 'A part every month', 'Quota divided by 12, added at the start of each month', NULL, 2, FALSE, TRUE, NULL),
+            ('LEAVE_ACCRUAL', 'PER_DAYS_WORKED', 'By days worked', '1 day for every set number of days worked', NULL, 3, FALSE, TRUE, NULL),
+            ('LEAVE_ACCRUAL', 'NONE', 'Not added automatically', 'Only comp off approvals or manual adjustments', NULL, 4, FALSE, TRUE, NULL),
+
+            ('LEAVE_DAY_PART', 'FULL', 'Full day', NULL, NULL, 1, TRUE, TRUE, '{"fraction":1}'),
+            ('LEAVE_DAY_PART', 'FIRST_HALF', 'First half', NULL, NULL, 2, FALSE, TRUE, '{"fraction":0.5}'),
+            ('LEAVE_DAY_PART', 'SECOND_HALF', 'Second half', NULL, NULL, 3, FALSE, TRUE, '{"fraction":0.5}'),
+
+            ('LEAVE_REQUEST_STATUS', 'PENDING', 'Waiting for approval', NULL, NULL, 1, TRUE, TRUE, '{"color":"#F59E0B"}'),
+            ('LEAVE_REQUEST_STATUS', 'APPROVED', 'Approved', NULL, NULL, 2, FALSE, TRUE, '{"color":"#16A34A"}'),
+            ('LEAVE_REQUEST_STATUS', 'REJECTED', 'Rejected', NULL, NULL, 3, FALSE, TRUE, '{"color":"#DC2626"}'),
+            ('LEAVE_REQUEST_STATUS', 'CANCEL_REQUESTED', 'Cancel waiting for approval', NULL, NULL, 4, FALSE, TRUE, '{"color":"#EA580C"}'),
+            ('LEAVE_REQUEST_STATUS', 'CANCELLED', 'Cancelled', NULL, NULL, 5, FALSE, TRUE, '{"color":"#94A3B8"}'),
+
+            ('LEAVE_LEDGER_KIND', 'TAKEN', 'Leave taken', NULL, NULL, 1, FALSE, TRUE, NULL),
+            ('LEAVE_LEDGER_KIND', 'RETURNED', 'Leave cancelled, days returned', NULL, NULL, 2, FALSE, TRUE, NULL),
+            ('LEAVE_LEDGER_KIND', 'ADJUST', 'Changed by HR', NULL, NULL, 3, FALSE, TRUE, NULL),
+            ('LEAVE_LEDGER_KIND', 'COMP_OFF_EARNED', 'Comp off earned', NULL, NULL, 4, FALSE, TRUE, NULL),
+
+            ('ATTENDANCE_STATUS', 'UNPAID_LEAVE', 'Unpaid leave', NULL, 'money_off', 10, FALSE, TRUE, '{"color":"#BE123C","short":"LOP","paidDay":0}'),
+            ('ATTENDANCE_STATUS', 'HALF_LEAVE', 'Half day leave', NULL, 'timelapse', 11, FALSE, TRUE, '{"color":"#0D9488","short":"HL","paidDay":0.5}'),
+
+            ('PERMISSION_GROUP', 'LEAVE', 'Leave and comp off', NULL, 'beach_access', 3, FALSE, TRUE, '{"prefixes":["LEAVE"]}');
+
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('LEAVE_TYPE_DEFAULT', 'CASUAL', 'HI', 'आकस्मिक छुट्टी', 'हर महीने 1 दिन, अगले साल नहीं जाती'),
+            ('LEAVE_TYPE_DEFAULT', 'SICK', 'HI', 'बीमारी की छुट्टी', 'साल में 7 दिन, 2 दिन से ज़्यादा पर डॉक्टर का पर्चा'),
+            ('LEAVE_TYPE_DEFAULT', 'EARNED', 'HI', 'अर्जित छुट्टी', 'हर 20 दिन काम पर 1 दिन, 30 दिन तक अगले साल जाती है'),
+            ('LEAVE_TYPE_DEFAULT', 'COMP_OFF', 'HI', 'कॉम्प ऑफ़', 'छुट्टी या साप्ताहिक छुट्टी पर काम करने से मिलती है, 60 दिन तक'),
+            ('LEAVE_TYPE_DEFAULT', 'UNPAID', 'HI', 'बिना वेतन छुट्टी (LOP)', 'कोई सीमा नहीं, इन दिनों का वेतन कटता है'),
+            ('LEAVE_TYPE_DEFAULT', 'MATERNITY', 'HI', 'मातृत्व छुट्टी', '26 हफ़्ते, महिला कर्मचारियों के लिए'),
+            ('LEAVE_TYPE_DEFAULT', 'PATERNITY', 'HI', 'पितृत्व छुट्टी', '5 दिन, पुरुष कर्मचारियों के लिए'),
+            ('LEAVE_ACCRUAL', 'YEARLY', 'HI', 'साल की शुरुआत में पूरा कोटा', 'साल के बीच में जुड़े: सिर्फ़ बचे महीनों का'),
+            ('LEAVE_ACCRUAL', 'MONTHLY', 'HI', 'हर महीने थोड़ा', 'कोटा 12 से भाग, हर महीने की शुरुआत में जुड़ता है'),
+            ('LEAVE_ACCRUAL', 'PER_DAYS_WORKED', 'HI', 'काम के दिनों के हिसाब से', 'तय दिनों के काम पर 1 दिन'),
+            ('LEAVE_ACCRUAL', 'NONE', 'HI', 'अपने आप नहीं जुड़ती', 'सिर्फ़ कॉम्प ऑफ़ मंज़ूरी या HR के बदलाव से'),
+            ('LEAVE_DAY_PART', 'FULL', 'HI', 'पूरा दिन', NULL),
+            ('LEAVE_DAY_PART', 'FIRST_HALF', 'HI', 'पहला आधा दिन', NULL),
+            ('LEAVE_DAY_PART', 'SECOND_HALF', 'HI', 'दूसरा आधा दिन', NULL),
+            ('LEAVE_REQUEST_STATUS', 'PENDING', 'HI', 'मंज़ूरी बाकी', NULL),
+            ('LEAVE_REQUEST_STATUS', 'APPROVED', 'HI', 'मंज़ूर', NULL),
+            ('LEAVE_REQUEST_STATUS', 'REJECTED', 'HI', 'नामंज़ूर', NULL),
+            ('LEAVE_REQUEST_STATUS', 'CANCEL_REQUESTED', 'HI', 'रद्द करने की मंज़ूरी बाकी', NULL),
+            ('LEAVE_REQUEST_STATUS', 'CANCELLED', 'HI', 'रद्द', NULL),
+            ('LEAVE_LEDGER_KIND', 'TAKEN', 'HI', 'छुट्टी ली', NULL),
+            ('LEAVE_LEDGER_KIND', 'RETURNED', 'HI', 'छुट्टी रद्द, दिन वापस', NULL),
+            ('LEAVE_LEDGER_KIND', 'ADJUST', 'HI', 'HR ने बदला', NULL),
+            ('LEAVE_LEDGER_KIND', 'COMP_OFF_EARNED', 'HI', 'कॉम्प ऑफ़ मिला', NULL),
+            ('ATTENDANCE_STATUS', 'UNPAID_LEAVE', 'HI', 'बिना वेतन छुट्टी', NULL),
+            ('ATTENDANCE_STATUS', 'HALF_LEAVE', 'HI', 'आधे दिन की छुट्टी', NULL),
+            ('PERMISSION_GROUP', 'LEAVE', 'HI', 'छुट्टी और कॉम्प ऑफ़', NULL);
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

@@ -62,13 +62,16 @@ public class StaffJobService {
     private final RoleTemplateService roleTemplates;
     private final com.cargosetu.attendance.ShiftRepository shiftRepository;
     private final com.cargosetu.attendance.AttendanceSetupService attendanceSetup;
+    private final com.cargosetu.leave.LeaveSetupService leaveSetup;
 
     public StaffJobService(OptionListService options, StaffRepository staffRepository, BranchRepository branchRepository,
                            DocumentNumberService documentNumbers, AccessScopeService access, CompanyOwnerService owners,
                            DriverRepository driverRepository, DriverVehicleAssignmentRepository assignmentRepository,
                            RolesRepo rolesRepo, RoleTemplateService roleTemplates,
                            com.cargosetu.attendance.ShiftRepository shiftRepository,
-                           com.cargosetu.attendance.AttendanceSetupService attendanceSetup) {
+                           com.cargosetu.attendance.AttendanceSetupService attendanceSetup,
+                           com.cargosetu.leave.LeaveSetupService leaveSetup) {
+        this.leaveSetup = leaveSetup;
         this.roleTemplates = roleTemplates;
         this.shiftRepository = shiftRepository;
         this.attendanceSetup = attendanceSetup;
@@ -378,6 +381,7 @@ public class StaffJobService {
         });
         roleTemplates.seedCompany(companyId, businessType);
         attendanceSetup.seedCompany(companyId);
+        leaveSetup.seedCompany(companyId);
     }
 
     /** True when the role list contains the system DRIVER role. */
