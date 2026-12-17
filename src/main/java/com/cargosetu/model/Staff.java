@@ -151,6 +151,9 @@ public class Staff extends AbstractModel {
     /** branch.branch_id; drives the BRANCH permission scope. */
     @Column(name = "branch_id")
     private Long branchId;
+    /** tblm_shift.shift_id; null = the company's default shift. */
+    @Column(name = "shift_id")
+    private Long shiftId;
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
     @Column(name = "gender", length = 20)

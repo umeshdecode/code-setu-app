@@ -1323,3 +1323,139 @@ Role name is required	भूमिका का नाम ज़रूरी ह
 Staff is working again	कर्मचारी फिर से काम पर है
 Staff marked as left	कर्मचारी को नौकरी छोड़ चुका दर्ज किया गया
 This staff member has already left	यह कर्मचारी पहले ही नौकरी छोड़ चुका है
+A correction for this date is already waiting for approval	इस तारीख का सुधार पहले से मंज़ूरी के लिए बाकी है
+A shift can have at most 3 week offs	एक शिफ्ट में ज़्यादा से ज़्यादा 3 साप्ताहिक छुट्टियाँ हो सकती हैं
+A staff member cannot report to themself	कर्मचारी खुद को रिपोर्ट नहीं कर सकता
+Attendance can be marked only for the last 31 days	हाज़िरी सिर्फ़ पिछले 31 दिनों की लगाई जा सकती है
+Attendance cannot be marked for a future date	आने वाली तारीख की हाज़िरी नहीं लगाई जा सकती
+Attendance marked	हाज़िरी लग गई
+Auto punch-out must be between 0 and 720 minutes after the shift	ऑटो पंच-आउट शिफ्ट के बाद 0 से 720 मिनट के बीच होना चाहिए
+Branch not found in your company	आपकी कंपनी में यह ब्रांच नहीं मिली
+Choose a different year to copy to	कॉपी करने के लिए दूसरा साल चुनें
+Choose a holiday type from the list	सूची से छुट्टी का प्रकार चुनें
+Choose a valid month	सही महीना चुनें
+Choose a valid year	सही साल चुनें
+Choose present, half day, absent or on duty	हाज़िर, आधा दिन, गैरहाज़िर या ड्यूटी पर में से चुनें
+Choose punch in or punch out	पंच इन या पंच आउट चुनें
+Choose the date to correct	सुधार की तारीख चुनें
+Choose the holiday date	छुट्टी की तारीख चुनें
+Choose the staff to mark	जिनकी हाज़िरी लगानी है उन्हें चुनें
+Choose week offs from the list	सूची से साप्ताहिक छुट्टी चुनें
+Correction approved	सुधार मंज़ूर हुआ
+Correction rejected	सुधार नामंज़ूर हुआ
+Correction sent for approval	सुधार मंज़ूरी के लिए भेजा गया
+Corrections can be asked only for the last 31 days	सुधार सिर्फ़ पिछले 31 दिनों के लिए माँगा जा सकता है
+Could not upload the selfie	सेल्फ़ी अपलोड नहीं हो सकी
+Date of birth looks wrong	जन्म तारीख गलत लग रही है
+Enter only the last 4 digits of Aadhaar	आधार के सिर्फ़ आखिरी 4 अंक डालें
+Enter the holiday name	छुट्टी का नाम डालें
+Enter the punch in or punch out time	पंच इन या पंच आउट का समय डालें
+Enter the punch in time	पंच इन का समय डालें
+Enter the shift name	शिफ्ट का नाम डालें
+Enter the shift start and end time	शिफ्ट शुरू और खत्म होने का समय डालें
+Enter the site name	साइट का नाम डालें
+Grace time must be between 0 and 180 minutes	छूट का समय 0 से 180 मिनट के बीच होना चाहिए
+Half day hours must be less than full day hours	आधे दिन के घंटे पूरे दिन से कम होने चाहिए
+Holiday removed	छुट्टी हटा दी गई
+Holiday saved	छुट्टी सेव हो गई
+Holidays copied	छुट्टियाँ कॉपी हो गईं
+IFSC code looks wrong	IFSC कोड गलत लग रहा है
+Make another shift the default before removing this one	इसे हटाने से पहले किसी दूसरी शिफ्ट को डिफ़ॉल्ट बनाएं
+PAN looks wrong	PAN गलत लग रहा है
+Pick the site location	साइट की लोकेशन चुनें
+Punch id is too long	पंच आईडी बहुत लंबी है
+Punch out time is before punch in	पंच आउट का समय पंच इन से पहले है
+Punched in	पंच इन हो गया
+Punched out	पंच आउट हो गया
+Punch-out missed	पंच आउट छूट गया
+Reporting manager not found in your company	आपकी कंपनी में यह रिपोर्टिंग मैनेजर नहीं मिला
+Request cancelled	अनुरोध रद्द किया गया
+Salary cannot be negative	वेतन माइनस में नहीं हो सकता
+Selfie must be 5 MB or smaller	सेल्फ़ी 5 MB या उससे छोटी होनी चाहिए
+Selfie must be a photo	सेल्फ़ी एक फ़ोटो होनी चाहिए
+Set up your company first	पहले अपनी कंपनी सेट करें
+Shift not found	शिफ्ट नहीं मिली
+Shift not found in your company	आपकी कंपनी में यह शिफ्ट नहीं मिली
+Shift removed	शिफ्ट हटा दी गई
+Shift saved	शिफ्ट सेव हो गई
+Shift start and end cannot be the same	शिफ्ट शुरू और खत्म होने का समय एक नहीं हो सकता
+Site radius must be between 25 and 5000 metres	साइट का दायरा 25 से 5000 मीटर के बीच होना चाहिए
+Take a selfie to punch	पंच करने के लिए सेल्फ़ी लें
+The new owner must be an active company admin	नया मालिक कंपनी का सक्रिय एडमिन होना चाहिए
+The saved punch time is not valid	सेव किया गया पंच का समय सही नहीं है
+This day is locked	यह दिन लॉक है
+This holiday is already on the calendar	यह छुट्टी पहले से कैलेंडर में है
+This manager already reports to this staff member	यह मैनेजर पहले से इसी कर्मचारी को रिपोर्ट करता है
+This request is already decided	इस अनुरोध पर फ़ैसला हो चुका है
+Turn on location to punch	पंच करने के लिए लोकेशन चालू करें
+Work site removed	कार्य साइट हटा दी गई
+Work site saved	कार्य साइट सेव हो गई
+Work site not found	कार्य साइट नहीं मिली
+Holiday not found	छुट्टी नहीं मिली
+Request not found	अनुरोध नहीं मिला
+Punch not found	पंच नहीं मिला
+Attendance settings saved	हाज़िरी सेटिंग सेव हो गई
+Write the reason	कारण लिखें
+You are already punched in	आप पहले से पंच इन हैं
+You cannot correct a future date	आने वाली तारीख का सुधार नहीं हो सकता
+You have not punched in	आपने पंच इन नहीं किया है
+Your manager has to approve your own request	आपका अपना अनुरोध आपके मैनेजर को मंज़ूर करना होगा
+You cannot mark your own attendance	आप अपनी हाज़िरी खुद नहीं लगा सकते
+Not in your team	आपकी टीम में नहीं है
+Already punched from the app	ऐप से पहले ही पंच कर चुके हैं
+This date is before your joining date	यह तारीख आपकी जॉइनिंग से पहले की है
+Apply separately for each year	हर साल के लिए अलग से आवेदन करें
+Attach a document (like a doctor's note) for this many days	इतने दिनों के लिए दस्तावेज़ (जैसे डॉक्टर का पर्चा) लगाएं
+Cancel sent for approval	रद्द करने का अनुरोध मंज़ूरी के लिए भेजा गया
+Carry forward must be between 0 and 366 days	अगले साल ले जाने के दिन 0 से 366 के बीच होने चाहिए
+Choose a valid colour	सही रंग चुनें
+Choose a valid employment type	सही नौकरी का प्रकार चुनें
+Choose a valid gender	सही लिंग चुनें
+Choose full day or a half	पूरा दिन या आधा दिन चुनें
+Choose how leave is added	छुट्टी कैसे जुड़ेगी, चुनें
+Choose the day you worked	वह दिन चुनें जिस दिन आपने काम किया
+Choose the from date	शुरू की तारीख चुनें
+Choose the leave type	छुट्टी का प्रकार चुनें
+Choose the staff member	कर्मचारी चुनें
+Choose this year, last year or next year	इस साल, पिछले साल या अगले साल को चुनें
+Comp off approved	कॉम्प ऑफ़ मंज़ूर
+Comp off can be asked only for a holiday or week off you worked, in the last few weeks	कॉम्प ऑफ़ सिर्फ़ पिछले कुछ हफ़्तों में छुट्टी या साप्ताहिक छुट्टी पर किए काम के लिए माँगा जा सकता है
+Comp off is switched off for your company	आपकी कंपनी में कॉम्प ऑफ़ बंद है
+Comp off rejected	कॉम्प ऑफ़ नामंज़ूर
+Comp off sent for approval	कॉम्प ऑफ़ मंज़ूरी के लिए भेजा गया
+Days in a year must be between 0 and 366	साल के दिन 0 से 366 के बीच होने चाहिए
+Days must be in half days, up to 366	दिन आधे-आधे में हों, 366 तक
+Days worked for 1 leave must be between 1 and 365	1 छुट्टी के लिए काम के दिन 1 से 365 के बीच होने चाहिए
+Document must be a photo or a PDF	दस्तावेज़ फ़ोटो या PDF होना चाहिए
+Document rule must be 0 or more days	दस्तावेज़ का नियम 0 या उससे ज़्यादा दिन होना चाहिए
+Enter the days to add or remove	जोड़ने या घटाने के दिन लिखें
+Enter the leave type name	छुट्टी के प्रकार का नाम लिखें
+Half day leave is for one date only	आधे दिन की छुट्टी सिर्फ़ एक तारीख के लिए है
+Leave approved	छुट्टी मंज़ूर
+Leave balance changed	छुट्टी का बैलेंस बदला गया
+Leave can be applied only for the last 31 days	छुट्टी सिर्फ़ पिछले 31 दिनों तक की ली जा सकती है
+Leave can be applied up to one year ahead	छुट्टी एक साल आगे तक की ली जा सकती है
+Leave cancelled	छुट्टी रद्द
+Leave rejected	छुट्टी नामंज़ूर
+Leave sent for approval	छुट्टी मंज़ूरी के लिए भेजी गई
+Leave stays approved	छुट्टी मंज़ूर ही रहेगी
+Name is too long	नाम बहुत लंबा है
+No cancel is waiting on this request	इस अनुरोध पर रद्द करने की कोई मंज़ूरी बाकी नहीं है
+Not enough balance: the extra days will be unpaid. Agree to continue	बैलेंस कम है: बाकी दिन बिना वेतन होंगे। आगे बढ़ने के लिए सहमति दें
+Not enough balance: the extra days will be unpaid	बैलेंस कम है: बाकी दिन बिना वेतन होंगे
+A document is needed for this many days	इतने दिनों के लिए दस्तावेज़ ज़रूरी है
+One request can be at most 200 days	एक अनुरोध ज़्यादा से ज़्यादा 200 दिन का हो सकता है
+Short name can have at most 10 letters	छोटे नाम में ज़्यादा से ज़्यादा 10 अक्षर हों
+These dates are holidays or week offs; no leave is needed	ये तारीखें छुट्टी या साप्ताहिक छुट्टी हैं; छुट्टी लेने की ज़रूरत नहीं
+This leave type cannot be taken for half a day	यह छुट्टी आधे दिन के लिए नहीं ली जा सकती
+This leave type has no balance to change	इस छुट्टी का कोई बैलेंस नहीं है जिसे बदला जाए
+This request cannot be cancelled	यह अनुरोध रद्द नहीं हो सकता
+To date is before from date	आखिरी तारीख शुरू की तारीख से पहले है
+Valid for must be between 1 and 730 days	वैधता 1 से 730 दिन के बीच होनी चाहिए
+Write why it is rejected	नामंज़ूर करने का कारण लिखें
+Write why you want to cancel	रद्द करने का कारण लिखें
+You already have leave on one of these dates	इनमें से किसी तारीख पर आपकी पहले से छुट्टी है
+You cannot take this leave type	आप यह छुट्टी नहीं ले सकते
+Leave type not found	छुट्टी का प्रकार नहीं मिला
+Leave request not found	छुट्टी का अनुरोध नहीं मिला
+Comp off request not found	कॉम्प ऑफ़ अनुरोध नहीं मिला

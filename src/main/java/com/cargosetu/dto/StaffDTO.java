@@ -67,6 +67,8 @@ public class StaffDTO {
     private String employmentStatus;
     private Long reportingManagerId;
     private Long branchId;
+    /** Work shift (tblm_shift); null = company default shift. Send 0 to clear. */
+    private Long shiftId;
     private LocalDate dateOfBirth;
     private String gender;
     private String bloodGroup;

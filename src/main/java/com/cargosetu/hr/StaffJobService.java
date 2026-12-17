@@ -60,12 +60,21 @@ public class StaffJobService {
     private final DriverVehicleAssignmentRepository assignmentRepository;
     private final RolesRepo rolesRepo;
     private final RoleTemplateService roleTemplates;
+    private final com.cargosetu.attendance.ShiftRepository shiftRepository;
+    private final com.cargosetu.attendance.AttendanceSetupService attendanceSetup;
+    private final com.cargosetu.leave.LeaveSetupService leaveSetup;
 
     public StaffJobService(OptionListService options, StaffRepository staffRepository, BranchRepository branchRepository,
                            DocumentNumberService documentNumbers, AccessScopeService access, CompanyOwnerService owners,
                            DriverRepository driverRepository, DriverVehicleAssignmentRepository assignmentRepository,
-                           RolesRepo rolesRepo, RoleTemplateService roleTemplates) {
+                           RolesRepo rolesRepo, RoleTemplateService roleTemplates,
+                           com.cargosetu.attendance.ShiftRepository shiftRepository,
+                           com.cargosetu.attendance.AttendanceSetupService attendanceSetup,
+                           com.cargosetu.leave.LeaveSetupService leaveSetup) {
+        this.leaveSetup = leaveSetup;
         this.roleTemplates = roleTemplates;
+        this.shiftRepository = shiftRepository;
+        this.attendanceSetup = attendanceSetup;
         this.options = options;
         this.staffRepository = staffRepository;
         this.branchRepository = branchRepository;
@@ -123,6 +132,7 @@ public class StaffJobService {
             if (dto.getConfirmationDate() != null) target.setConfirmationDate(dto.getConfirmationDate());
             applyManager(target, dto.getReportingManagerId());
             applyBranch(target, dto.getBranchId());
+            applyShift(target, dto.getShiftId());
         }
         if (creating) {
             if (target.getEmploymentType() == null) target.setEmploymentType(options.defaultCode(EMPLOYMENT_TYPE));
@@ -189,6 +199,20 @@ public class StaffJobService {
             throw invalid("Branch not found in your company");
         }
         target.setBranchId(branchId);
+    }
+
+    private void applyShift(Staff target, Long shiftId) {
+        if (shiftId == null) return;
+        if (shiftId <= 0) {
+            target.setShiftId(null);
+            return;
+        }
+        com.cargosetu.attendance.Shift shift = shiftRepository.findById(shiftId).orElse(null);
+        if (shift == null || !Boolean.TRUE.equals(shift.getIsActive())
+                || !Objects.equals(shift.getCompanyId(), target.getCompanyId())) {
+            throw invalid("Shift not found in your company");
+        }
+        target.setShiftId(shiftId);
     }
 
     /** Gives the staff an employee code (ACV-E0001) when they have a company and none yet. Needs a transaction. */
@@ -356,6 +380,8 @@ public class StaffJobService {
             staffRepository.save(owner);
         });
         roleTemplates.seedCompany(companyId, businessType);
+        attendanceSetup.seedCompany(companyId);
+        leaveSetup.seedCompany(companyId);
     }
 
     /** True when the role list contains the system DRIVER role. */

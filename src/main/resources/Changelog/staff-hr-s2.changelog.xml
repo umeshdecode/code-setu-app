@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  HR phase S2: attendance with location punch in / out, shifts, work sites, supervisor
+  marking, corrections (regularisation) and the yearly holiday calendar.
+  Every table / column is guarded so the file is safe on databases where Hibernate
+  ddl-auto already created parts of it. DATETIME columns have no defaults (old MySQL).
+-->
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="HR_S2_01_ATTENDANCE_SETTING" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblm_attendance_setting"/></not>
+        </preConditions>
+        <createTable tableName="tblm_attendance_setting">
+            <column name="company_id" type="INT"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="selfie_required" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="geofence_on" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="auto_close_after_minutes" type="INT" defaultValueNumeric="240"/>
+            <column name="updated_by" type="BIGINT"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="HR_S2_02_SHIFT" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblm_shift"/></not>
+        </preConditions>
+        <createTable tableName="tblm_shift">
+            <column name="shift_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="name" type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="start_time" type="TIME"><constraints nullable="false"/></column>
+            <column name="end_time" type="TIME"><constraints nullable="false"/></column>
+            <column name="grace_minutes" type="INT" defaultValueNumeric="15"/>
+            <column name="half_day_minutes" type="INT" defaultValueNumeric="240"/>
+            <column name="full_day_minutes" type="INT" defaultValueNumeric="480"/>
+            <column name="week_offs" type="VARCHAR(40)"/>
+            <column name="is_default" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="is_active" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="HR_S2_03_WORK_SITE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblm_work_site"/></not>
+        </preConditions>
+        <createTable tableName="tblm_work_site">
+            <column name="site_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="branch_id" type="BIGINT"/>
+            <column name="name" type="VARCHAR(120)"><constraints nullable="false"/></column>
+            <column name="address" type="VARCHAR(500)"/>
+            <column name="latitude" type="DOUBLE"><constraints nullable="false"/></column>
+            <column name="longitude" type="DOUBLE"><constraints nullable="false"/></column>
+            <column name="radius_m" type="INT" defaultValueNumeric="200"/>
+            <column name="is_active" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="HR_S2_04_PUNCH" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblt_attendance_punch"/></not>
+        </preConditions>
+        <createTable tableName="tblt_attendance_punch">
+            <column name="punch_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="staff_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="work_date" type="DATE"><constraints nullable="false"/></column>
+            <column name="punch_type" type="VARCHAR(10)"><constraints nullable="false"/></column>
+            <column name="punch_time" type="DATETIME"><constraints nullable="false"/></column>
+            <column name="server_time" type="DATETIME"/>
+            <column name="latitude" type="DOUBLE"/>
+            <column name="longitude" type="DOUBLE"/>
+            <column name="accuracy_m" type="DOUBLE"/>
+            <column name="address" type="VARCHAR(500)"/>
+            <column name="selfie_key" type="VARCHAR(500)"/>
+            <column name="source" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="offline" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="mocked" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="site_id" type="BIGINT"/>
+            <column name="outside_site" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="superseded" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="client_id" type="VARCHAR(64)"/>
+            <column name="note" type="VARCHAR(500)"/>
+            <column name="created_by" type="BIGINT"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="HR_S2_04B_PUNCH_INDEXES" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblt_attendance_punch"/>
+            <not><indexExists tableName="tblt_attendance_punch" indexName="idx_punch_staff_date"/></not>
+        </preConditions>
+        <createIndex tableName="tblt_attendance_punch" indexName="idx_punch_staff_date">
+            <column name="staff_id"/>
+            <column name="work_date"/>
+        </createIndex>
+        <addUniqueConstraint tableName="tblt_attendance_punch" columnNames="staff_id, client_id"
+                             constraintName="uk_punch_staff_client"/>
+    </changeSet>
+
+    <changeSet id="HR_S2_05_DAY" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblt_attendance_day"/></not>
+        </preConditions>
+        <createTable tableName="tblt_attendance_day">
+            <column name="day_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="staff_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="work_date" type="DATE"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="shift_id" type="BIGINT"/>
+            <column name="first_in" type="DATETIME"/>
+            <column name="last_out" type="DATETIME"/>
+            <column name="open_in" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="worked_minutes" type="INT" defaultValueNumeric="0"/>
+            <column name="late_minutes" type="INT" defaultValueNumeric="0"/>
+            <column name="early_minutes" type="INT" defaultValueNumeric="0"/>
+            <column name="missed_out" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="outside_site" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="worked_on_off_day" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="manual" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="marked_by" type="BIGINT"/>
+            <column name="note" type="VARCHAR(500)"/>
+            <column name="locked" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="HR_S2_05B_DAY_UNIQUE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblt_attendance_day"/>
+            <not><indexExists tableName="tblt_attendance_day" indexName="uk_attendance_day"/></not>
+        </preConditions>
+        <addUniqueConstraint tableName="tblt_attendance_day" columnNames="staff_id, work_date" constraintName="uk_attendance_day"/>
+    </changeSet>
+
+    <changeSet id="HR_S2_06_REQUEST" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblt_attendance_request"/></not>
+        </preConditions>
+        <createTable tableName="tblt_attendance_request">
+            <column name="request_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="staff_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="work_date" type="DATE"><constraints nullable="false"/></column>
+            <column name="in_time" type="TIME"/>
+            <column name="out_time" type="TIME"/>
+            <column name="reason" type="VARCHAR(500)"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="decided_by" type="BIGINT"/>
+            <column name="decided_at" type="DATETIME"/>
+            <column name="decision_note" type="VARCHAR(500)"/>
+            <column name="created_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="HR_S2_07_HOLIDAY" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <not><tableExists tableName="tblm_holiday"/></not>
+        </preConditions>
+        <createTable tableName="tblm_holiday">
+            <column name="holiday_id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="company_id" type="INT"><constraints nullable="false"/></column>
+            <column name="holiday_date" type="DATE"><constraints nullable="false"/></column>
+            <column name="name" type="VARCHAR(150)"><constraints nullable="false"/></column>
+            <column name="holiday_type" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="branch_ids" type="VARCHAR(500)"/>
+            <column name="is_deleted" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="created_by" type="BIGINT"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <modifySql dbms="mysql">
+            <append value=" DEFAULT CHARSET=utf8mb4"/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="HR_S2_07B_HOLIDAY_INDEX" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_holiday"/>
+            <not><indexExists tableName="tblm_holiday" indexName="idx_holiday_company_date"/></not>
+        </preConditions>
+        <createIndex tableName="tblm_holiday" indexName="idx_holiday_company_date">
+            <column name="company_id"/>
+            <column name="holiday_date"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="HR_S2_08_STAFF_SHIFT" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_staff"/>
+            <not><columnExists tableName="tblm_staff" columnName="shift_id"/></not>
+        </preConditions>
+        <addColumn tableName="tblm_staff">
+            <column name="shift_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="HR_S2_09_PERMISSIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_permissions"/>
+            <columnExists tableName="tblm_permissions" columnName="label_hi"/>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only, label_hi)
+            SELECT 'ATTENDANCE_READ', 'Attendance View', 'See other staff attendance, the today board and punch locations', 'Attendance Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0, 'दूसरों की हाज़िरी देखें' FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'ATTENDANCE_READ');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only, label_hi)
+            SELECT 'ATTENDANCE_MARK', 'Attendance Mark', 'Mark attendance for crew whose phone is off', 'Attendance Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0, 'टीम की हाज़िरी लगाएं' FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'ATTENDANCE_MARK');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only, label_hi)
+            SELECT 'ATTENDANCE_APPROVE', 'Attendance Approve', 'Approve or reject attendance corrections', 'Attendance Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0, 'हाज़िरी सुधार मंज़ूर करें' FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'ATTENDANCE_APPROVE');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only, label_hi)
+            SELECT 'ATTENDANCE_SETTINGS', 'Attendance Settings', 'Shifts, work sites and selfie setting', 'Attendance Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0, 'शिफ्ट, साइट और हाज़िरी सेटिंग' FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'ATTENDANCE_SETTINGS');
+            INSERT INTO tblm_permissions (code, name, description, module, is_active, is_deleted, created_by_name, created_at, superadmin_only, label_hi)
+            SELECT 'HOLIDAY_MANAGE', 'Holiday Manage', 'Add, change and copy the holiday calendar', 'Attendance Module', 1, 0, 'SYSTEM-DEFAULT', NOW(), 0, 'छुट्टियों का कैलेंडर संभालें' FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM tblm_permissions WHERE code = 'HOLIDAY_MANAGE');
+        ]]></sql>
+    </changeSet>
+
+    <!-- Ready-made roles get attendance rights; company roles already made from them too. -->
+    <changeSet id="HR_S2_10_TEMPLATE_PERMISSIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_role_template_permission"/>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_role_template_permission WHERE permission_pattern LIKE 'ATTENDANCE%'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO tblm_role_template_permission (template_code, permission_pattern, scope) VALUES
+            ('HR_MANAGER', 'ATTENDANCE_*', 'COMPANY'), ('HR_MANAGER', 'HOLIDAY_MANAGE', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'ATTENDANCE_READ', 'COMPANY'), ('OPERATIONS_MANAGER', 'ATTENDANCE_MARK', 'COMPANY'),
+            ('OPERATIONS_MANAGER', 'ATTENDANCE_APPROVE', 'COMPANY'),
+            ('SUPERVISOR', 'ATTENDANCE_READ', 'TEAM'), ('SUPERVISOR', 'ATTENDANCE_MARK', 'TEAM'),
+            ('SUPERVISOR', 'ATTENDANCE_APPROVE', 'TEAM'),
+            ('FLEET_MANAGER', 'ATTENDANCE_READ', 'TEAM'), ('FLEET_MANAGER', 'ATTENDANCE_APPROVE', 'TEAM');
+
+            INSERT IGNORE INTO tblm_role_permissions (role_id, permission_id)
+            SELECT r.role_id, p.permission_id FROM tblm_roles r
+            JOIN tblm_role_template_permission tp ON tp.template_code = r.template_code
+            JOIN tblm_permissions p ON (p.code = tp.permission_pattern
+                 OR (tp.permission_pattern LIKE '%*' AND p.code LIKE CONCAT(REPLACE(tp.permission_pattern, '*', ''), '%')))
+            WHERE r.company_id IS NOT NULL AND r.is_deleted = 0
+              AND (tp.permission_pattern LIKE 'ATTENDANCE%' OR tp.permission_pattern = 'HOLIDAY_MANAGE');
+
+            INSERT IGNORE INTO tblm_role_permission_scope (role_id, permission_id, scope)
+            SELECT r.role_id, p.permission_id, tp.scope FROM tblm_roles r
+            JOIN tblm_role_template_permission tp ON tp.template_code = r.template_code
+            JOIN tblm_permissions p ON (p.code = tp.permission_pattern
+                 OR (tp.permission_pattern LIKE '%*' AND p.code LIKE CONCAT(REPLACE(tp.permission_pattern, '*', ''), '%')))
+            WHERE r.company_id IS NOT NULL AND r.is_deleted = 0 AND tp.scope <> 'COMPANY'
+              AND (tp.permission_pattern LIKE 'ATTENDANCE%' OR tp.permission_pattern = 'HOLIDAY_MANAGE');
+        ]]></sql>
+    </changeSet>
+
+    <changeSet id="HR_S2_11_OPTION_LISTS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="tblm_option_list"/>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'ATTENDANCE_STATUS'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT IGNORE INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('ATTENDANCE_STATUS', 'PRESENT', 'Present', NULL, 'check_circle', 1, TRUE, TRUE, '{"color":"#16A34A","short":"P","markable":true,"paidDay":1}'),
+            ('ATTENDANCE_STATUS', 'HALF_DAY', 'Half day', NULL, 'contrast', 2, FALSE, TRUE, '{"color":"#F59E0B","short":"HD","markable":true,"paidDay":0.5}'),
+            ('ATTENDANCE_STATUS', 'ABSENT', 'Absent', NULL, 'cancel', 3, FALSE, TRUE, '{"color":"#DC2626","short":"A","markable":true,"paidDay":0}'),
+            ('ATTENDANCE_STATUS', 'ON_DUTY', 'On duty (travel / site)', NULL, 'work_history', 4, FALSE, TRUE, '{"color":"#0EA5E9","short":"OD","markable":true,"paidDay":1}'),
+            ('ATTENDANCE_STATUS', 'WEEK_OFF', 'Week off', NULL, 'weekend', 5, FALSE, TRUE, '{"color":"#94A3B8","short":"WO","paidDay":1}'),
+            ('ATTENDANCE_STATUS', 'HOLIDAY', 'Holiday', NULL, 'celebration', 6, FALSE, TRUE, '{"color":"#8B5CF6","short":"H","paidDay":1}'),
+            ('ATTENDANCE_STATUS', 'ON_LEAVE', 'On leave', NULL, 'beach_access', 7, FALSE, TRUE, '{"color":"#14B8A6","short":"L","paidDay":1}'),
+            ('ATTENDANCE_STATUS', 'COMP_OFF', 'Comp off', NULL, 'event_repeat', 8, FALSE, TRUE, '{"color":"#6366F1","short":"CO","paidDay":1}'),
+            ('ATTENDANCE_STATUS', 'NOT_MARKED', 'Not punched yet', NULL, 'schedule', 9, FALSE, TRUE, '{"color":"#64748B","short":"-"}'),
+
+            ('PUNCH_SOURCE', 'APP', 'App punch', NULL, 'smartphone', 1, TRUE, TRUE, NULL),
+            ('PUNCH_SOURCE', 'SUPERVISOR', 'Marked by supervisor', NULL, 'supervisor_account', 2, FALSE, TRUE, NULL),
+            ('PUNCH_SOURCE', 'CORRECTION', 'Correction', NULL, 'edit_calendar', 3, FALSE, TRUE, NULL),
+            ('PUNCH_SOURCE', 'SYSTEM', 'Closed by system', NULL, 'auto_mode', 4, FALSE, TRUE, NULL),
+
+            ('ATTENDANCE_REQUEST_STATUS', 'PENDING', 'Waiting for approval', NULL, NULL, 1, TRUE, TRUE, '{"color":"#F59E0B"}'),
+            ('ATTENDANCE_REQUEST_STATUS', 'APPROVED', 'Approved', NULL, NULL, 2, FALSE, TRUE, '{"color":"#16A34A"}'),
+            ('ATTENDANCE_REQUEST_STATUS', 'REJECTED', 'Rejected', NULL, NULL, 3, FALSE, TRUE, '{"color":"#DC2626"}'),
+            ('ATTENDANCE_REQUEST_STATUS', 'CANCELLED', 'Cancelled', NULL, NULL, 4, FALSE, TRUE, '{"color":"#94A3B8"}'),
+
+            ('HOLIDAY_TYPE', 'NATIONAL', 'National holiday', NULL, 'flag', 1, FALSE, TRUE, '{"color":"#EA580C","counts":true}'),
+            ('HOLIDAY_TYPE', 'FESTIVAL', 'Festival', NULL, 'celebration', 2, TRUE, TRUE, '{"color":"#8B5CF6","counts":true}'),
+            ('HOLIDAY_TYPE', 'OPTIONAL', 'Optional (restricted)', 'Staff may choose to take it', 'event_available', 3, FALSE, TRUE, '{"color":"#0EA5E9","counts":false}'),
+
+            ('WEEK_DAY', 'MON', 'Monday', NULL, NULL, 1, FALSE, TRUE, '{"short":"Mon","iso":1}'),
+            ('WEEK_DAY', 'TUE', 'Tuesday', NULL, NULL, 2, FALSE, TRUE, '{"short":"Tue","iso":2}'),
+            ('WEEK_DAY', 'WED', 'Wednesday', NULL, NULL, 3, FALSE, TRUE, '{"short":"Wed","iso":3}'),
+            ('WEEK_DAY', 'THU', 'Thursday', NULL, NULL, 4, FALSE, TRUE, '{"short":"Thu","iso":4}'),
+            ('WEEK_DAY', 'FRI', 'Friday', NULL, NULL, 5, FALSE, TRUE, '{"short":"Fri","iso":5}'),
+            ('WEEK_DAY', 'SAT', 'Saturday', NULL, NULL, 6, FALSE, TRUE, '{"short":"Sat","iso":6}'),
+            ('WEEK_DAY', 'SUN', 'Sunday', NULL, NULL, 7, TRUE, TRUE, '{"short":"Sun","iso":7}'),
+
+            ('NATIONAL_HOLIDAY', 'REPUBLIC_DAY', 'Republic Day', NULL, NULL, 1, FALSE, TRUE, '{"month":1,"day":26}'),
+            ('NATIONAL_HOLIDAY', 'INDEPENDENCE_DAY', 'Independence Day', NULL, NULL, 2, FALSE, TRUE, '{"month":8,"day":15}'),
+            ('NATIONAL_HOLIDAY', 'GANDHI_JAYANTI', 'Gandhi Jayanti', NULL, NULL, 3, FALSE, TRUE, '{"month":10,"day":2}'),
+
+            ('PERMISSION_GROUP', 'ATTENDANCE', 'Attendance and holidays', NULL, 'fingerprint', 2, FALSE, TRUE, '{"prefixes":["ATTENDANCE","HOLIDAY"]}');
+
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('ATTENDANCE_STATUS', 'PRESENT', 'HI', 'हाज़िर', NULL),
+            ('ATTENDANCE_STATUS', 'HALF_DAY', 'HI', 'आधा दिन', NULL),
+            ('ATTENDANCE_STATUS', 'ABSENT', 'HI', 'गैरहाज़िर', NULL),
+            ('ATTENDANCE_STATUS', 'ON_DUTY', 'HI', 'ड्यूटी पर (यात्रा / साइट)', NULL),
+            ('ATTENDANCE_STATUS', 'WEEK_OFF', 'HI', 'साप्ताहिक छुट्टी', NULL),
+            ('ATTENDANCE_STATUS', 'HOLIDAY', 'HI', 'छुट्टी', NULL),
+            ('ATTENDANCE_STATUS', 'ON_LEAVE', 'HI', 'छुट्टी पर', NULL),
+            ('ATTENDANCE_STATUS', 'COMP_OFF', 'HI', 'कॉम्प ऑफ़', NULL),
+            ('ATTENDANCE_STATUS', 'NOT_MARKED', 'HI', 'अभी पंच नहीं किया', NULL),
+            ('PUNCH_SOURCE', 'APP', 'HI', 'ऐप से पंच', NULL),
+            ('PUNCH_SOURCE', 'SUPERVISOR', 'HI', 'सुपरवाइज़र ने लगाई', NULL),
+            ('PUNCH_SOURCE', 'CORRECTION', 'HI', 'सुधार', NULL),
+            ('PUNCH_SOURCE', 'SYSTEM', 'HI', 'सिस्टम ने बंद किया', NULL),
+            ('ATTENDANCE_REQUEST_STATUS', 'PENDING', 'HI', 'मंज़ूरी बाकी', NULL),
+            ('ATTENDANCE_REQUEST_STATUS', 'APPROVED', 'HI', 'मंज़ूर', NULL),
+            ('ATTENDANCE_REQUEST_STATUS', 'REJECTED', 'HI', 'नामंज़ूर', NULL),
+            ('ATTENDANCE_REQUEST_STATUS', 'CANCELLED', 'HI', 'रद्द', NULL),
+            ('HOLIDAY_TYPE', 'NATIONAL', 'HI', 'राष्ट्रीय छुट्टी', NULL),
+            ('HOLIDAY_TYPE', 'FESTIVAL', 'HI', 'त्योहार', NULL),
+            ('HOLIDAY_TYPE', 'OPTIONAL', 'HI', 'वैकल्पिक छुट्टी', 'कर्मचारी चाहें तो ले सकते हैं'),
+            ('WEEK_DAY', 'MON', 'HI', 'सोमवार', NULL),
+            ('WEEK_DAY', 'TUE', 'HI', 'मंगलवार', NULL),
+            ('WEEK_DAY', 'WED', 'HI', 'बुधवार', NULL),
+            ('WEEK_DAY', 'THU', 'HI', 'गुरुवार', NULL),
+            ('WEEK_DAY', 'FRI', 'HI', 'शुक्रवार', NULL),
+            ('WEEK_DAY', 'SAT', 'HI', 'शनिवार', NULL),
+            ('WEEK_DAY', 'SUN', 'HI', 'रविवार', NULL),
+            ('NATIONAL_HOLIDAY', 'REPUBLIC_DAY', 'HI', 'गणतंत्र दिवस', NULL),
+            ('NATIONAL_HOLIDAY', 'INDEPENDENCE_DAY', 'HI', 'स्वतंत्रता दिवस', NULL),
+            ('NATIONAL_HOLIDAY', 'GANDHI_JAYANTI', 'HI', 'गांधी जयंती', NULL),
+            ('PERMISSION_GROUP', 'ATTENDANCE', 'HI', 'हाज़िरी और छुट्टियाँ', NULL);
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>
