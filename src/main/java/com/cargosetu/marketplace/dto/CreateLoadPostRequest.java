@@ -41,7 +41,12 @@ public class CreateLoadPostRequest {
     @PositiveOrZero private Integer packageCount;
     private String requiredTruckType;
     private Double requiredTruckLength;
-    private String requiredBodyType;
+    /** VEHICLE_BODY_TYPE option code. */
+    @Size(max = 50) private String requiredBodyType;
+    /** VEHICLE_LENGTH option code. */
+    @Size(max = 40) private String requiredLengthCode;
+    /** Book at once when a bid matches the asking price. Defaults to true. */
+    private Boolean instantBook;
     private String priceType;
     @PositiveOrZero private BigDecimal askingPrice;
     private PaymentTermType paymentTerms;

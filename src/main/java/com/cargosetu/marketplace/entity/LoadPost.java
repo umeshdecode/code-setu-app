@@ -70,7 +70,16 @@ public class LoadPost {
 
     private Double requiredTruckLength;
 
+    /** VEHICLE_BODY_TYPE option code (older posts may hold free text). */
     private String requiredBodyType;
+
+    /** VEHICLE_LENGTH option code, e.g. L_19_22. */
+    @Column(name = "required_length_code", length = 40)
+    private String requiredLengthCode;
+
+    /** A bid at the asking price books the load at once, without the shipper's approval. */
+    @Column(name = "instant_book")
+    private Boolean instantBook;
 
     private String priceType;
 

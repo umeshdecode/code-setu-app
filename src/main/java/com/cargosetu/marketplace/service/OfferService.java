@@ -52,6 +52,7 @@ public class OfferService {
     private final BookingService bookingService;
     private final com.cargosetu.repo.CompanyRepository companyRepository;
     private final com.cargosetu.repo.StaffRepository staffRepository;
+    private final PriceBreakupService priceBreakupService;
 
     // ───────────────────────────── create ─────────────────────────────
 
@@ -85,6 +86,17 @@ public class OfferService {
                         "You already have an open offer on this listing. Respond to it or wait for the owner.");
             }
 
+            // Bids must stay within the limits set in marketplace_config (around the asking rate).
+            BigDecimal[] limits = priceBreakupService != null ? priceBreakupService.bidLimits(listing) : null;
+            if (limits != null && limits[0] != null && request.getAmount().compareTo(limits[0]) < 0) {
+                return MarketplaceResponses.fail(CommonStatusCode.FAIL,
+                        "Your offer is too low. The lowest offer allowed is Rs " + limits[0].toPlainString());
+            }
+            if (limits != null && limits[1] != null && request.getAmount().compareTo(limits[1]) > 0) {
+                return MarketplaceResponses.fail(CommonStatusCode.FAIL,
+                        "Your offer is too high. The highest offer allowed is Rs " + limits[1].toPlainString());
+            }
+
             MarketplaceOffer offer = offerMapper.toEntity(request);
             offer.setListing(listing);
             offer.setBidderCompanyId(user.getCompanyId());
@@ -92,6 +104,26 @@ public class OfferService {
             offer.setStatus(OfferStatus.PENDING);
             offer.setValidUntil(resolveValidity(request.getValidUntil(), listing));
             offer = offerRepository.save(offer);
+
+            // Instant booking: an offer at (or above) the asking rate on a listing that allows it
+            // is accepted at once, the way the load board apps let a truck "win at this rate".
+            if (isInstantBook(listing, request.getAmount())) {
+                offer.setStatus(OfferStatus.ACCEPTED);
+                offerRepository.save(offer);
+                MarketplaceBooking booking = bookingService.createBookingFromAcceptedOffer(offer, listing, user.getCompanyId(), user);
+                booking.setInstantBooked(true);
+                bookingRepository.save(booking);
+                auditService.logEvent(user.getCompanyId(), user.getStaffId(), "MarketplaceOffer", offer.getId(), "INSTANT_BOOK", null, "ACCEPTED");
+
+                OfferResponse dto = enrichOfferResponse(offer);
+                dto.setBookingId(booking.getId());
+                dto.setInstantBooked(true);
+                GenericDataDTO response = new GenericDataDTO();
+                response.setData(dto);
+                response.setResponseCode(CommonStatusCode.CREATED);
+                response.setResponseMessege("Booked at the asking rate. Booking " + booking.getBookingNumber() + " is confirmed.");
+                return response;
+            }
 
             listing.setStatus(ListingStatus.NEGOTIATING);
             listingRepository.save(listing);
@@ -434,6 +466,13 @@ public class OfferService {
             return MarketplaceResponses.fail(CommonStatusCode.FORBIDDEN, "Only negotiation participants can " + action + " this offer");
         }
         return null;
+    }
+
+    /** True when this amount books the listing at once (instant book on, amount at or above the asking rate). */
+    private boolean isInstantBook(MarketplaceListing listing, BigDecimal amount) {
+        if (priceBreakupService == null || amount == null || !priceBreakupService.instantBookOn(listing)) return false;
+        BigDecimal asking = priceBreakupService.askingPrice(listing);
+        return asking != null && amount.compareTo(asking) >= 0;
     }
 
     private boolean isExpired(MarketplaceListing listing) {

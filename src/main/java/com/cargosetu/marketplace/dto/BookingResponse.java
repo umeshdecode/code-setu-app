@@ -44,6 +44,12 @@ public class BookingResponse {
     private Integer lastActionByCompanyId;
     private PaymentTermType paymentTerms;
     private Integer advancePercentage;
+    private BigDecimal platformFee;
+    private String platformFeePayer;
+    private String platformFeeStatus;
+    private Boolean instantBooked;
+    /** Advance, balance, fee and net amounts for the agreed freight. */
+    private PriceBreakupResponse priceBreakup;
     private BookingStatus status;
     private LocalDateTime bookedAt;
     private String rejectionReason;

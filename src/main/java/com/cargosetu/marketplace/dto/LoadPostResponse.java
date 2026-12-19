@@ -54,6 +54,8 @@ public class LoadPostResponse {
     private String requiredTruckType;
     private Double requiredTruckLength;
     private String requiredBodyType;
+    private String requiredLengthCode;
+    private Boolean instantBook;
     private String priceType;
     private BigDecimal askingPrice;
     private PaymentTermType paymentTerms;

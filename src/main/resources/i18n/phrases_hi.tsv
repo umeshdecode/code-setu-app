@@ -1459,3 +1459,10 @@ You cannot take this leave type	आप यह छुट्टी नहीं �
 Leave type not found	छुट्टी का प्रकार नहीं मिला
 Leave request not found	छुट्टी का अनुरोध नहीं मिला
 Comp off request not found	कॉम्प ऑफ़ अनुरोध नहीं मिला
+# Marketplace M1: price breakup, instant booking, bid limits, truck types
+Price breakup worked out	भुगतान का ब्यौरा तैयार है
+Your offer is too low. The lowest offer allowed is Rs {}	आपका ऑफ़र बहुत कम है। सबसे कम ऑफ़र रु. {} हो सकता है
+Your offer is too high. The highest offer allowed is Rs {}	आपका ऑफ़र बहुत ज़्यादा है। सबसे ज़्यादा ऑफ़र रु. {} हो सकता है
+Booked at the asking rate. Booking {} is confirmed.	माँगे गए रेट पर बुक हो गया। बुकिंग {} पक्की हो गई।
+Choose a truck length from the list	सूची में से ट्रक की लंबाई चुनें
+Choose a truck body type from the list	सूची में से ट्रक की बॉडी चुनें

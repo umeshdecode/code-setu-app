@@ -48,6 +48,8 @@ public class CreateTruckPostRequest {
     /** Lump-sum price for the whole route, as an alternative to a per-km rate. */
     @PositiveOrZero private BigDecimal fixedFreight;
     private Boolean priceNegotiable;
+    /** Book at once when a shipper offers the fixed freight. Defaults to true. */
+    private Boolean instantBook;
     private LocalDateTime availableFrom;
     private LocalDateTime availableTo;
     @Size(max = 255) private String returnRoute;

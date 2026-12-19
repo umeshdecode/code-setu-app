@@ -75,6 +75,11 @@ public class TruckPostResponse {
     private BigDecimal minimumPrice;
     private BigDecimal fixedFreight;
     private Boolean priceNegotiable;
+    private Boolean instantBook;
+    /** VEHICLE_BODY_TYPE code of the truck (from its vehicle type). */
+    private String bodyTypeCode;
+    /** VEHICLE_LENGTH code of the truck (from its length in feet). */
+    private String lengthCode;
     private LocalDateTime availableFrom;
     private LocalDateTime availableTo;
     private String returnRoute;

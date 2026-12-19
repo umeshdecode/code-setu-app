@@ -40,6 +40,7 @@ public class BookingService {
     private final MarketplaceAuditService auditService;
     private final VehicleRepository vehicleRepository;
     private final DriverRepository driverRepository;
+    private final PriceBreakupService priceBreakupService;
 
     private final com.cargosetu.repo.CompanyRepository companyRepository;
 
@@ -417,6 +418,7 @@ public class BookingService {
             String prevStatus = currentStatus != null ? currentStatus.name() : null;
             booking.setStatus(com.cargosetu.marketplace.enums.BookingStatus.CONFIRMED);
             booking.setLastActionByCompanyId(user.getCompanyId());
+            applyPlatformFee(booking);
             booking = bookingRepository.save(booking);
 
             if (isLoadListing) {
@@ -730,6 +732,7 @@ public class BookingService {
         booking.setLastActionByCompanyId(actor.getCompanyId());
         booking.setBookedAt(LocalDateTime.now());
         booking.setStatus(com.cargosetu.marketplace.enums.BookingStatus.CONFIRMED);
+        applyPlatformFee(booking);
 
         if (com.cargosetu.marketplace.enums.ListingType.LOAD_POST.equals(listing.getType())) {
             booking.setShipperCompanyId(listing.getCompanyId());
@@ -780,6 +783,7 @@ public class BookingService {
             MarketplaceBooking booking = bookingRepository.findById(bookingId).orElse(null);
             if (booking != null) {
                 booking.setStatus(com.cargosetu.marketplace.enums.BookingStatus.CONFIRMED);
+                applyPlatformFee(booking);
                 bookingRepository.save(booking);
                 
                 tripService.createTripIfReady(booking);
@@ -982,6 +986,23 @@ public class BookingService {
         return response;
     }
 
+    /**
+     * Records CargoSetu's fee on a booking as it is confirmed, from the fee slabs in the database.
+     * The fee is only recorded here (status DUE); collecting it comes with online payments.
+     */
+    void applyPlatformFee(MarketplaceBooking booking) {
+        if (priceBreakupService == null || booking == null || booking.getPlatformFee() != null) return;
+        java.math.BigDecimal freight = booking.getAgreedFreight();
+        if (freight == null || freight.signum() <= 0) return;
+        String listingType = booking.getListing() != null && booking.getListing().getType() != null
+                ? booking.getListing().getType().name() : null;
+        java.math.BigDecimal fee = priceBreakupService.platformFee(freight, listingType);
+        if (fee == null) return;
+        booking.setPlatformFee(fee);
+        booking.setPlatformFeePayer(priceBreakupService.platformFeePayer(freight, listingType));
+        booking.setPlatformFeeStatus(fee.signum() > 0 ? "DUE" : "WAIVED");
+    }
+
     private com.cargosetu.marketplace.dto.BookingResponse enrichBookingResponse(MarketplaceBooking booking) {
         if (booking == null) return null;
         com.cargosetu.marketplace.dto.BookingResponse mapped = bookingMapper.toDto(booking);
@@ -1008,6 +1029,28 @@ public class BookingService {
         dto.setRemarks(booking.getRemarks());
         dto.setCreatedAt(booking.getCreatedAt());
         dto.setUpdatedAt(booking.getUpdatedAt());
+        dto.setPlatformFee(booking.getPlatformFee());
+        dto.setPlatformFeePayer(booking.getPlatformFeePayer());
+        dto.setPlatformFeeStatus(booking.getPlatformFeeStatus());
+        dto.setInstantBooked(Boolean.TRUE.equals(booking.getInstantBooked()));
+        if (priceBreakupService != null && booking.getAgreedFreight() != null) {
+            try {
+                com.cargosetu.marketplace.dto.PriceBreakupResponse pb = priceBreakupService.breakup(
+                        booking.getAgreedFreight(), booking.getPaymentTerms(), booking.getAdvancePercentage(), null);
+                if (pb != null && booking.getPlatformFee() != null) {
+                    // A confirmed booking keeps the fee it was confirmed with, even if the slabs change later.
+                    pb.setPlatformFee(booking.getPlatformFee());
+                    String payer = booking.getPlatformFeePayer();
+                    if (payer != null) pb.setPlatformFeePayer(payer);
+                    boolean transporterPays = !PriceBreakupService.PAYER_SHIPPER.equals(pb.getPlatformFeePayer());
+                    pb.setTransporterReceives(transporterPays ? pb.getFreight().subtract(booking.getPlatformFee()) : pb.getFreight());
+                    pb.setShipperPays(transporterPays ? pb.getFreight() : pb.getFreight().add(booking.getPlatformFee()));
+                }
+                dto.setPriceBreakup(pb);
+            } catch (Exception e) {
+                log.warn("Could not work out the price breakup of booking {}: {}", booking.getId(), e.getMessage());
+            }
+        }
 
         if (booking.getShipperCompanyId() != null) {
             companyRepository.findById(booking.getShipperCompanyId())

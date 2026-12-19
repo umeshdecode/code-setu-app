@@ -85,6 +85,11 @@ public final class OptionLists {
     public static final String AGREEMENT_CLAUSE = "AGREEMENT_CLAUSE";
     public static final String AGREEMENT_STATUS = "AGREEMENT_STATUS";
     public static final String CLAIM_PACK_PART = "CLAIM_PACK_PART";
+    /** Marketplace truck body types (meta shape) and length buckets (meta minFt, maxFt, bodies). */
+    public static final String VEHICLE_BODY_TYPE = "VEHICLE_BODY_TYPE";
+    public static final String VEHICLE_LENGTH = "VEHICLE_LENGTH";
+    public static final String MKT_CARGO_TYPE = "MKT_CARGO_TYPE";
+    public static final String MKT_PAYMENT_TERM = "MKT_PAYMENT_TERM";
 
     private OptionLists() {
     }
