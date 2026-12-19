@@ -44,6 +44,8 @@ public class OfferResponse {
     private Integer awaitingCompanyId;
     /** Booking created when this offer was accepted, if any. */
     private Long bookingId;
+    /** True when this offer met the asking rate and booked the listing at once. */
+    private Boolean instantBooked;
     private LocalDateTime validUntil;
     private OfferStatus status;
     private String message;

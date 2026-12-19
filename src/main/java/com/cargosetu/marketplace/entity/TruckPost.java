@@ -83,6 +83,9 @@ public class TruckPost {
     private java.math.BigDecimal fixedFreight;
     /** Whether the quoted rate / fixed price is open to negotiation. */
     private Boolean priceNegotiable;
+    /** A shipper's offer at the fixed freight books the truck at once. */
+    @Column(name = "instant_book")
+    private Boolean instantBook;
     private LocalDateTime availableFrom;
     private LocalDateTime availableTo;
     private String returnRoute;

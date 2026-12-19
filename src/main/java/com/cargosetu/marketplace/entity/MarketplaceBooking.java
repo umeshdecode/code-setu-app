@@ -78,6 +78,22 @@ public class MarketplaceBooking {
     @Column(columnDefinition = "TEXT")
     private String commercialSnapshot;
 
+    /** CargoSetu's fee on this booking, worked out from tblm_mkt_platform_fee when it is confirmed. */
+    @Column(name = "platform_fee")
+    private BigDecimal platformFee;
+
+    /** TRANSPORTER or SHIPPER. */
+    @Column(name = "platform_fee_payer", length = 20)
+    private String platformFeePayer;
+
+    /** DUE until collected (collection comes with payments), or WAIVED. */
+    @Column(name = "platform_fee_status", length = 20)
+    private String platformFeeStatus;
+
+    /** Confirmed straight away because the bid matched the asking rate. */
+    @Column(name = "instant_booked")
+    private Boolean instantBooked;
+
     @Version
     private Long version;
 

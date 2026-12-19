@@ -62,11 +62,18 @@ public class ListingService {
     private final ObjectMapper objectMapper;
     private final StaffRepository staffRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final VehicleCatalog vehicleCatalog;
 
     @Transactional
     public GenericDataDTO createLoadPost(LoggedInUser user, CreateLoadPostRequest request) {
         GenericDataDTO response = new GenericDataDTO();
         try {
+            String vehicleError = checkVehicleCodes(request);
+            if (vehicleError != null) {
+                response.setResponseCode(CommonStatusCode.FAIL);
+                response.setResponseMessege(vehicleError);
+                return response;
+            }
             MarketplaceListing listing = new MarketplaceListing();
             listing.setType(ListingType.LOAD_POST);
             listing.setStatus(ListingStatus.PUBLISHED);
@@ -78,6 +85,8 @@ public class ListingService {
             listing = listingRepository.save(listing);
 
             LoadPost loadPost = loadPostMapper.toEntity(request);
+            if (loadPost.getInstantBook() == null) loadPost.setInstantBook(true);
+            fillTruckLabel(loadPost);
             if (!com.cargosetu.marketplace.util.GeoDistanceUtils.isValidCoordinate(loadPost.getOriginLat(), loadPost.getOriginLng())) {
                 double[] oCoords = com.cargosetu.marketplace.util.GeoDistanceUtils.resolveCoordinates(null, null, loadPost.getOriginCity());
                 if (oCoords != null) {
@@ -142,6 +151,7 @@ public class ListingService {
             listing = listingRepository.save(listing);
 
             TruckPost truckPost = truckPostMapper.toEntity(request);
+            if (truckPost.getInstantBook() == null) truckPost.setInstantBook(true);
             if (!com.cargosetu.marketplace.util.GeoDistanceUtils.isValidCoordinate(truckPost.getCurrentLat(), truckPost.getCurrentLng())) {
                 double[] cCoords = com.cargosetu.marketplace.util.GeoDistanceUtils.resolveCoordinates(null, null, truckPost.getCurrentCity());
                 if (cCoords != null) {
@@ -637,6 +647,19 @@ public class ListingService {
             if (request.getRequiredTruckType() != null) loadPost.setRequiredTruckType(request.getRequiredTruckType());
             if (request.getRequiredTruckLength() != null) loadPost.setRequiredTruckLength(request.getRequiredTruckLength());
             if (request.getRequiredBodyType() != null) loadPost.setRequiredBodyType(request.getRequiredBodyType());
+            if (request.getRequiredLengthCode() != null) loadPost.setRequiredLengthCode(request.getRequiredLengthCode());
+            if (request.getInstantBook() != null) loadPost.setInstantBook(request.getInstantBook());
+            if (request.getRequiredBodyType() != null || request.getRequiredLengthCode() != null) {
+                String vehicleError = checkVehicleCodes(request);
+                if (vehicleError != null) {
+                    com.cargosetu.marketplace.util.MarketplaceResponses.rollback();
+                    response.setResponseCode(CommonStatusCode.FAIL);
+                    response.setResponseMessege(vehicleError);
+                    return response;
+                }
+                if (request.getRequiredTruckType() == null) loadPost.setRequiredTruckType(null);
+                fillTruckLabel(loadPost);
+            }
             if (request.getPriceType() != null) loadPost.setPriceType(request.getPriceType());
             if (request.getAskingPrice() != null) loadPost.setAskingPrice(request.getAskingPrice());
             if (request.getPaymentTerms() != null) loadPost.setPaymentTerms(request.getPaymentTerms());
@@ -700,6 +723,7 @@ public class ListingService {
             if (request.getMinimumPrice() != null) truckPost.setMinimumPrice(request.getMinimumPrice());
             if (request.getFixedFreight() != null) truckPost.setFixedFreight(request.getFixedFreight());
             if (request.getPriceNegotiable() != null) truckPost.setPriceNegotiable(request.getPriceNegotiable());
+            if (request.getInstantBook() != null) truckPost.setInstantBook(request.getInstantBook());
             if (request.getAvailableFrom() != null) truckPost.setAvailableFrom(request.getAvailableFrom());
             if (request.getAvailableTo() != null) truckPost.setAvailableTo(request.getAvailableTo());
             if (request.getReturnRoute() != null) truckPost.setReturnRoute(request.getReturnRoute());
@@ -835,6 +859,14 @@ public class ListingService {
                 }
                 if (req.getPaymentTerms() != null) {
                     predicates.add(cb.equal(root.get("paymentTerms"), req.getPaymentTerms()));
+                }
+                List<String> bodies = cleanCodes(req.getBodyTypes());
+                if (!bodies.isEmpty()) {
+                    predicates.add(root.get("requiredBodyType").in(bodies));
+                }
+                List<String> lengths = cleanCodes(req.getLengthCodes());
+                if (!lengths.isEmpty()) {
+                    predicates.add(root.get("requiredLengthCode").in(lengths));
                 }
 
                 return cb.and(predicates.toArray(new Predicate[0]));
@@ -1353,6 +1385,19 @@ public class ListingService {
         return response;
     }
 
+    /** Codes from a filter list ("OPEN_TRUCK,CONTAINER" or repeated params), trimmed and de-duplicated. */
+    static List<String> cleanCodes(List<String> raw) {
+        if (raw == null) return List.of();
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        for (String r : raw) {
+            if (r == null) continue;
+            for (String part : r.split(",")) {
+                if (!part.isBlank()) out.add(part.trim());
+            }
+        }
+        return new ArrayList<>(out);
+    }
+
     private void enrichLoadPostResponse(LoadPostResponse dto, LoadPost post) {
         if (dto == null || post == null) return;
         if (dto.getListingNumber() == null || dto.getListingNumber().isBlank()) {
@@ -1382,6 +1427,28 @@ public class ListingService {
                     oCoords[0], oCoords[1], dCoords[0], dCoords[1]));
             dto.setRouteDistanceType("STRAIGHT_LINE");
         }
+    }
+
+    /** A load's body and length must come from the option lists; older free-text body types are still accepted. */
+    String checkVehicleCodes(CreateLoadPostRequest request) {
+        if (vehicleCatalog == null || request == null) return null;
+        String length = request.getRequiredLengthCode();
+        if (length != null && !length.isBlank() && !vehicleCatalog.isLength(length)) {
+            return "Choose a truck length from the list";
+        }
+        if (length != null && !length.isBlank() && (request.getRequiredBodyType() == null
+                || !vehicleCatalog.isBody(request.getRequiredBodyType()))) {
+            return "Choose a truck body type from the list";
+        }
+        return null;
+    }
+
+    /** Keeps requiredTruckType as a readable label ("Open · 19-22 ft") for older app versions. */
+    private void fillTruckLabel(LoadPost loadPost) {
+        if (vehicleCatalog == null || loadPost == null) return;
+        if (loadPost.getRequiredTruckType() != null && !loadPost.getRequiredTruckType().isBlank()) return;
+        String label = vehicleCatalog.label(loadPost.getRequiredBodyType(), loadPost.getRequiredLengthCode());
+        if (label != null) loadPost.setRequiredTruckType(label);
     }
 
     private void enrichTruckPostResponse(TruckPostResponse dto, TruckPost post) {
@@ -1414,6 +1481,10 @@ public class ListingService {
                 }
                 if (dto.getPassingCapacityTons() == null) {
                     dto.setPassingCapacityTons(v.getPassingCapacityTons());
+                }
+                if (vehicleCatalog != null) {
+                    if (vehicleCatalog.isBody(v.getTruckType())) dto.setBodyTypeCode(v.getTruckType());
+                    dto.setLengthCode(vehicleCatalog.lengthCodeForFeet(v.getTruckLengthFeet()));
                 }
             });
         }

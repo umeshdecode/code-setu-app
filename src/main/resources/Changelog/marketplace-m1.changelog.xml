@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!--
+      Marketplace M1: vehicle catalogue (body type x length bucket), platform fee slabs,
+      instant booking at the asking rate and the fee recorded on each confirmed booking.
+      Every value here is data: change rows, not code. See docs/modules/marketplace-m1.md.
+    -->
+
+    <!-- 1. Vehicle body types and length buckets, used by load posts, truck posts and filters. -->
+    <changeSet id="MKT_M1_01_VEHICLE_OPTIONS" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM tblm_option_list WHERE list_code = 'VEHICLE_BODY_TYPE'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO tblm_option_list (list_code, code, label, description, icon, sort_order, is_default, is_active, meta_json) VALUES
+            ('VEHICLE_BODY_TYPE', 'OPEN_TRUCK', 'Open', 'Open body with side walls.', 'local_shipping', 1, TRUE, TRUE, '{"shape":"open"}'),
+            ('VEHICLE_BODY_TYPE', 'CONTAINER', 'Container', 'Closed box body.', 'local_shipping', 2, FALSE, TRUE, '{"shape":"container"}'),
+            ('VEHICLE_BODY_TYPE', 'TRAILER', 'Flat bed', 'Flat bed trailer, no side walls.', 'local_shipping', 3, FALSE, TRUE, '{"shape":"flatbed"}'),
+            ('VEHICLE_BODY_TYPE', 'LOW_BED', 'Low bed', 'Low bed trailer for machines and tall loads.', 'local_shipping', 4, FALSE, TRUE, '{"shape":"lowbed"}'),
+            ('VEHICLE_BODY_TYPE', 'SEMI_BED', 'Semi bed', 'Semi low bed trailer.', 'local_shipping', 5, FALSE, TRUE, '{"shape":"semibed"}'),
+            ('VEHICLE_BODY_TYPE', 'TIPPER', 'Tipper', 'For sand, stone and other loose loads.', 'local_shipping', 6, FALSE, TRUE, '{"shape":"tipper"}'),
+            ('VEHICLE_BODY_TYPE', 'TANKER', 'Tanker', 'For liquids and gas.', 'local_shipping', 7, FALSE, TRUE, '{"shape":"tanker"}'),
+            ('VEHICLE_BODY_TYPE', 'REEFER', 'Reefer', 'Cold chain container.', 'ac_unit', 8, FALSE, TRUE, '{"shape":"container","cold":true}'),
+            ('VEHICLE_BODY_TYPE', 'LCV', 'Mini truck / pickup', 'Tata Ace, Bolero pickup and similar.', 'local_shipping', 9, FALSE, TRUE, '{"shape":"lcv"}'),
+
+            ('VEHICLE_LENGTH', 'L_7_10', '7-10 ft', NULL, NULL, 1, FALSE, TRUE, '{"minFt":7,"maxFt":10.99,"bodies":["OPEN_TRUCK","CONTAINER","REEFER","LCV"]}'),
+            ('VEHICLE_LENGTH', 'L_14_17', '14-17 ft', NULL, NULL, 2, FALSE, TRUE, '{"minFt":11,"maxFt":17.99,"bodies":["OPEN_TRUCK","CONTAINER","REEFER","TIPPER","TANKER"]}'),
+            ('VEHICLE_LENGTH', 'L_19_22', '19-22 ft', NULL, NULL, 3, TRUE, TRUE, '{"minFt":18,"maxFt":22.99,"bodies":["OPEN_TRUCK","CONTAINER","REEFER","TIPPER","TANKER"]}'),
+            ('VEHICLE_LENGTH', 'L_24_30', '24-30 ft', NULL, NULL, 4, FALSE, TRUE, '{"minFt":23,"maxFt":30.99,"bodies":["OPEN_TRUCK","CONTAINER","REEFER","TIPPER","TANKER","TRAILER"]}'),
+            ('VEHICLE_LENGTH', 'L_32_34', '32-34 ft', NULL, NULL, 5, FALSE, TRUE, '{"minFt":31,"maxFt":34.99,"bodies":["OPEN_TRUCK","CONTAINER","REEFER","TRAILER","SEMI_BED"]}'),
+            ('VEHICLE_LENGTH', 'L_40_45', '40-45 ft', NULL, NULL, 6, FALSE, TRUE, '{"minFt":35,"maxFt":60,"bodies":["TRAILER","LOW_BED","SEMI_BED","CONTAINER"]}'),
+
+            ('MKT_CARGO_TYPE', 'GENERAL', 'General goods', NULL, 'inventory_2', 1, TRUE, TRUE, NULL),
+            ('MKT_CARGO_TYPE', 'CARTON', 'Carton boxes', NULL, 'inventory_2', 2, FALSE, TRUE, NULL),
+            ('MKT_CARGO_TYPE', 'FMCG', 'FMCG goods', NULL, 'shopping_basket', 3, FALSE, TRUE, NULL),
+            ('MKT_CARGO_TYPE', 'FOOD', 'Food grains', NULL, 'restaurant', 4, FALSE, TRUE, NULL),
+            ('MKT_CARGO_TYPE', 'PERISHABLE', 'Perishable', NULL, 'eco', 5, FALSE, TRUE, NULL),
+            ('MKT_CARGO_TYPE', 'ELECTRONICS', 'Electronics', NULL, 'devices', 6, FALSE, TRUE, NULL),
+            ('MKT_CARGO_TYPE', 'TEXTILE', 'Textile', NULL, 'checkroom', 7, FALSE, TRUE, NULL),
+            ('MKT_CARGO_TYPE', 'INDUSTRIAL', 'Industrial / machinery', NULL, 'precision_manufacturing', 8, FALSE, TRUE, NULL),
+            ('MKT_CARGO_TYPE', 'FRAGILE', 'Fragile', NULL, 'wine_bar', 9, FALSE, TRUE, NULL),
+            ('MKT_CARGO_TYPE', 'HAZARDOUS', 'Hazardous', NULL, 'warning', 10, FALSE, TRUE, NULL),
+
+            ('MKT_PAYMENT_TERM', 'ADVANCE_PERCENT', 'Advance + balance', 'Part at loading, the rest after delivery.', NULL, 1, TRUE, TRUE, '{"advance":true}'),
+            ('MKT_PAYMENT_TERM', 'FULL_ADVANCE', 'Full advance', 'Whole freight at loading.', NULL, 2, FALSE, TRUE, '{"advancePercent":100}'),
+            ('MKT_PAYMENT_TERM', 'TO_PAY', 'To pay', 'Whole freight after delivery.', NULL, 3, FALSE, TRUE, '{"advancePercent":0}'),
+            ('MKT_PAYMENT_TERM', 'CREDIT', 'Credit', 'Paid later as agreed.', NULL, 4, FALSE, TRUE, '{"advancePercent":0}');
+
+            INSERT IGNORE INTO tblm_option_list_i18n (list_code, code, lang, label, description) VALUES
+            ('VEHICLE_BODY_TYPE', 'OPEN_TRUCK', 'HI', 'ओपन', 'साइड वाली खुली बॉडी।'),
+            ('VEHICLE_BODY_TYPE', 'CONTAINER', 'HI', 'कंटेनर', 'बंद बॉक्स बॉडी।'),
+            ('VEHICLE_BODY_TYPE', 'TRAILER', 'HI', 'फ्लैट बेड', 'बिना साइड वाला फ्लैट ट्रेलर।'),
+            ('VEHICLE_BODY_TYPE', 'LOW_BED', 'HI', 'लो बेड', 'मशीन और ऊँचे माल के लिए लो बेड ट्रेलर।'),
+            ('VEHICLE_BODY_TYPE', 'SEMI_BED', 'HI', 'सेमी बेड', 'सेमी लो बेड ट्रेलर।'),
+            ('VEHICLE_BODY_TYPE', 'TIPPER', 'HI', 'टिपर', 'रेत, गिट्टी जैसे खुले माल के लिए।'),
+            ('VEHICLE_BODY_TYPE', 'TANKER', 'HI', 'टैंकर', 'तरल और गैस के लिए।'),
+            ('VEHICLE_BODY_TYPE', 'REEFER', 'HI', 'रीफर', 'ठंडा रखने वाला कंटेनर।'),
+            ('VEHICLE_BODY_TYPE', 'LCV', 'HI', 'छोटा ट्रक / पिकअप', 'टाटा ऐस, बोलेरो पिकअप जैसे।'),
+            ('VEHICLE_LENGTH', 'L_7_10', 'HI', '7-10 फ़ीट', NULL),
+            ('VEHICLE_LENGTH', 'L_14_17', 'HI', '14-17 फ़ीट', NULL),
+            ('VEHICLE_LENGTH', 'L_19_22', 'HI', '19-22 फ़ीट', NULL),
+            ('VEHICLE_LENGTH', 'L_24_30', 'HI', '24-30 फ़ीट', NULL),
+            ('VEHICLE_LENGTH', 'L_32_34', 'HI', '32-34 फ़ीट', NULL),
+            ('VEHICLE_LENGTH', 'L_40_45', 'HI', '40-45 फ़ीट', NULL),
+            ('MKT_CARGO_TYPE', 'GENERAL', 'HI', 'सामान्य माल', NULL),
+            ('MKT_CARGO_TYPE', 'CARTON', 'HI', 'कार्टन बॉक्स', NULL),
+            ('MKT_CARGO_TYPE', 'FMCG', 'HI', 'FMCG माल', NULL),
+            ('MKT_CARGO_TYPE', 'FOOD', 'HI', 'अनाज / खाद्य', NULL),
+            ('MKT_CARGO_TYPE', 'PERISHABLE', 'HI', 'जल्दी खराब होने वाला', NULL),
+            ('MKT_CARGO_TYPE', 'ELECTRONICS', 'HI', 'इलेक्ट्रॉनिक्स', NULL),
+            ('MKT_CARGO_TYPE', 'TEXTILE', 'HI', 'कपड़ा', NULL),
+            ('MKT_CARGO_TYPE', 'INDUSTRIAL', 'HI', 'औद्योगिक / मशीनरी', NULL),
+            ('MKT_CARGO_TYPE', 'FRAGILE', 'HI', 'नाज़ुक', NULL),
+            ('MKT_CARGO_TYPE', 'HAZARDOUS', 'HI', 'खतरनाक', NULL),
+            ('MKT_PAYMENT_TERM', 'ADVANCE_PERCENT', 'HI', 'एडवांस + बाकी', 'कुछ लोडिंग पर, बाकी डिलीवरी के बाद।'),
+            ('MKT_PAYMENT_TERM', 'FULL_ADVANCE', 'HI', 'पूरा एडवांस', 'पूरा भाड़ा लोडिंग पर।'),
+            ('MKT_PAYMENT_TERM', 'TO_PAY', 'HI', 'टू पे', 'पूरा भाड़ा डिलीवरी के बाद।'),
+            ('MKT_PAYMENT_TERM', 'CREDIT', 'HI', 'उधार', 'बाद में, जैसा तय हो।');
+        ]]></sql>
+    </changeSet>
+
+    <!-- 2. Load posts: length bucket and instant booking. requiredBodyType now holds a VEHICLE_BODY_TYPE code. -->
+    <changeSet id="MKT_M1_02_LOAD_POST_LENGTH" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="load_post"/>
+            <not><columnExists tableName="load_post" columnName="required_length_code"/></not>
+        </preConditions>
+        <addColumn tableName="load_post">
+            <column name="required_length_code" type="VARCHAR(40)"/>
+        </addColumn>
+    </changeSet>
+    <changeSet id="MKT_M1_03_LOAD_POST_INSTANT" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="load_post"/>
+            <not><columnExists tableName="load_post" columnName="instant_book"/></not>
+        </preConditions>
+        <addColumn tableName="load_post">
+            <column name="instant_book" type="BOOLEAN" defaultValueBoolean="true"/>
+        </addColumn>
+    </changeSet>
+    <changeSet id="MKT_M1_04_TRUCK_POST_INSTANT" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="truck_post"/>
+            <not><columnExists tableName="truck_post" columnName="instant_book"/></not>
+        </preConditions>
+        <addColumn tableName="truck_post">
+            <column name="instant_book" type="BOOLEAN" defaultValueBoolean="true"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 3. Platform fee recorded on each confirmed booking (collected later, see M3). -->
+    <changeSet id="MKT_M1_05_BOOKING_FEE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="marketplace_booking"/>
+            <not><columnExists tableName="marketplace_booking" columnName="platform_fee"/></not>
+        </preConditions>
+        <addColumn tableName="marketplace_booking">
+            <column name="platform_fee" type="DECIMAL(12,2)"/>
+            <column name="platform_fee_payer" type="VARCHAR(20)"/>
+            <column name="platform_fee_status" type="VARCHAR(20)"/>
+            <column name="instant_booked" type="BOOLEAN" defaultValueBoolean="false"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- 4. Platform fee slabs by freight amount. fee_type FLAT (rupees) or PERCENT (of freight). -->
+    <changeSet id="MKT_M1_06_PLATFORM_FEE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="tblm_mkt_platform_fee"/></not>
+        </preConditions>
+        <createTable tableName="tblm_mkt_platform_fee">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="listing_type" type="VARCHAR(20)" defaultValue="ALL"><constraints nullable="false"/></column>
+            <column name="min_freight" type="DECIMAL(12,2)" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="max_freight" type="DECIMAL(12,2)"/>
+            <column name="fee_type" type="VARCHAR(10)"><constraints nullable="false"/></column>
+            <column name="fee_value" type="DECIMAL(12,2)"><constraints nullable="false"/></column>
+            <column name="min_fee" type="DECIMAL(12,2)"/>
+            <column name="max_fee" type="DECIMAL(12,2)"/>
+            <column name="payer" type="VARCHAR(20)" defaultValue="TRANSPORTER"><constraints nullable="false"/></column>
+            <column name="is_active" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <sql><![CDATA[
+            INSERT INTO tblm_mkt_platform_fee (listing_type, min_freight, max_freight, fee_type, fee_value, min_fee, max_fee, payer, is_active) VALUES
+            ('ALL', 0, 10000, 'FLAT', 200, NULL, NULL, 'TRANSPORTER', TRUE),
+            ('ALL', 10000, 30000, 'FLAT', 500, NULL, NULL, 'TRANSPORTER', TRUE),
+            ('ALL', 30000, 60000, 'FLAT', 1000, NULL, NULL, 'TRANSPORTER', TRUE),
+            ('ALL', 60000, NULL, 'PERCENT', 2, 1200, 2500, 'TRANSPORTER', TRUE);
+        ]]></sql>
+    </changeSet>
+
+    <!-- 5. Settings for the bid bar and the payment breakup. -->
+    <changeSet id="MKT_M1_07_CONFIG" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM marketplace_config WHERE config_key = 'bid.step'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO marketplace_config (config_key, config_value, description, created_at) VALUES
+            ('bid.step', '100', 'Rupees added or removed by one tap on the bid -/+ buttons', NOW()),
+            ('bid.min.percent', '70', 'Lowest bid allowed, as % of the asking rate', NOW()),
+            ('bid.max.percent', '150', 'Highest bid allowed, as % of the asking rate', NOW()),
+            ('payment.advance.default.percent', '50', 'Advance % used when a post does not give one', NOW()),
+            ('payment.advance.due.hours', '24', 'Advance is due within this many hours of loading', NOW()),
+            ('payment.balance.due.hours', '48', 'Balance is due within this many hours of POD upload', NOW()),
+            ('platform.fee.enabled', 'true', 'Set to false to stop charging the platform fee', NOW());
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

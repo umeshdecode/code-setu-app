@@ -26,6 +26,10 @@ public class LoadPostSearchRequest {
     private String requiredTruckType;
     private Double requiredTruckLength;
     private String requiredBodyType;
+    /** VEHICLE_BODY_TYPE codes; a load matches any of them. */
+    private List<String> bodyTypes;
+    /** VEHICLE_LENGTH codes; a load matches any of them. */
+    private List<String> lengthCodes;
     private BigDecimal minPrice;
     private BigDecimal maxPrice;
     private PaymentTermType paymentTerms;
