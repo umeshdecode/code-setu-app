@@ -206,6 +206,27 @@ class MarketplaceM1Test {
         }
 
         @Test
+        void bidAboveAskingRateWaitsForTheShipper() {
+            // A higher rate must never book by itself: the poster has to see and accept it.
+            GenericDataDTO result = bid("22000");
+            assertEquals(CommonStatusCode.CREATED, result.getResponseCode());
+            assertEquals(ListingStatus.NEGOTIATING, listing.getStatus());
+            verify(bookingService, never()).createBookingFromAcceptedOffer(any(), any(), any(), any());
+        }
+
+        @Test
+        void fixedPriceTakesOnlyTheAskingRate() {
+            listing.getLoadPost().setPriceNegotiable(false);
+            GenericDataDTO other = bid("20100");
+            assertEquals(CommonStatusCode.FAIL, other.getResponseCode());
+            assertEquals("This post has a fixed price. You can only book at Rs 20000", other.getResponseMessege());
+            verify(offerRepository, never()).save(any());
+            assertFalse(pricing.breakup(null, null, null, listing).getPriceNegotiable());
+            assertEquals(new BigDecimal("20000"), pricing.bidLimits(listing)[0]);
+            assertEquals(new BigDecimal("20000"), pricing.bidLimits(listing)[1]);
+        }
+
+        @Test
         void instantBookOffMeansShipperDecides() {
             listing.getLoadPost().setInstantBook(false);
             bid("20000");
