@@ -86,6 +86,7 @@ public class ListingService {
 
             LoadPost loadPost = loadPostMapper.toEntity(request);
             if (loadPost.getInstantBook() == null) loadPost.setInstantBook(true);
+            if (loadPost.getPriceNegotiable() == null) loadPost.setPriceNegotiable(true);
             fillTruckLabel(loadPost);
             if (!com.cargosetu.marketplace.util.GeoDistanceUtils.isValidCoordinate(loadPost.getOriginLat(), loadPost.getOriginLng())) {
                 double[] oCoords = com.cargosetu.marketplace.util.GeoDistanceUtils.resolveCoordinates(null, null, loadPost.getOriginCity());
@@ -649,6 +650,7 @@ public class ListingService {
             if (request.getRequiredBodyType() != null) loadPost.setRequiredBodyType(request.getRequiredBodyType());
             if (request.getRequiredLengthCode() != null) loadPost.setRequiredLengthCode(request.getRequiredLengthCode());
             if (request.getInstantBook() != null) loadPost.setInstantBook(request.getInstantBook());
+            if (request.getPriceNegotiable() != null) loadPost.setPriceNegotiable(request.getPriceNegotiable());
             if (request.getRequiredBodyType() != null || request.getRequiredLengthCode() != null) {
                 String vehicleError = checkVehicleCodes(request);
                 if (vehicleError != null) {

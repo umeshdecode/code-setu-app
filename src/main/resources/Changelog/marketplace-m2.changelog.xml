@@ -31,4 +31,24 @@
             <column name="captured_at"/>
         </createIndex>
     </changeSet>
+    <!-- Fixed price, no bids (instant-book fix, 2026-12-19). -->
+    <changeSet id="MKT_M2_03_LOAD_POST_PRICE_NEGOTIABLE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="load_post"/>
+            <not><columnExists tableName="load_post" columnName="price_negotiable"/></not>
+        </preConditions>
+        <addColumn tableName="load_post">
+            <column name="price_negotiable" type="BOOLEAN" defaultValueBoolean="true"/>
+        </addColumn>
+    </changeSet>
+    <changeSet id="MKT_M2_04_TRUCK_POST_PRICE_NEGOTIABLE" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="truck_post"/>
+            <not><columnExists tableName="truck_post" columnName="price_negotiable"/></not>
+        </preConditions>
+        <addColumn tableName="truck_post">
+            <column name="price_negotiable" type="BOOLEAN" defaultValueBoolean="true"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

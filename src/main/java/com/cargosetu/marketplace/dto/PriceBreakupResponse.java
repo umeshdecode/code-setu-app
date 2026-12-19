@@ -36,6 +36,8 @@ public class PriceBreakupResponse {
     // Bid bar settings, filled when a listing is given.
     private BigDecimal askingPrice;
     private Boolean instantBook;
+    /** False when the poster fixed the price: the bid bar has no -/+ and only books at the asking price. */
+    private Boolean priceNegotiable;
     private Integer bidStep;
     private BigDecimal minBid;
     private BigDecimal maxBid;

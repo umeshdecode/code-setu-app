@@ -72,14 +72,16 @@ public class PriceBreakupService {
 
         BigDecimal asking = askingPrice(listing, load, truck);
         if (asking != null) {
+            boolean negotiable = negotiable(listing, load, truck);
             b.askingPrice(asking)
              .instantBook(instantBookOn(listing, load, truck))
-             .minBid(whole(asking.multiply(BigDecimal.valueOf(settings.integer(MarketplaceSettings.BID_MIN_PERCENT, 70)))
-                     .divide(HUNDRED, 2, RoundingMode.HALF_UP)))
-             .maxBid(whole(asking.multiply(BigDecimal.valueOf(settings.integer(MarketplaceSettings.BID_MAX_PERCENT, 150)))
-                     .divide(HUNDRED, 2, RoundingMode.HALF_UP)));
+             .priceNegotiable(negotiable)
+             .minBid(negotiable ? whole(asking.multiply(BigDecimal.valueOf(settings.integer(MarketplaceSettings.BID_MIN_PERCENT, 70)))
+                     .divide(HUNDRED, 2, RoundingMode.HALF_UP)) : asking)
+             .maxBid(negotiable ? whole(asking.multiply(BigDecimal.valueOf(settings.integer(MarketplaceSettings.BID_MAX_PERCENT, 150)))
+                     .divide(HUNDRED, 2, RoundingMode.HALF_UP)) : asking);
         } else if (listing != null) {
-            b.instantBook(false);
+            b.instantBook(false).priceNegotiable(true);
         }
         return b.build();
     }
@@ -105,7 +107,28 @@ public class PriceBreakupService {
         return askingPrice(listing, listing.getLoadPost(), truck);
     }
 
-    /** True when a bid at or above the asking rate confirms the booking at once. */
+    /** True when the poster fixed the price: offers must equal the asking price. */
+    public boolean priceLocked(MarketplaceListing listing) {
+        if (listing == null) return false;
+        TruckPost truck = truckOf(listing);
+        return askingPrice(listing, listing.getLoadPost(), truck) != null && !negotiable(listing, listing.getLoadPost(), truck);
+    }
+
+    private TruckPost truckOf(MarketplaceListing listing) {
+        return ListingType.TRUCK_POST.equals(listing.getType())
+                ? (listing.getTruckPost() != null ? listing.getTruckPost()
+                    : truckPostRepository.findByListingId(listing.getId()).orElse(null))
+                : null;
+    }
+
+    private boolean negotiable(MarketplaceListing listing, LoadPost load, TruckPost truck) {
+        if (listing != null && ListingType.LOAD_POST.equals(listing.getType())) {
+            return load == null || !Boolean.FALSE.equals(load.getPriceNegotiable());
+        }
+        return truck == null || !Boolean.FALSE.equals(truck.getPriceNegotiable());
+    }
+
+    /** True when a bid at exactly the asking rate confirms the booking at once. */
     public boolean instantBookOn(MarketplaceListing listing) {
         if (listing == null) return false;
         TruckPost truck = ListingType.TRUCK_POST.equals(listing.getType())
@@ -119,6 +142,7 @@ public class PriceBreakupService {
     public BigDecimal[] bidLimits(MarketplaceListing listing) {
         BigDecimal asking = askingPrice(listing);
         if (asking == null) return new BigDecimal[]{null, null};
+        if (priceLocked(listing)) return new BigDecimal[]{asking, asking};
         return new BigDecimal[]{
                 whole(asking.multiply(BigDecimal.valueOf(settings.integer(MarketplaceSettings.BID_MIN_PERCENT, 70))).divide(HUNDRED, 2, RoundingMode.HALF_UP)),
                 whole(asking.multiply(BigDecimal.valueOf(settings.integer(MarketplaceSettings.BID_MAX_PERCENT, 150))).divide(HUNDRED, 2, RoundingMode.HALF_UP))

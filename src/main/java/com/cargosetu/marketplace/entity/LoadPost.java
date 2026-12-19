@@ -81,6 +81,10 @@ public class LoadPost {
     @Column(name = "instant_book")
     private Boolean instantBook;
 
+    /** False locks the asking price: carriers can only book at it, no higher or lower offers. */
+    @Column(name = "price_negotiable")
+    private Boolean priceNegotiable;
+
     private String priceType;
 
     private BigDecimal askingPrice;

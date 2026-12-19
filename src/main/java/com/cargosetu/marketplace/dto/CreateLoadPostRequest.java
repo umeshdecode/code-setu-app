@@ -47,6 +47,8 @@ public class CreateLoadPostRequest {
     @Size(max = 40) private String requiredLengthCode;
     /** Book at once when a bid matches the asking price. Defaults to true. */
     private Boolean instantBook;
+    /** False = fixed price, no bids: offers must equal the asking price. Defaults to true. */
+    private Boolean priceNegotiable;
     private String priceType;
     @PositiveOrZero private BigDecimal askingPrice;
     private PaymentTermType paymentTerms;
