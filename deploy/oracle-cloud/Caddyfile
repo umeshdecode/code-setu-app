@@ -1,0 +1,6 @@
+# Caddy gets a free Let's Encrypt certificate for API_DOMAIN automatically.
+# No domain yet? Use <server-ip-with-dashes>.sslip.io, e.g. 140-238-1-2.sslip.io
+{$API_DOMAIN} {
+	encode gzip
+	reverse_proxy app:31201
+}
