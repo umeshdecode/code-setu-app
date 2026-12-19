@@ -1469,3 +1469,4 @@ Choose a truck body type from the list	सूची में से ट्र�
 The trip starts once a truck and driver are assigned	ट्रक और ड्राइवर लगने के बाद ट्रिप शुरू होती है
 Choose a trip step	ट्रिप का स्टेप चुनें
 This post has a fixed price. You can only book at Rs {}	इस पोस्ट का भाव तय है। आप सिर्फ़ रु. {} पर बुक कर सकते हैं
+A truck available for all of India cannot have a fixed route price. Use a rate per km.	पूरे भारत के लिए उपलब्ध ट्रक का तय रूट भाव नहीं हो सकता। प्रति किमी रेट डालें।

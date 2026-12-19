@@ -129,6 +129,38 @@ class ListingCorridorSearchTest {
         }
     }
 
+    @Test
+    @DisplayName("an all-India truck matches any destination when it stands near the pickup")
+    @SuppressWarnings("unchecked")
+    void searchTrucks_allIndiaTruckMatchesAnyDestination() {
+        TruckPost allIndiaNear = buildTruckPost(5L, "Mumbai", 19.0760, 72.8777, null, null);
+        allIndiaNear.setAllIndia(true);
+        TruckPost allIndiaFar = buildTruckPost(6L, "Chennai", 13.0827, 80.2707, null, null);
+        allIndiaFar.setAllIndia(true);
+        when(truckPostRepository.findAll(any(Specification.class), any(Sort.class)))
+                .thenReturn(List.of(allIndiaNear, allIndiaFar));
+        when(truckPostMapper.toResponse(any(TruckPost.class))).thenAnswer(inv -> {
+            TruckPost p = inv.getArgument(0);
+            TruckPostResponse r = new TruckPostResponse();
+            r.setId(p.getId());
+            return r;
+        });
+
+        // Pickup Mumbai, drop Kolkata (far east): only the truck at Mumbai fits.
+        GenericDataDTO res = listingService.searchTrucks(TruckPostSearchRequest.builder()
+                .originCity("Mumbai").originLat(19.0760).originLng(72.8777)
+                .destinationCity("Kolkata").destinationLat(22.5726).destinationLng(88.3639)
+                .build());
+        assertThat((List<TruckPostResponse>) res.getDataList()).extracting(TruckPostResponse::getId).containsExactly(5L);
+
+        // Searching only by destination: all-India trucks go there too.
+        GenericDataDTO byDest = listingService.searchTrucks(TruckPostSearchRequest.builder()
+                .destinationCity("Kolkata").destinationLat(22.5726).destinationLng(88.3639)
+                .build());
+        assertThat((List<TruckPostResponse>) byDest.getDataList()).extracting(TruckPostResponse::getId)
+                .containsExactlyInAnyOrder(5L, 6L);
+    }
+
     private TruckPost buildTruckPost(Long id, String currentCity, Double lat, Double lng, String routeFrom, String routeTo) {
         MarketplaceListing listing = new MarketplaceListing();
         listing.setId(id);

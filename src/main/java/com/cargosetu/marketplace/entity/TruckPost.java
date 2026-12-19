@@ -83,6 +83,9 @@ public class TruckPost {
     private java.math.BigDecimal fixedFreight;
     /** Whether the quoted rate / fixed price is open to negotiation. */
     private Boolean priceNegotiable;
+    /** Open to loads going anywhere in India: no destination (routeTo fields stay empty). */
+    @Column(name = "all_india")
+    private Boolean allIndia;
     /** A shipper's offer at the fixed freight books the truck at once. */
     @Column(name = "instant_book")
     private Boolean instantBook;

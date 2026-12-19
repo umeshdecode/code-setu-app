@@ -141,6 +141,13 @@ public class ListingService {
                 return response;
             }
 
+            String allIndiaError = allIndiaError(request);
+            if (allIndiaError != null) {
+                response.setResponseCode(CommonStatusCode.FAIL);
+                response.setResponseMessege(allIndiaError);
+                return response;
+            }
+
             MarketplaceListing listing = new MarketplaceListing();
             listing.setType(ListingType.TRUCK_POST);
             listing.setStatus(ListingStatus.PUBLISHED);
@@ -153,6 +160,8 @@ public class ListingService {
 
             TruckPost truckPost = truckPostMapper.toEntity(request);
             if (truckPost.getInstantBook() == null) truckPost.setInstantBook(true);
+            truckPost.setAllIndia(Boolean.TRUE.equals(request.getAllIndia()));
+            if (Boolean.TRUE.equals(truckPost.getAllIndia())) clearDestination(truckPost);
             if (!com.cargosetu.marketplace.util.GeoDistanceUtils.isValidCoordinate(truckPost.getCurrentLat(), truckPost.getCurrentLng())) {
                 double[] cCoords = com.cargosetu.marketplace.util.GeoDistanceUtils.resolveCoordinates(null, null, truckPost.getCurrentCity());
                 if (cCoords != null) {
@@ -277,7 +286,7 @@ public class ListingService {
             if (Boolean.TRUE.equals(ss.getActive()) && "TRUCK".equalsIgnoreCase(ss.getSearchType())
                     && ss.getCompanyId() != null && !ss.getCompanyId().equals(listing.getCompanyId())
                     && cityMatches(ss.getOriginCity(), truckFrom)
-                    && cityMatches(ss.getDestinationCity(), truckPost.getRouteTo())
+                    && (allIndia(truckPost) || cityMatches(ss.getDestinationCity(), truckPost.getRouteTo()))
                     && (ss.getMinCapacity() == null || truckPost.getAvailableCapacity() == null || truckPost.getAvailableCapacity() >= ss.getMinCapacity())) {
                 recipientCompanyIds.add(ss.getCompanyId());
             }
@@ -742,6 +751,20 @@ public class ListingService {
             if (request.getRouteToState() != null) truckPost.setRouteToState(request.getRouteToState());
             if (request.getRouteToLat() != null) truckPost.setRouteToLat(request.getRouteToLat());
             if (request.getRouteToLng() != null) truckPost.setRouteToLng(request.getRouteToLng());
+            if (request.getAllIndia() != null) {
+                String allIndiaError = allIndiaError(request);
+                if (allIndiaError != null) {
+                    com.cargosetu.marketplace.util.MarketplaceResponses.rollback();
+                    response.setResponseCode(CommonStatusCode.FAIL);
+                    response.setResponseMessege(allIndiaError);
+                    return response;
+                }
+                truckPost.setAllIndia(request.getAllIndia());
+                if (Boolean.TRUE.equals(request.getAllIndia())) {
+                    clearDestination(truckPost);
+                    truckPost.setFixedFreight(null);
+                }
+            }
             if (request.getWaypoints() != null) {
                 truckPost.setWaypoints(objectMapper.writeValueAsString(request.getWaypoints()));
             }
@@ -973,7 +996,9 @@ public class ListingService {
                     }
                     if (destText != null && !destText.isBlank()) {
                         String routePattern = "%" + destText.toLowerCase() + "%";
-                        predicates.add(cb.like(cb.lower(root.get("routeTo")), routePattern));
+                        predicates.add(cb.or(
+                                cb.like(cb.lower(root.get("routeTo")), routePattern),
+                                cb.isTrue(root.get("allIndia"))));
                     }
                 } else if (bbox != null) {
                     // Spatial bounding-box prefilter (allowing rows with null coordinates or planned routes to be evaluated via city fallback)
@@ -993,7 +1018,9 @@ public class ListingService {
                             cb.isNull(root.get("currentLat")),
                             cb.isNull(root.get("routeFromLat")),
                             cb.isNull(root.get("routeToLat")));
-                    predicates.add(cb.or(inCurrentBbox, inRouteFromBbox, inRouteToBbox, noCoordinates));
+                    // All-India trucks go anywhere: the in-memory check decides by where they stand now.
+                    predicates.add(cb.or(inCurrentBbox, inRouteFromBbox, inRouteToBbox, noCoordinates,
+                            cb.isTrue(root.get("allIndia"))));
                 }
 
                 if (req.getMinCapacity() != null && req.getMinCapacity() > 0) {
@@ -1133,6 +1160,12 @@ public class ListingService {
             String destText,
             double radiusKm,
             Double searchedRouteDistanceKm) {
+        if (allIndia(post)) {
+            // Goes anywhere in India: only where the truck is now matters.
+            destCoords = null;
+            destText = null;
+            if (originCoords == null && (originText == null || originText.isBlank())) return true;
+        }
         double[] currentCoords = com.cargosetu.marketplace.util.GeoDistanceUtils.resolveCoordinates(
                 post.getCurrentLat(), post.getCurrentLng(), post.getCurrentCity());
         double[] routeFromCoords = com.cargosetu.marketplace.util.GeoDistanceUtils.resolveCoordinates(
@@ -1270,7 +1303,28 @@ public class ListingService {
         return true;
     }
 
+    /** A truck open to all of India has no route price: freight depends on where the load goes. */
+    private static String allIndiaError(CreateTruckPostRequest request) {
+        if (Boolean.TRUE.equals(request.getAllIndia()) && request.getFixedFreight() != null
+                && request.getFixedFreight().signum() > 0) {
+            return "A truck available for all of India cannot have a fixed route price. Use a rate per km.";
+        }
+        return null;
+    }
+
+    private static void clearDestination(TruckPost post) {
+        post.setRouteTo(null);
+        post.setRouteToState(null);
+        post.setRouteToLat(null);
+        post.setRouteToLng(null);
+    }
+
+    private static boolean allIndia(TruckPost post) {
+        return post != null && Boolean.TRUE.equals(post.getAllIndia());
+    }
+
     private boolean matchesCityText(TruckPost post, String originText, String destText) {
+        if (allIndia(post)) destText = null; // goes anywhere
         if (originText != null && !originText.isBlank()) {
             String needle = originText.trim().toLowerCase();
             boolean matchCurrent = post.getCurrentCity() != null && post.getCurrentCity().toLowerCase().contains(needle);

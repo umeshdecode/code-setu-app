@@ -51,4 +51,15 @@
         </addColumn>
     </changeSet>
 
+    <!-- Truck available for all routes in India (no destination). -->
+    <changeSet id="MKT_M2_05_TRUCK_POST_ALL_INDIA" author="CargoSetu">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="truck_post"/>
+            <not><columnExists tableName="truck_post" columnName="all_india"/></not>
+        </preConditions>
+        <addColumn tableName="truck_post">
+            <column name="all_india" type="BOOLEAN" defaultValueBoolean="false"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

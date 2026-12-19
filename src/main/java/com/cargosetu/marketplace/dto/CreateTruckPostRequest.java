@@ -48,6 +48,8 @@ public class CreateTruckPostRequest {
     /** Lump-sum price for the whole route, as an alternative to a per-km rate. */
     @PositiveOrZero private BigDecimal fixedFreight;
     private Boolean priceNegotiable;
+    /** True = available for loads to any city in India; the destination fields are cleared. */
+    private Boolean allIndia;
     /** Book at once when a shipper offers the fixed freight. Defaults to true. */
     private Boolean instantBook;
     private LocalDateTime availableFrom;

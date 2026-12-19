@@ -75,6 +75,7 @@ public class TruckPostResponse {
     private BigDecimal minimumPrice;
     private BigDecimal fixedFreight;
     private Boolean priceNegotiable;
+    private Boolean allIndia;
     private Boolean instantBook;
     /** VEHICLE_BODY_TYPE code of the truck (from its vehicle type). */
     private String bodyTypeCode;
