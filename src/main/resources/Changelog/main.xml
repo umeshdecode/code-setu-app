@@ -43,5 +43,6 @@
     <include file="classpath:Changelog/staff-hr-s2.changelog.xml"/>
     <include file="classpath:Changelog/staff-hr-s3.changelog.xml"/>
     <include file="classpath:Changelog/marketplace-m1.changelog.xml"/>
+    <include file="classpath:Changelog/marketplace-m2.changelog.xml"/>
 
 </databaseChangeLog>

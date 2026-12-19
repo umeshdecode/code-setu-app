@@ -50,6 +50,11 @@ public class BookingResponse {
     private Boolean instantBooked;
     /** Advance, balance, fee and net amounts for the agreed freight. */
     private PriceBreakupResponse priceBreakup;
+    /** The booking's trip, once a truck and driver are assigned. */
+    private Long tripId;
+    private String tripState;
+    /** Trip step 1..6 (Order confirmed .. Delivered), 0 when there is no trip yet. */
+    private Integer tripStep;
     private BookingStatus status;
     private LocalDateTime bookedAt;
     private String rejectionReason;
