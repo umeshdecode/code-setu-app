@@ -24,6 +24,19 @@ import org.springframework.web.bind.annotation.*;
 public class MarketplaceTripController {
 
     private final MarketplaceTripService marketplaceTripService;
+    private final com.cargosetu.marketplace.service.TripTrackingService tripTrackingService;
+
+    /** Six steps, truck location, driver and vehicle for one booking; for the shipper and the transporter. */
+    @GetMapping("/booking/{bookingId}/tracking")
+    @PreAuthorize("hasAuthority('" + PermissionConstants.MARKETPLACE_TRIP_READ + "')")
+    public ResponseEntity<?> getTracking(@AuthenticationPrincipal LoggedInUser user, @PathVariable Long bookingId) {
+        try {
+            return MarketplaceResponses.of(tripTrackingService.trackingForBooking(user, bookingId));
+        } catch (Exception e) {
+            log.error("Exception in getTracking", e);
+            return MarketplaceResponses.error();
+        }
+    }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('" + PermissionConstants.MARKETPLACE_TRIP_READ + "')")

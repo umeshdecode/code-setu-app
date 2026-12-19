@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- Marketplace M2: driver-phone tracking settings. -->
+    <changeSet id="MKT_M2_01_TRACKING_CONFIG" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="marketplace_config"/>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM marketplace_config WHERE config_key = 'tracking.geofence.metres'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+            INSERT INTO marketplace_config (config_key, config_value, description, created_at) VALUES
+            ('tracking.geofence.metres', '1000', 'Within this distance of the loading / unloading point the trip step moves on by itself', NOW()),
+            ('tracking.stale.minutes', '30', 'Show "location not updated" when the driver phone is quiet longer than this during a trip', NOW()),
+            ('tracking.interval.seconds', '120', 'How often the driver phone sends its location', NOW()),
+            ('tracking.distance.metres', '500', 'The driver phone also sends after moving this far', NOW());
+        ]]></sql>
+    </changeSet>
+
+    <!-- Fast lookup of a trip's latest point. -->
+    <changeSet id="MKT_M2_02_LOCATION_INDEX" author="CargoSetu">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="marketplace_trip_location_history"/>
+            <not><indexExists tableName="marketplace_trip_location_history" indexName="idx_mkt_trip_loc_trip_time"/></not>
+        </preConditions>
+        <createIndex tableName="marketplace_trip_location_history" indexName="idx_mkt_trip_loc_trip_time">
+            <column name="trip_id"/>
+            <column name="captured_at"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

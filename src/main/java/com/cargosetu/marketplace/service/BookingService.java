@@ -1033,6 +1033,17 @@ public class BookingService {
         dto.setPlatformFeePayer(booking.getPlatformFeePayer());
         dto.setPlatformFeeStatus(booking.getPlatformFeeStatus());
         dto.setInstantBooked(Boolean.TRUE.equals(booking.getInstantBooked()));
+        dto.setTripStep(0);
+        if (tripService != null) {
+            java.util.Optional<com.cargosetu.marketplace.entity.MarketplaceTrip> trip = tripService.findByBooking(booking.getId());
+            if (trip != null) {
+                trip.ifPresent(t -> {
+                    dto.setTripId(t.getId());
+                    dto.setTripState(t.getStatus() != null ? t.getStatus().name() : null);
+                    dto.setTripStep(com.cargosetu.marketplace.util.TripSteps.stepOf(t.getStatus()));
+                });
+            }
+        }
         if (priceBreakupService != null && booking.getAgreedFreight() != null) {
             try {
                 com.cargosetu.marketplace.dto.PriceBreakupResponse pb = priceBreakupService.breakup(

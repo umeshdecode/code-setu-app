@@ -14,5 +14,6 @@ public interface MarketplaceTripRepository extends JpaRepository<MarketplaceTrip
     Optional<MarketplaceTrip> findByTripNumber(String tripNumber);
     List<MarketplaceTrip> findByVehicleIdAndStatus(Long vehicleId, MarketplaceTripStatus status);
     List<MarketplaceTrip> findByDriverIdAndStatus(Long driverId, MarketplaceTripStatus status);
+    List<MarketplaceTrip> findByDriverIdInAndStatusIn(java.util.Collection<Long> driverIds, List<MarketplaceTripStatus> statuses);
     List<MarketplaceTrip> findByCompanyIdAndStatusIn(Integer companyId, List<MarketplaceTripStatus> statuses);
 }

@@ -370,6 +370,11 @@ public class MarketplaceTripService {
         }
     }
 
+    /** The booking's trip, if a truck and driver have been assigned. */
+    public java.util.Optional<MarketplaceTrip> findByBooking(Long bookingId) {
+        return bookingId == null ? java.util.Optional.empty() : tripRepository.findByBookingId(bookingId);
+    }
+
     /** True when the booking's trip has reached the loading point, so the cargo is in the transporter's hands. */
     public boolean hasTripStarted(Long bookingId) {
         return bookingId != null && tripRepository.findByBookingId(bookingId)
